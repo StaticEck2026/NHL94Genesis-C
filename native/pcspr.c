@@ -596,7 +596,7 @@ static void fade_update(const mdrt_vdp *vdp)
 static int board_frame(int fr);
 static int pc_frame(int fr)
 {
-    if (fr >= MODF_BASE) return mod_frame_pc((uint16_t)fr);   /* (the PC's pictures of NHL 95's moves and goalie, mods/anims.c) */
+    if (is_mod_frame((unsigned)fr)) return mod_frame_pc((uint16_t)fr);   /* (the PC's pictures of NHL 95's moves and goalie, mods/anims.c) */
     if (fr >= 738 && fr < 838) return board_frame(fr);   /* (the cartridge's board falls, bench falls and crosscheck stop, below) */
     if (fr < 1 || fr > 657) return -1;
     if (fr >= SPFgloves && fr < SPFPen) return -1;      /* (the fight frames: fight_frame_shown leaves only the gloves, 353) */
@@ -738,6 +738,7 @@ static int faceoff_frame(int sc, const struct SortObj *q)
     if (!infaceoff) fo_on[sc] = 0;
     else if (!fo_on[sc] || (int16_t)(g.Vcount - fo_last[sc]) < 0 || (int16_t)(g.Vcount - fo_last[sc]) > 4) fo_on[sc] = 1, fo_t0[sc] = g.Vcount;
     fo_last[sc] = g.Vcount;
+    if (is_mod_frame(q->frame)) return -1;   /* (RULE_FACEOFF: the PC's own face off, its pictures his frames: mods/faceoff.c) */
     if (!infaceoff && q->SPA != SPAfaceoff && q->SPA != SPAfaceoffr) return -1;
     int stance = (int16_t)(g.Vcount - fo_t0[sc]) <= ((q->pflags & (1 << pfteam)) ? 0x14 + (int)(idle_hash(sc, fo_t0[sc]) % 10) : 0x28);
     if (q->SPA == 0) return (q->facedir == 0 ? 364 : 359) + !stance;   /* (after a SPAfaceoffr the PC's SPA is 0 too, its frame left at 360) */
@@ -839,7 +840,7 @@ static void ref_live(void)
     R.armup = (g.gmode & (1 << gmpendel)) && !(g.gmode & (1 << gmclock));   /* (95 PC: refsignal, or the clock running and a delayed penalty (gmpendel);
                                                                          * the cartridge has no delayed offside, the PC's gmode2 bit 7) */
     if (getenv("PCREF_LOG") && !(g.Vcount & 255)) fprintf(stderr, "ref? on %d found %d ingame %d hor %d gm2 %d\n", SDL_AtomicGet(&R.on), SDL_AtomicGet(&P.found), in_game(), !!(g.sflags & HI(sfhor)), g.gmode2 & 1);
-    if (!ref_on() || !SDL_AtomicGet(&P.found) || !g.demoflag || (g.sflags & HI(sfhor)) || (g.gmode2 & 1)) { R.init = 0; return; }
+    if (!ref_on() || !SDL_AtomicGet(&P.found) || !g.demoflag || (g.sflags & HI(sfhor)) || (g.gmode2 & 1) || stars_on()) { R.init = 0; return; }   /* (the three stars: he is off the ice, mods/stars.c) */
     const struct SortObj *pk = sortobj(puckscnum);
     int asn = pk->asslist[pk->assnum & 7];
     int fo = asn == pfaceoff || asn == pfaceoff2;

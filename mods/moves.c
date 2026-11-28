@@ -7,7 +7,7 @@
  * NHL 95 PC (NHL95PC src/engine): puckphys/ShotMode.c, pass/dopass.c with PassLaneChk.c and ScatterPass.c (penalty.asm ShotLaneOpen),
  * input/Holdplayer.c with CanBlockShot.c and OppInReach, checking/TryBlockShot.c (from check4check) and BlockShotDive.c, puckstick's
  * block test. The PC's ratings are half the Genesis' (its check4check's 14h - checking against the cartridge's 28h), so its formulas
- * take the cartridge's ratings halved. NHL 95 PC's computer players drop pass too (chk4pass); here only a pad player's pass does.
+ * take the cartridge's ratings halved. NHL 95 PC's computer players drop pass too (chk4pass): that is RULE_PASSING's (mods/pass.c).
  *
  * The animations are mods/anims.c's (the blocks in the PC's pictures). 95G's flags and shot timer are this file's own state, kept in
  * every state (MOVES_STATE_SIZE, native/rules.c). */
@@ -163,7 +163,7 @@ static int lane_open(void)
 
 /* NHL 95 PC's PassLaneChk: p's pass to o is dropped when p is in the attacking zone (past the blue line, not deeper than $76), o trails
  * him skating the same way within $3C and $28, and o is heading at him */
-static int pass_lane(const struct SortObj *p, const struct SortObj *o)
+int moves_pass_lane(const struct SortObj *p, const struct SortObj *o)
 {
     int side = PFLAG(p, pfgoal) != 0;
     if (p->position == 0) return 0;
@@ -184,7 +184,15 @@ static int pass_lane(const struct SortObj *p, const struct SortObj *o)
  * moving; no swing, no sound */
 int moves_scatter(struct SortObj *o, struct SortObj *rcv)
 {
-    if (RULE(RULE_DROPPASS) != 1 || !PFLAG(o, pfjoycon) || !pass_lane(o, rcv)) return 0;
+    if (RULE(RULE_DROPPASS) != 1 || !PFLAG(o, pfjoycon) || !moves_pass_lane(o, rcv)) return 0;
+    moves_scatter_pass(o, rcv);
+    return 1;
+}
+
+/* NHL 95 PC's ScatterPass: the pass to rcv left on the ice for him (dopass's for a pad player above, chk4pass's for a computer one:
+ * mods/pass.c) */
+void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv)
+{
     o->nopuck[0] = 0x28;
     loadTeamStruct(o, NULL)->tmpasses++;
     g.passReceiverPlayerNum = (uint16_t)rcv->SCnum;
@@ -195,7 +203,6 @@ int moves_scatter(struct SortObj *o, struct SortObj *rcv)
     g.puckvx = randomd0((uint16_t)r);
     g.puckvy = randomd0((uint16_t)r);
     g.puckx_nopuck = 0;
-    return 1;
 }
 
 /* ---- blocking shots ---- */
@@ -228,7 +235,8 @@ static int canblock_g(const struct SortObj *o)
 static int shooting(uint16_t spa)
 {
     return spa == SPAshotf || spa == SPAshotb || spa == MA_SPA(MA_FAKEF_PC) || spa == MA_SPA(MA_FAKEB_PC)
-        || spa == MA_SPA(MA_FAKEF_G) || spa == MA_SPA(MA_FAKEB_G);
+        || spa == MA_SPA(MA_FAKEF_G) || spa == MA_SPA(MA_FAKEB_G) || spa == MA_SPA(MA_ONETIMEF) || spa == MA_SPA(MA_ONETIMEB)
+        || spa == MA_SPA(MA_FAKEOTF) || spa == MA_SPA(MA_FAKEOTB);   /* (the PC's list: its one-timers and their fakes too) */
 }
 
 /* NHL 95 PC's CanBlockShot: may p go down to block a shot? The puck $4E-$E8 out, within $50 of him and coming at his goal, the shooter

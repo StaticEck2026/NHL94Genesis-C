@@ -3,7 +3,7 @@
  * spa_table). The fake shots and the drop passes are the cartridge's own swing frames (NHL 95 has the same ones). The blocks and the
  * goalie's saves and hop over the boards are pictures the 94 cartridge does not have: NHL 95 PC's (frames.asm SPAblockleft ..
  * SPAblockknee, SPAgwallright, SPAgofallback .. SPAgofallstick, SPAgoalieknee), drawn from the PC game's files when the host has them
- * (native/pcspr.c asks mod_frame_pc). Each such frame gets a number of its own from MODF_BASE, and stands for a cartridge frame of the
+ * (native/pcspr.c asks mod_frame_pc). Each such frame gets a number of its own from MODF_BASE (then from MODF_BASE2), and stands for a cartridge frame of the
  * same kind (mod_frame): the slides for falling forward, the blocks for the duck, the goalie's for his stick, glove and stack saves,
  * the hop for the skaters' hop. That frame's art is what a host without the PC's files shows, its hot spot is where the stick is
  * (GetHot) and a goalie's save odds are its (puckgoalie). The numbers are given in one fixed order, so every machine has the same. */
@@ -15,7 +15,8 @@
 #include "anims.h"
 #include <string.h>
 
-#define MODF_MAX (0x400 - MODF_BASE)                      /* (a replay keeps a frame in 10 bits) */
+#define MODF_N1 (0x400 - MODF_BASE)                       /* (a replay keeps a frame in 10 bits) */
+#define MODF_MAX (MODF_N1 + MODF_BASE - MODF_BASE2)
 static uint16_t mf_pc[MODF_MAX], mf_cart[MODF_MAX];
 static int mf_n;
 static uint8_t tab[MA_COUNT][MA_STRIDE];
@@ -24,14 +25,18 @@ static int cur_at;
 
 static void put(uint8_t *t, int at, int v) { t[at] = (uint8_t)((uint16_t)v >> 8); t[at + 1] = (uint8_t)v; }
 
+/* mod frame i's number: MODF_BASE up, then MODF_BASE2 up; and back (-1: not one) */
+static int mf_num(int i) { return i < MODF_N1 ? MODF_BASE + i : MODF_BASE2 + i - MODF_N1; }
+static int mf_index(unsigned fr) { return fr >= MODF_BASE && fr < 0x400 ? (int)fr - MODF_BASE : fr >= MODF_BASE2 && fr < MODF_BASE ? (int)fr - MODF_BASE2 + MODF_N1 : -1; }
+
 /* the mod frame of PC picture pc, standing for cartridge frame cart (the first one given for a picture keeps it) */
 static int mf(int pc, int cart)
 {
-    for (int i = 0; i < mf_n; i++) if (mf_pc[i] == pc) return MODF_BASE + i;
-    if (mf_n >= MODF_MAX) return cart;                    /* (never: anims_init gives 157) */
+    for (int i = 0; i < mf_n; i++) if (mf_pc[i] == pc) return mf_num(i);
+    if (mf_n >= MODF_MAX) return cart;                    /* (never: anims_init gives 167) */
     mf_pc[mf_n] = (uint16_t)pc;
     mf_cart[mf_n] = (uint16_t)cart;
-    return MODF_BASE + mf_n++;
+    return mf_num(mf_n++);
 }
 
 /* the cartridge's frame k of animation spa in direction d (its SPAlist) */
@@ -72,6 +77,17 @@ static void anims_init(void)
     for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 9; k++) add(sw + 6 * d + gf[k], k < 8 ? 3 : -8); }
     begin(MA_FAKEB_G);
     for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 9; k++) add(sw + 6 * d + gb[k], k < 8 ? 3 : -8); }
+    /* NHL 95 PC's one-timers: the wind up held (24), the swing through (frames.asm SPAonetimef / b); its fakes the wind up and back to
+     * skating with the puck (SPAfakeonetimef / b). The cartridge's own swing frames, as the fake shots' */
+    static const int8_t otf[5] = { 1, 2, 3, 4, 5 }, otb[5] = { 5, 4, 3, 2, 1 }, ott[5] = { 24, 4, 4, 4, -20 };
+    begin(MA_ONETIMEF);
+    for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 5; k++) add(sw + 6 * d + otf[k], ott[k]); }
+    begin(MA_ONETIMEB);
+    for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 5; k++) add(sw + 6 * d + otb[k], ott[k]); }
+    begin(MA_FAKEOTF);
+    for (int d = 0; d < 8; d++) { dir(d); add(sw + 6 * d + 1, 24); add(sw + 6 * d + 2, 4); add(SPFskatewp + 5 * d, -4); }
+    begin(MA_FAKEOTB);
+    for (int d = 0; d < 8; d++) { dir(d); add(sw + 6 * d + 5, 24); add(sw + 6 * d + 4, 4); add(SPFskatewp + 5 * d, -4); }
     /* 95G's drop passes (SPAdroppass; SPApassb2 is 95's own backhand swing, the 94 cartridge's backhand is its forehand frames
      * back to front, as SPApassb) */
     begin(MA_DROP_G);
@@ -152,6 +168,29 @@ static void anims_init(void)
             add(G + 3 * d, 6); add(mf(a, s), 6); add(mf(a + 1, s), 90); add(mf(a, s), 6); add(G + 3 * d, 6); add(G + 3 * d, -4);
         }
     }
+    /* NHL 95 PC's face off (frames.asm): direction 0 the 364-368 set, every other the 359-363 one, as the cartridge's own SPAfaceoff and
+     * SPAfaceoffr give direction 0 its .0 list and the others their .7. The stance (364 / 359, which assfaceoffpl sets with SPA 0) and
+     * the ready (SPAfaceoffr: 365 / 360, 5) stand for the cartridge's ready (the glide); the swing (SPAfaceoff: 366-368 / 361-363,
+     * 6 8 8) for its swing's three frames; the poke (SPAfaceoffpoke: 366, 6; 367, 8) for its first two */
+    for (int s = 0; s < 2; s++) {
+        int d = s ? 4 : 0, pc = s ? 359 : 364;
+        mf(pc, cart_frame(SPAfaceoffr, d, 0));
+        mf(pc + 1, cart_frame(SPAfaceoffr, d, 0));
+        for (int k = 0; k < 3; k++) mf(pc + 2 + k, cart_frame(SPAfaceoff, d, k));
+    }
+    begin(MA_FO);
+    for (int d = 0; d < 8; d++) { int pc = d ? 359 : 364; dir(d); add(ma_fo_frame(pc + 2), 6); add(ma_fo_frame(pc + 3), 8); add(ma_fo_frame(pc + 4), -8); }
+    begin(MA_FOR);
+    for (int d = 0; d < 8; d++) { int pc = d ? 359 : 364; dir(d); add(ma_fo_frame(pc + 1), -5); }
+    begin(MA_FOPOKE);
+    for (int d = 0; d < 8; d++) { int pc = d ? 359 : 364; dir(d); add(ma_fo_frame(pc + 2), 6); add(ma_fo_frame(pc + 3), -8); }
+}
+
+uint16_t ma_fo_frame(int pc)
+{
+    anims_init();
+    for (int i = 0; i < mf_n; i++) if (mf_pc[i] == pc) return (uint16_t)mf_num(i);
+    return SPFskatewp;
 }
 
 /* ---- RULE_PCTIMING: NHL 95 PC's timing of animations the cartridge also has (frames.asm) ---- */
@@ -207,14 +246,16 @@ const uint8_t *mod_spa_table(uint16_t spa)
 
 uint16_t mod_frame(uint16_t fr)
 {
-    if (fr < MODF_BASE || fr >= 0x400) return fr;
+    int i = mf_index(fr);
+    if (i < 0) return fr;
     anims_init();
-    return fr - MODF_BASE < mf_n ? mf_cart[fr - MODF_BASE] : SPFskatewp;
+    return i < mf_n ? mf_cart[i] : SPFskatewp;
 }
 
 int mod_frame_pc(uint16_t fr)
 {
-    if (fr < MODF_BASE || fr >= 0x400) return -1;
+    int i = mf_index(fr);
+    if (i < 0) return -1;
     anims_init();
-    return fr - MODF_BASE < mf_n ? mf_pc[fr - MODF_BASE] : -1;
+    return i < mf_n ? mf_pc[i] : -1;
 }

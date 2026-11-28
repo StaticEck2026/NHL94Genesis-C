@@ -382,6 +382,7 @@ static void paragraph(int n)
 void segacd_event(int ev, uint16_t n)
 {
     static int log = -1;
+    if (ev == CD_EV_VBLANK) return;
     if (log < 0) log = SDL_getenv("SEGACD_LOG") != NULL;
     if (log && ev != CD_EV_CROWD)
         fprintf(stderr, "segacd: frame %ld %s %02X (track %d)\n", native_frames(),
@@ -452,6 +453,11 @@ void segacd_event(int ev, uint16_t n)
         break;
     }
 }
+
+/* (native/sfxall.c) the song plays from the disc: its notes are kept from the chips */
+int segacd_song_on_cd(void) { return S.song_on_cd; }
+/* (native/sfxall.c) sound effect id plays from the disc in place of the cartridge's (as CD_EV_SFX decides) */
+int segacd_sfx_taken(int id) { return !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id); }
 
 /* the slot of the game's song (its stream at or past the first song's), its track, or -1 */
 static int song_track(void)

@@ -887,6 +887,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
     v1n = (int16_t)-v1n;
     if (o->SCnum == 0xE) {
         g.sflags2 &= (uint16_t)~HI(sf2shot);
+        pass_wall();                                       /* (RULE_PASSING 1: NHL 95 PC's wallcoll ends the pass, mods/pass.c) */
         if (v1n >= 0)
             goto nocoll;
         v1n = (int16_t)(v1n >> 2);                         /* reduce normal speed on the puck */
@@ -899,6 +900,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
                 d0 = 0;
             sfx((int16_t)((d0 & 3) + 0x28));                /* SFXpuckwall1 + 0-3 */
         }
+        onetimer_off();                                    /* (RULE_ONETIMER 1: the PC's wallcoll disarms the one-timer) */
         int16_t t = (int16_t)(v1t >> 6);                   /* reduce tangent speed on the puck */
         v1t = (int16_t)(v1t - t);
         t = (int16_t)(t >> 1);
@@ -1167,9 +1169,11 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
         }
     }
     song(snd);
-    if (d0 == g.passReceiverPlayerNum)
-        own->tmpasscomp++;                                      /* pass completed */
-    ST_W(g.passReceiverPlayerNum);
+    if (!pass_glue()) {                                    /* (RULE_PASSING 1: asspassrec counts it, mods/pass.c) */
+        if (d0 == g.passReceiverPlayerNum)
+            own->tmpasscomp++;                                  /* pass completed */
+        ST_W(g.passReceiverPlayerNum);
+    }
     g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
     if (p->position == 0) {
         ChkShotStat();

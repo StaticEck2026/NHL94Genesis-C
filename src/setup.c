@@ -487,6 +487,7 @@ void PeriodOver(void)
  * of the game), the intermission, then the next period or the game over. Does not return. */
 void PeriodOver_sp(void)
 {
+    if (g.gsp == 4 && RULE(RULE_STARS)) stars_begin();     /* (rules: NHL 95 PC's three stars first, then here again: mods/stars.c) */
     ResetClock();
     if (!RULE(RULE_CD_PERIOD_END)) {                    /* (rules: the Sega CD goes straight to the song) */
         uint16_t v = g.Vcount;
@@ -1419,6 +1420,10 @@ void ShowThreeStars(void)
     if (g.gmode & 0x80) return;
     g.gmode |= 0x80;
     g.disflags |= HI(dfclock);
+    if (RULE(RULE_STARS)) {                              /* (rules: NHL 95 PC's three stars on the ice after the game, mods/stars.c: no box) */
+        if ((int16_t)(team_struct(0)->tmscore - team_struct(1)->tmscore) > 0) song(SYM_SFXhomewin);
+        return;
+    }
     uint16_t v = g.Vcount;
     while (g.Vcount == v) hal_wait_vblank();
     PRINTZ(str_ShowThreeStars_1);

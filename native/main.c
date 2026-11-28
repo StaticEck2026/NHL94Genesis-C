@@ -39,7 +39,8 @@
  * frame on (it says at which). --record DIR has pulseman write the run's
  * .vdptrace, .padtrace and .sndtrace into DIR (make runtime-selfcheck replays them). --fm-core and
  * --fm-model choose pulseman's FM core (Nuked-OPN2 by default, or the settings' in the window)
- * and the chip (the YM2612 of the first consoles by default, or the later YM3438). In the window
+ * and the chip (the YM2612 of the first consoles by default, or the later YM3438). --all-sounds plays the game's sounds with no
+ * limit (the Game page's Sound limit row: native/sfxall.c; the --wav has them). In the window
  * the ROM is --rom's, else the one chosen last in pulseman's menu (Esc), else "NHL 94 (UE) [!].gen"
  * here; when none is the 1 MB US/Europe cartridge, the menu asks for one. --restart-at FRAME
  * (headless) starts the game again at that frame on a new console, as the menu's reset does
@@ -94,6 +95,7 @@
 #include "segacd.h"
 #include "announcer.h"
 #include "pcsfx.h"
+#include "sfxall.h"
 #include "whiteice.h"
 #include "hats.h"
 #include "pcspr.h"
@@ -102,6 +104,7 @@
 #include "pcsong.h"
 #include "pccrowd.h"
 #include "cardcolor.h"
+#include "pcstars.h"
 #include "wide.h"
 #include "rules.h"
 #include "view.h"
@@ -570,13 +573,13 @@ static uint16_t script_buttons(int pad, long frame)
 }
 static long script_reset = -1;          /* alone: the frame a script's RESET was given for (the console powers on again at its wait) */
 
-/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
+/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
  * a home skater (HOLDPUCKAT=X,Y: the puck put there then), or a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
  * (mods/hold.c) at the game's own call sites. */
-static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1;
+static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1;
 static long holdtest_fired = -1;                          /* (the console frame the goal was forced at) */
-static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
+static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
                                                          * process, and a session whose rollback went back over it lost it: pencall's desync) */
 static void holdtest_frame(void)
@@ -591,6 +594,12 @@ static void holdtest_frame(void)
     if (console < holdtest_pen_fired) holdtest_pen_fired = -1;
     if (console < holdtest_ps_fired) holdtest_ps_fired = -1;
     if (console < holdtest_fight_fired) holdtest_fight_fired = -1;
+    if (console < holdtest_score_fired) holdtest_score_fired = -1;
+    if (holdtest_score >= 0 && holdtest_score_fired < 0 && now >= holdtest_score && now < holdtest_score + 1000 && !(g.gmode & (1 << gmclock))) {   /* (score:FRAME: the home team a goal up on the scoreboard, no play: the game ends on its clock) */
+        holdtest_score_fired = console;
+        team_struct(0)->tmscore++;
+        fprintf(stderr, "holdtest: frame %d home score now %d\n", now, team_struct(0)->tmscore);
+    }
     if (holdtest_goal >= 0 && holdtest_fired < 0 && now >= holdtest_goal && !(g.gmode & (1 << gmclock))) {
         struct SortObj *o = sortobj(puckscnum);
         holdtest_fired = console;
@@ -798,6 +807,7 @@ static void write_ppm(const char *path)
     if (!screen_frame) pclayers_present(v, px, 320, pic, w, h, 320);   /* (the PC's sprites and white ice) */
     if (!screen_frame) hats_present(pic, w, h, 320);
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
+    if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
     int pitch = 320;
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
@@ -884,6 +894,7 @@ static int pcsfx_on;                                      /* the PC sounds join 
 static const char *pcsfx_file;                             /* --pc-sfx FILE: the PC siren and horn from this PCFF001.DIG (their sound joins the --wav) */
 static int pcsiren_cli;                                   /* --pc-siren: the PC siren and horn from the files beside the program, as the Game page's rows (none found: the cartridge's; the announcer's wait is --rule goal_siren's) */
 static const char *announcer_file;                        /* --announcer FILE: the rink announcer, from this XBRUCE2.VIV (its voice joins the --wav) */
+static int sfxall_cli;                                    /* --all-sounds: the Sound limit row's all sounds (sfxall.c: no sound cut or refused); SFXALL_CHECK / SFXALL_LOG (tests) run its copy too */
 static int segacd_sfx_flag;                               /* --segacd-sfx: the disc's sound effects (rendered before the run starts) */
 static unsigned wav_rate = 48000;
 static uint32_t wav_frames;
@@ -896,11 +907,12 @@ static void wav_audio(void *user, const int16_t *s, int n)
     if (golden) fprintf(golden, "%016llx %016llx %016llx %016llx %016llx %d\n", (unsigned long long)golden_ram,
                         (unsigned long long)golden_vdp, (unsigned long long)golden_z80, (unsigned long long)golden_pic,
                         (unsigned long long)fnv(FNV0, s, (size_t)n * 4), n);
-    if (!wav) return;
+    if (!wav) { if (sfxall_cli) sfxall_mix(NULL, n, wav_rate); return; }
     static int16_t mixed[2 * 4096];
-    if ((segacd_on || announcer_file || pcsfx_on || pcsong_cli || pccrowd_cli) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd, the rink announcer: after the golden line, which is the game's) */
+    if ((segacd_on || announcer_file || pcsfx_on || pcsong_cli || pccrowd_cli || sfxall_cli) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd, the rink announcer: after the golden line, which is the game's) */
         memcpy(mixed, s, (size_t)n * 4);
         if (segacd_on) segacd_mix(mixed, n, wav_rate);
+        if (sfxall_cli) sfxall_mix(mixed, n, wav_rate);
         if (announcer_file) announcer_mix(mixed, n, wav_rate);
         if (pcsfx_on) pcsfx_mix(mixed, n, wav_rate);
         if (pcsong_cli || pccrowd_cli) pcsong_mix(mixed, n, wav_rate);
@@ -999,6 +1011,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--segacd-photos")) { segacd_on = 1; segacd_set_photos(1); }
         else if (!strcmp(argv[i], "--pc-photos")) { pc_photos = 1; cardcolor_set(1); }
         else if (!strcmp(argv[i], "--segacd-sfx")) segacd_on = segacd_sfx_flag = 1;
+        else if (!strcmp(argv[i], "--all-sounds")) sfxall_cli = 1;
         else if (!strcmp(argv[i], "--headless")) headless = 1;
         else if (!strcmp(argv[i], "--lockstep") && i + 1 < argc) { lockstep_path = argv[++i]; headless = 1; }
         else if (!strcmp(argv[i], "--golden") && i + 1 < argc) { golden_path = argv[++i]; headless = 1; }
@@ -1051,6 +1064,7 @@ int main(int argc, char **argv)
                             "       [--state FILE] [--load-state FILE] [--save-state FRAME:FILE] [--load-at FRAME:FILE]\n"
                             "       [--net-load FRAME:FILE] [--lockstep FILE | --golden FILE]\n"
                             "       [--record DIR] [--fm-core nuked|ymfm] [--fm-model ym2612|ym3438] [--watch ADDR,...]\n"
+                            "       [--all-sounds] (the Sound limit row's all sounds: sfxall.c)\n"
                             "       [--restart-at FRAME] [--four-way] [--input2 FILE] [--input3 FILE] [--input4 FILE]\n"
                             "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c)\n"
                             "       [--fight-ratings [@sega-cd | DIR]] (each skater's fight rating: fightrate.c)\n"
@@ -1147,7 +1161,7 @@ int main(int argc, char **argv)
         o.net_pads = 4;                                   /* (up to four players online: 4 Way Play) */
         if (netopt.on) { fprintf(stderr, "netplay in the window: its Online page (` or F11); --host / --join / --peer are for --headless\n"); return 2; }
         if (inputs) frontend_script = script_source;      /* (test aid: the window's own path, the pads from the script) */
-        if (getenv("HOLDTEST")) { const char *h = getenv("HOLDTEST"), *q; if ((q = strstr(h, "goal:"))) holdtest_goal = atoi(q + 5); if ((q = strstr(h, "pen:"))) holdtest_pen = atoi(q + 4); if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3); test_frame_hook = holdtest_frame; }   /* (test aid: the forced goal in the window too) */
+        if (getenv("HOLDTEST")) { const char *h = getenv("HOLDTEST"), *q; if ((q = strstr(h, "goal:"))) holdtest_goal = atoi(q + 5); if ((q = strstr(h, "pen:"))) holdtest_pen = atoi(q + 4); if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3); if ((q = strstr(h, "score:"))) holdtest_score = atoi(q + 6); test_frame_hook = holdtest_frame; }   /* (test aid: the forced goal in the window too) */
         int r = mdrt_sdl_run(&c, &o, native_game, NULL);
         native_net_close();
         return r;
@@ -1155,6 +1169,7 @@ int main(int argc, char **argv)
     if (wav_path && !(wav = fopen(wav_path, "wb"))) { fprintf(stderr, "cannot write %s\n", wav_path); return 1; }
     if (wav) wav_header(c.audio_rate);
     if (segacd_on) { wav_rate = c.audio_rate ? c.audio_rate : 48000; segacd_start(); segacd_wait(); }
+    if (sfxall_cli || getenv("SFXALL_CHECK")) { wav_rate = c.audio_rate ? c.audio_rate : 48000; sfxall_start(); sfxall_set(sfxall_cli); sfxall_cli = 1; }   /* (after segacd_start: it follows the game's sound events after it) */
     if (hats_rom) {
         if (!hats_load_file(hats_rom)) { fprintf(stderr, "--hats: %s is not an NHL 94 SNES ROM\n", hats_rom); return 2; }
         hats_set(1);
@@ -1165,6 +1180,7 @@ int main(int argc, char **argv)
         if (!pcled_found()) { fprintf(stderr, "--pc-board / --pc-clock / --pc-popups: no NHL 95 PC disc image found\n"); return 2; }
         for (int k = 0; k < PCLED_N; k++) pcled_set(k, pcled_cli[k]);
     }
+    pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */
     if (pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-sprites: no NHL 95 PC sprite files found\n"); return 2; } pcspr_set(1); }
     if (pcsong_cli || pcsong_wav) {
         pcsong_start(); pcsong_wait();
@@ -1183,6 +1199,7 @@ int main(int argc, char **argv)
         if ((q = strstr(h, "pen:"))) holdtest_pen = atoi(q + 4);
         if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3);
         if ((q = strstr(h, "fight:"))) holdtest_fight = atoi(q + 6);
+        if ((q = strstr(h, "score:"))) holdtest_score = atoi(q + 6);
         test_frame_hook = holdtest_frame;
     }
     if (announcer_find) { announcer_start(); announcer_wait(); fprintf(stderr, "announcer found: %d\n", announcer_found()); return !announcer_found(); }
@@ -1252,6 +1269,7 @@ int main(int argc, char **argv)
     native_net_close();
     sram_write(m, sram);
     if (wav) { wav_header(c.audio_rate); fclose(wav); }
+    sfxall_report();
     if (golden) fclose(golden);
     if (hashes) fclose(hashes);
     if (play_hashes) fclose(play_hashes);

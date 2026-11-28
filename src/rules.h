@@ -63,6 +63,15 @@ enum {
     RULE_PCTIMING,              /* 1: NHL 95 PC's timing for animations the cartridge also has (mods/anims.c pc_timing_table, which spa_table
                                  * asks): the hold and the held player's flail 30 not 40, the goal pump's raised arm 16 not 8, the goalie's
                                  * ready stance by direction (180 and 240, 130 and 300 ...) with the PC's two ready pictures */
+    RULE_FACEOFF,               /* 1: NHL 95 PC's face off (mods/faceoff.c): the centres' stance, wait, ready, swing and poke (assfaceoffpl,
+                                 * faceoffinput), a full swing that locks his stick where it was, and the PC's draw (Endfaceoff) */
+    RULE_STARS,                 /* 1: NHL 95 PC's three stars after the game (mods/stars.c): each star announced and skating out on the ice
+                                 * (StartThreeStars), not the cartridge's "Stars of the Game" box in the referee's window */
+    RULE_PASSING,               /* 1: NHL 95 PC's passing (mods/pass.c): dopass's speed and sounds, passtoa0's hop and time, the computer's
+                                 * chk4pass (its drop passes, the goalie's lane), the receiver's asspassrec (skatetopuck, PassCompleted) */
+    RULE_ONETIMER,              /* 1: NHL 95 PC's one-timer (mods/pass.c): a pass, then C while it travels gives the pad to the receiver, who
+                                 * aims with the pad and one-times it as it arrives (assonetimer), B or A early in the wind up fakes it; A with
+                                 * the puck is the line change at once, not the cartridge's one-timer pass; computer receivers by OneTimerChk */
     RULE_COUNT
 };
 /* the original's values */
@@ -209,6 +218,13 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
  * moves_scatter (1: the pass was dropped to rcv, dopass ends); moves_block_hold in Holdplayer with no impact (1: a block started),
  * moves_block_cpu at check4check's start and moves_block_try at its end; moves_blocking in puckstick (1: his stick deflects the puck,
  * no steal, no catch). The state's bytes: MOVES_STATE_SIZE (moves_state_load(NULL): none, a state from before them) */
+/* RULE_FACEOFF (mods/faceoff.c), NHL 95 PC's face off: faceoff_pc_pl at assfaceoffpl's start, faceoff_pc_input in faceoffinput once
+ * the pull's direction is taken (d1 the new presses), faceoff_pc_drop in Endfaceoff once the face off is over (the winner and the
+ * puck's way). Each 1 when it did the PC's (the cartridge's then does nothing), 0 the cartridge's */
+int faceoff_pc_pl(struct SortObj *o);
+int faceoff_pc_input(uint16_t d1, struct SortObj *o);
+int faceoff_pc_drop(struct SortObj *puck);
+
 void moves_frame(void);
 int moves_fake_pc(uint16_t d1, struct SortObj *o);
 int moves_fake_g(struct SortObj *o);
@@ -225,9 +241,40 @@ int moves_block_hold(struct SortObj *o);
 int moves_block_cpu(struct SortObj *o);
 void moves_block_try(struct SortObj *o);
 int moves_blocking(const struct SortObj *o);
+int moves_pass_lane(const struct SortObj *p, const struct SortObj *o);   /* (NHL 95 PC's PassLaneChk: 1 p's pass to o is a drop pass) */
+void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv);        /* (NHL 95 PC's ScatterPass: o's pass left on the ice for rcv) */
 #define MOVES_STATE_SIZE 6
 size_t moves_state_save(uint8_t *out);
 int moves_state_load(const uint8_t *in);
+
+/* RULE_PASSING (mods/pass.c), NHL 95 PC's passing (asspassrec_pc, pass_glue and pass_wall with RULE_ONETIMER too). In dopass: pass_speed (1: it set passspeed), pass_cpu_scatter (1: a computer's drop
+ * pass to chk4pass's target was made, dopass ends), pass_goalie for a goalie's pass, to the receiver or NULL (1: the PC's hand off, not
+ * passto's), pass_sound (the sound for the cartridge's snd); pass_toa0 at passtoa0's start (1: it did the PC's); chk4pass_pc at
+ * chk4pass's start (its answer, -1 the cartridge's); asspassrec_pc at asspassrec's start (1: it did the PC's); pass_glue in puckglue (1:
+ * no completed pass counted there, asspassrec counts it); pass_wall when the puck meets the boards (the pass in flight ends). Each
+ * answers the cartridge's (0, -1, snd) with the rule off. No state of its own. */
+int pass_speed(const struct SortObj *o);
+int pass_cpu_scatter(struct SortObj *o);
+int pass_goalie(struct SortObj *o, struct SortObj *to);
+int16_t pass_sound(int16_t snd);
+int pass_toa0(struct SortObj *p, struct SortObj *o);
+int chk4pass_pc(struct SortObj *o);
+int asspassrec_pc(struct SortObj *o);
+int pass_glue(void);
+void pass_wall(void);
+/* RULE_ONETIMER (mods/pass.c), NHL 95 PC's one-timer: onetimer_input in doinput for a pad player once the faceoff and line change
+ * tests are passed (1: it took the input), onetimer_noswitch at doinput_onetimer's start (1: done), onetimer_carrier_a for the
+ * carrier's A (1: the PC's: none of the cartridge's A), onetimer_shot in doshot (1 the PC's forehand one-timer, 2 backhand, 0 none),
+ * onetimer_off in dopass and when the puck hits the boards (the one-timer disarmed). asspassrec_pc is the PC's receiving with either
+ * rule. The armed flag is in every state: PASS_STATE_SIZE bytes (pass_state_load(NULL): none, a state from before it) */
+int onetimer_input(uint16_t d1, struct SortObj *o);
+int onetimer_noswitch(uint16_t d1, struct SortObj *o);
+int onetimer_carrier_a(uint16_t d1, struct SortObj *o);
+int onetimer_shot(const struct SortObj *o);
+void onetimer_off(void);
+#define PASS_STATE_SIZE 1
+size_t pass_state_save(uint8_t *out);
+int pass_state_load(const uint8_t *in);
 
 /* RULE_GOALIE (mods/goalie.c): goalie_save, another game's goaliesave (1 when it made the save; 0 the cartridge's makes it);
  * goalie_wall_spa, the hop over the boards (assbench, asseben) */
@@ -247,10 +294,25 @@ uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa);
 /* RULE_TICKER_HL (mods/ticker.c): InitScores's randomd0 range, the other games' periods before the pregame (the cartridge's 3: 0-2) */
 uint16_t ticker_init_periods(void);
 
+/* RULE_STARS (mods/stars.c): NHL 95 PC's three stars. stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does
+ * not return; their end starts PeriodOver_sp again, and there it returns, as without the rule or in the demo); stars_tick each game frame after updateplayers; stars_on while they run (the
+ * referee and the cartridge's box stay away). stars_view_hook (the host's, NULL none) gets the PC's text overlay each frame of them:
+ * ovl its timer (UpdateTextOverlay's ovltimer, -1 closed), star the one announced (2 third ... 0 first, -1 none), his number, name and
+ * team abbreviation */
+struct stars_view { int on, ovl, star, number; char name[32], abbr[8]; };
+extern void (*stars_view_hook)(const struct stars_view *v);
+void stars_begin(void);
+void stars_tick(void);
+int stars_on(void);
+void stars_pick(void);                       /* PickThreeStars on the game's stats (testing: rulestest) */
+int stars_get(int i);                        /* star i (0 first): team << 8 | roster slot, -1 none */
+
 /* mods/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
  * picture (-1: none). Their animations are MOD_SPA and up (mod_spa_table, which spa_table asks) */
 #define MODF_BASE 0x360
+#define MODF_BASE2 0x34E                    /* (and once those are all given, the numbers after the cartridge's last frame, 845, up to MODF_BASE) */
+static inline int is_mod_frame(unsigned fr) { return (fr >= MODF_BASE && fr < 0x400) || (fr >= MODF_BASE2 && fr < MODF_BASE); }
 #define MOD_SPA 0x5000u
 uint16_t mod_frame(uint16_t fr);
 int mod_frame_pc(uint16_t fr);
