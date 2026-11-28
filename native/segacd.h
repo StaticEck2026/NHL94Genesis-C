@@ -22,6 +22,8 @@ void segacd_set_intro(int v);            /* the intro movie (HOCKEY.SEG) before 
 extern void (*segacd_intro_hook)(void);  /* (the window's) plays it, the game's thread waiting; NULL: no movie */
 int segacd_present(uint32_t *frame, int w, int h);   /* a w x h ARGB frame in a 320 x 224 buffer: the disc's opening picture over it, 320 x 224 (1), or left alone (0) */
 void segacd_event(int ev, uint16_t n);   /* (cd_event_hook) */
+int segacd_song_on_cd(void);             /* (sfxall.c) the song plays from the disc now */
+int segacd_sfx_taken(int id);            /* (sfxall.c) the disc plays effect id in place of the cartridge's */
 uint8_t segacd_ym(int port, uint8_t v);  /* a YM2612 port write on its way to the chip: v, or the song's notes dropped */
 uint8_t segacd_psg(uint8_t v);           /* a PSG write on its way to the chip */
 void segacd_mix(int16_t *out, int frames, unsigned rate);   /* the disc's track into a frame of sound */

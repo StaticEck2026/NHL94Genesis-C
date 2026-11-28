@@ -32,6 +32,7 @@
 #include "overbar/postfx.h"
 #include "overbar/screen.h"
 #include "segacd.h"
+#include "sfxall.h"
 #include "announcer.h"
 #include "pcsfx.h"
 #include "pcsong.h"
@@ -416,11 +417,12 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
 static void audio(void *user, const int16_t *samples, int frames)
 {
     (void)user;
-    if (!F.dev || hold_state) return;
+    if (!F.dev || hold_state) { sfxall_mix(NULL, frames, F.rate); return; }
     static int16_t mixed[2 * 4096];
     if (frames > 0 && frames <= 4096) {                 /* (the Sega CD disc's music and crowd, when they play) */
         memcpy(mixed, samples, (size_t)frames * 4);
         segacd_mix(mixed, frames, F.rate);
+        sfxall_mix(mixed, frames, F.rate);
         announcer_mix(mixed, frames, F.rate);
         pcsfx_mix(mixed, frames, F.rate);
         pcsong_mix(mixed, frames, F.rate);
@@ -802,7 +804,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_FIGHTCHEAT (CD_ROWS + 32)                      /* (debug: typing FIGHT makes the next check a fight; offline only) */
 #define CD_ROSTERMENU (CD_ROWS + 33)                      /* (a Rosters line on the game's own setup menu: setup_rosters_line) */
 #define CD_CROWD_REACT (CD_ROWS + 34)                     /* (the crowd's reactions: the cartridge's or NHL 95 PC's: pccrowd.c) */
-#define CD_OPTS (CD_ROWS + 35)
+#define CD_SFXALL (CD_ROWS + 35)                          /* (the Sound limit: the cartridge driver's 5 FM + 1 PCM channels and 8 track slots, or all sounds: sfxall.c) */
+#define CD_OPTS (CD_ROWS + 36)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -903,6 +906,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_CAREER) { segacd_set_career(value, ending); return; }
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
     if (index == CD_SFX) { segacd_set_sfx(value); return; }
+    if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_ANNOUNCER) {                          /* (turned on by the player while the timing says "talks over the face off": the PC's, right
                                                            * after the goal. Not when the page is set up: the row is on by default, the timing off) */
         announcer_set(value);
@@ -1209,6 +1213,8 @@ static void game_page_init(void)
     static const char *const career[2] = { "off", "B on a player card" };
     cd_opts[CD_CAREER] = (ob_game_opt){ "cd_career", "Career stats", career, 2, 0, 0, 3 };
     cd_opts[CD_SFX] = (ob_game_opt){ "cd_sfx", "Sound effects", music, 2, 0, 0, 3 };
+    static const char *const sfx_limit[2] = { "cartridge (limited)", "all sounds" };
+    cd_opts[CD_SFXALL] = (ob_game_opt){ "sound_limit", "Sound limit", sfx_limit, 2, 0, 0, 3 };   /* (this machine's sound only) */
     cd_opts[CD_ANNOUNCER] = (ob_game_opt){ "pc_announcer", "Rink announcer", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's voice: goals, penalties, the last minute, the three stars) */
     {   static const char *const hp[] = {
             "The Sega CD's skating speed, a touch different from the cartridge.", "The puck's bounce off the corners, as on the Sega CD.",
@@ -1245,6 +1251,7 @@ static void game_page_init(void)
         game_help[CD_INTRO] = "The disc's opening movie before the title.";
         game_help[CD_SPLIT] = "A side by side demo of the intro movie: the left half as the disc plays it, the right half de-dithered, colour enhanced and at 30 fps.";
         game_help[CD_SFX] = "Sound effects: the cartridge's or the disc's.";
+        game_help[CD_SFXALL] = "The cartridge plays at most 5 FM notes and one sample at once, songs and sound effects together: a new sound cuts an older one, and a sample is refused while a higher priority one plays (the puck pickup most often). All sounds plays every sound, with the cartridge's own instruments and samples, on more channels. Only the sound changes.";
     }
     ob_game_set_help(game_help);
     announcer_start();
@@ -1288,6 +1295,7 @@ static void game_page_init(void)
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
     segacd_start();
+    sfxall_start();                                       /* (after segacd_start: it follows the game's sound events after it) */
     cardcolor_start();
     segacd_intro_hook = intro_hook;
     fight_cheat_hook = native_fight_cheat_take;           /* (debug: FIGHT typed, mods/fight.c's checkfight) */
@@ -1325,6 +1333,8 @@ static void game_page_init(void)
     pv[2][CD_PCLOGO] = 1;
     pv[1][CD_PCREF] = 0;                                                       /* (the PC games' look: not the Sega CD's) */
     pv[2][CD_PCREF] = 1;
+    pv[1][CD_SFXALL] = 0;                                                      /* (the Sound limit: the cartridge's in Cartridge and Sega CD, all sounds in Recommended) */
+    pv[2][CD_SFXALL] = 1;
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
     pv[1][CD_PCREFPHYS] = 0;                                                   /* (the PC games' look: not the Sega CD's) */
     pv[2][CD_PCREFPHYS] = 1;                                                   /* (visual only in Recommended: Full changes play) */

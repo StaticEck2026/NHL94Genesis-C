@@ -158,7 +158,7 @@ int song_playing(void)
  * passbits) and leaves the channel's volume alone. */
 void stop_current_song(uint16_t d0)
 {
-    if (cd_event_hook) cd_event_hook(CD_EV_STOP, 0);
+    if (cd_event_hook) cd_event_hook(CD_EV_STOP, d0);
     uint16_t sr = cpu_get_sr();
     cpu_set_sr(0x2700);                                   /* no interrupts while the slots change */
     int32_t first = (int32_t)rd32(rom_ptr(SYM_SongPointerTable));
@@ -262,6 +262,7 @@ void ReadJoyData(void)
  * PALflag bit 0 the tracks run twice every 6th frame. */
 void p_music_vblank(void)
 {
+    if (cd_event_hook) cd_event_hook(CD_EV_VBLANK, 0);
     ReadJoyData();
     g.music_needs_z80_update = 0;
     memset(CMD, 0, 5);
