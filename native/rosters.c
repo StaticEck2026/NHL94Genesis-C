@@ -45,8 +45,8 @@
  *                 as the cartridge's is the cartridge's own.
  *
  * Columns go in any order, named by the first row; others are ignored, and so are empty rows and
- * rows starting with #. Text is plain ASCII, \xNN for another byte. A roster set has 18 to 32 teams
- * (18 or more for the cup); a team 2 to 4 goalies, 9 to 15 forwards, 6 to 15 defensemen and 26
+ * rows starting with #. Text is plain ASCII, \xNN for another byte. A roster set has 18 to 63 teams
+ * (18 to 32 for the cup); a team 2 to 4 goalies, 9 to 15 forwards, 6 to 15 defensemen and 26
  * players at most; names as long as the screens take (LEN_ below). The
  * folder is written from the cartridge (rosters_export) or from a hack made on the community's
  * 32-team template (rosters_extract, romsrc.c: read as data, never run), and may travel as a
@@ -85,6 +85,7 @@
 #define ROSTER 26               /* players a team: the game's roster's room (and its save RAM's) */
 #define CART_TEAMS 28
 #define PICTURES 32
+#define PLAYOFF_MAX 32          /* teams for the cup: the playoff screen's room for their banners */
 #define ROWS_MAX 32             /* playoff draws: the password keeps 5 bits */
 #define LEN_PHOTO 40
 #define ICE_MAX (16 * 8 * 16 * 8)  /* (a centre ice picture: the rink round its 24 tiles) */
@@ -508,7 +509,7 @@ static int read_ini(const char *dir, struct folder *L)
         char *v = eq + 1;
         while (*v == ' ' || *v == '\t') v++;
         if (!strcmp(line, "name")) r = text(v, L->name, (int)sizeof L->name - 1, "name") < 0 ? -1 : 0;
-        else if (!strcmp(line, "playoff_teams")) r = num(v, 18, ROSTERS_MAX, "playoff_teams", &L->playoff_teams);
+        else if (!strcmp(line, "playoff_teams")) r = num(v, 18, PLAYOFF_MAX, "playoff_teams", &L->playoff_teams);
         else if (!strcmp(line, "hiscore_screen")) {
             int at[4], n = sscanf(v, "%d,%d %d,%d", &at[0], &at[1], &at[2], &at[3]);
             for (int i = 0; i < 4 && n == 4; i++) n -= at[i] < 0 || at[i] >= (i % 2 ? 28 : 40);
@@ -857,6 +858,17 @@ static int read_art(const char *dir, struct folder *L)
     return 0;
 }
 
+/* where team t's 26 roster slots are in save RAM (4 bytes each): the cartridge's teams' places;
+ * past them, after their crowd records (rosters_crowd_record: from ROSTERS_SRAM_CROWD), as far as
+ * LineDataBase. Up to 32 teams the 4 more keep room for 4 crowd records (the first roster sets') */
+_Static_assert(ROSTERS_SRAM_CROWD + (ROSTERS_MAX - CART_TEAMS) * (16 + 4 * 26) <= SYM_LineDataBase, "the save RAM has room for the teams past the cartridge's");
+static uint32_t records_at(const struct folder *L, int t)
+{
+    if (t < CART_TEAMS) return 4u * 26 * (uint32_t)t;
+    uint32_t crowd = 16u * (uint32_t)(L->teams > 32 ? L->teams - CART_TEAMS : 4);
+    return ROSTERS_SRAM_CROWD + crowd + 4u * 26 * (uint32_t)(t - CART_TEAMS);
+}
+
 static int read_playoffs(char *t, struct folder *L)
 {
     static const char *const cols[16] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
@@ -986,7 +998,7 @@ static int read_rosters(const char *folder, struct folder **out, int art)
         if (!t[i] && i < 3) { err_file = files[i]; err_line = 0; fail("not in %s", dir); goto done; }
     }
     if (read_teams(t[0], L) < 0) goto done;
-    if (!L->playoff_teams) L->playoff_teams = L->teams;
+    if (!L->playoff_teams) L->playoff_teams = L->teams < PLAYOFF_MAX ? L->teams : PLAYOFF_MAX;
     err_file = "rosters.ini";
     err_line = 0;
     if (L->playoff_teams > L->teams) { fail("playoff_teams is %d, of %d teams", L->playoff_teams, L->teams); goto done; }
@@ -1225,7 +1237,7 @@ static void roster_team_of(const struct folder *L, int t, const uint32_t *photo_
     }
     G->rating = (uint8_t)T->rating;
     for (int k = 0; k < 6; k++) G->songs[k] = (uint8_t)T->songs[k];
-    G->records = (uint16_t)(t < CART_TEAMS ? 26u * (unsigned)t : ROSTERS_SRAM_PLAYERS / 4 + 26u * (unsigned)(t - CART_TEAMS));   /* (save RAM: the cartridge's places, the rest where it has room) */
+    G->records = (uint16_t)(records_at(L, t) / 4);       /* (save RAM: the cartridge's places, the rest where it has room) */
     G->pictures = (uint8_t)T->pics;
     for (int i = 0; i < T->pics; i++) {
         G->picture[i].pic = T->pic[i].photo >= 0 ? photo_at[T->pic[i].photo] : T->pic[i].pic;
@@ -1326,7 +1338,7 @@ static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8
 {
     static uint8_t tiles[22 * 32];
     uint8_t px[16][88];
-    int count, own = 0;
+    int count, own = 0, own_all = 0;
     uint32_t map;
     const uint8_t *cart_tiles = banner_set(BANNER_BLOCKS, &count, &map);
     uint32_t size = 8 + 2 + 32u * (uint32_t)count + 22u * 32 * ROSTERS_MAX;
@@ -1334,7 +1346,7 @@ static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8
     uint32_t tb = rs->table[RS_Teamblocksmap] = at(b);
     put32(b, SYM_Teamblocksmap + c32(c, SYM_Teamblocksmap) - tb);   /* (its palette: the cartridge's) */
     put32(b, 0);
-    for (int t = 0; t < L->teams; t++) own += own_px[t] != NULL;
+    for (int t = 0; t < L->teams; t++) { own += t < L->playoff_teams && own_px[t]; own_all += own_px[t] != NULL; }   /* (the playoff screen's: the rest's tiles follow, DMA'd one team at a time) */
     /* of the cartridge's set, the tiles the teams without banners of their own show (their art
      * teams' rows'), in order: its whole 501 beside 22 a team of their own run past the room the
      * playoff screen loads them all into (into its background's map: the hacks' 32 take 704) */
@@ -1358,7 +1370,7 @@ static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8
     }
     set32(b, tb + 4, at(b) - tb);
     put16(b, 11);
-    put16(b, (unsigned)(2 * (CART_TEAMS + own)));
+    put16(b, (unsigned)(2 * (CART_TEAMS + own_all)));
     for (int i = 0; i < 11 * 2 * CART_TEAMS; i++) {       /* (the cartridge's rows, at their tiles' places now) */
         uint16_t w = c16(c, map + 4 + 2u * (uint32_t)i);
         put16(b, (w & 0xF800u) | remap[(w & 0x7FF) < count ? (w & 0x7FF) : 0]);
