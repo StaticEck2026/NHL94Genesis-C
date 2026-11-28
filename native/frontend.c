@@ -39,6 +39,7 @@
 #include "whiteice.h"
 #include "hats.h"
 #include "pcspr.h"
+#include "pcled.h"
 #include "cardcolor.h"
 #include "wide.h"
 #include "overbar/sides.h"
@@ -798,7 +799,10 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCREFPHYS (CD_ROWS + 31)                        /* (the referee and the skaters, as NHL 95 PC's: off, the picture's alone (visual), or in play (RULE_REFEREE)) */
 #define CD_FIGHTCHEAT (CD_ROWS + 32)                      /* (debug: typing FIGHT makes the next check a fight; offline only) */
 #define CD_ROSTERMENU (CD_ROWS + 33)                      /* (a Rosters line on the game's own setup menu: setup_rosters_line) */
-#define CD_OPTS (CD_ROWS + 34)
+#define CD_PCBOARD (CD_ROWS + 34)                         /* (NHL 95 PC's LED message board, its own files: group 4, pcled.c) */
+#define CD_PCCLOCK (CD_ROWS + 35)                         /* (its scoreboard's clock and score) */
+#define CD_PCPOPUP (CD_ROWS + 36)                         /* (its call banners: OFFSIDE, ICING ...) */
+#define CD_OPTS (CD_ROWS + 37)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -923,6 +927,9 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PCANTHEM) { pcsong_set(value); anthem_rule_sync(1); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
     if (index == CD_ROSTERMENU) { rosters_menu_set(value); return; }
+    if (index == CD_PCBOARD) { pcled_set(PCLED_BOARD, value); return; }
+    if (index == CD_PCCLOCK) { pcled_set(PCLED_CLOCK, value); return; }
+    if (index == CD_PCPOPUP) { pcled_set(PCLED_POPUP, value); return; }
     if (index == CD_ROSTERS && F.opt_values) {             /* a roster set plays from a power on: the console's, now */
         int i = option_index("rules.rosters");
         if (i < 0) return;
@@ -1241,6 +1248,7 @@ static void game_page_init(void)
     announcer_start();
     hats_start();
     pcspr_start();
+    pcled_start();
     pcsfx_start();
     pcsong_start();
     fightrate_start();
@@ -1266,6 +1274,13 @@ static void game_page_init(void)
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_WIDESCREEN] = (ob_game_opt){ "widescreen", "Widescreen", shape, 2, host.widescreen ? 1 : 0, 0, 4 };   /* (each machine its own: wide.c) */
     cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", cd_off_on, 2, 1, 0, 4 };
+    static const char *const led_board[2] = { "Cartridge", "NHL 95 PC LED" }, *const led_pc[2] = { "Cartridge", "NHL 95 PC" };
+    cd_opts[CD_PCBOARD] = (ob_game_opt){ "pc_led_board", "Message board", led_board, 2, 0, 0, 4 };   /* (NHL 95 PC's LED board in place of the goal, injury and penalty shot boxes) */
+    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_pc, 2, 0, 0, 4 };   /* (its scoreboard's clock and scores in place of the two boxes) */
+    cd_opts[CD_PCPOPUP] = (ob_game_opt){ "pc_popup_text", "Pop-up text", led_pc, 2, 0, 0, 4 };       /* (its call banners in place of the referee window's text) */
+        game_help[CD_PCBOARD] = "NHL 95 PC's LED message board in the top left of the rink, from your NHL 95 PC disc image: the goal, the penalty, the penalty shot and the injury, with its pictures, in place of the cartridge's boxes.";
+        game_help[CD_PCCLOCK] = "NHL 95 PC's scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box.";
+        game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window.";
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
@@ -1322,6 +1337,9 @@ static void game_page_init(void)
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[2][CD_ANNOUNCER] = 1;                                                  /* (on in Recommended; it does nothing without 95 PC's files) */
     pv[2][CD_PCPHOTOS] = 1;
+    pv[0][CD_PCBOARD] = pv[1][CD_PCBOARD] = 0; pv[2][CD_PCBOARD] = 1;         /* (NHL 95 PC's overlays: on in Recommended; they do nothing without its disc image) */
+    pv[0][CD_PCCLOCK] = pv[1][CD_PCCLOCK] = 0; pv[2][CD_PCCLOCK] = 1;
+    pv[0][CD_PCPOPUP] = pv[1][CD_PCPOPUP] = 0; pv[2][CD_PCPOPUP] = 1;
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;
     pv[0][CD_ROSTERS] = pv[2][CD_ROSTERS] = 0; pv[1][CD_ROSTERS] = 1;          /* (the cartridge's rosters but in Sega CD, the disc's) */

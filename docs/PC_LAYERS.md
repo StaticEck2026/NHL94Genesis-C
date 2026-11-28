@@ -66,3 +66,43 @@ The cartridge mirrors a skater's frame for half the directions, and the PC draws
 flip). The jersey crest is drawn with colour numbers C0h-C4h, D0h-D4h, E0h-E4h and F0h-F4h. Each number is one column of the
 crest, and the team's remap colours it. NHL 95 PC's `DrawSprite` (1CD73) swaps remap entries 0 and 4, and 1 and 3, of those four
 groups while it draws a mirrored sprite, so the crest reads the right way round. `crest_flip` in pcspr.c does the same.
+
+## NHL 95 PC's overlays (`native/pcled.c`)
+
+The Game page rows **Message board**, **Clock and score** and **Pop-up text** draw NHL 95 PC's LED board (DrawTextOverlay 665AD), its
+scoreboard (DrawHudPanel, DrawPanelClock, DrawPanelScore, DrawEnergyBar) and its call banners (DrawCallBanner 66FE2) last, over every other
+layer, as the PC's DrawRinkOverlays (5CE12) draws them over its rink. The cartridge's boxes they replace (Framer boxes on plane A: the clock
+9x5 and score 8x5 at row 23, the goal box 13h wide at row 2, the injury box 12h x 5 at row 3, the penalty shot box 1Bh x 8, the referee
+window's text box 3 high at row 10) are taken out first (`pcled_hide`: the VDP drawn again with their map entries blank, 7FFh), so the
+sprites, white ice and the fade see the picture without them.
+
+The PC's routines run on the cartridge's events, read once a game frame from its RAM (setvideo's sprite pass): PostGoalEvent at the
+referee's goal call (RefPen 0Eh, with a new ScoreSum entry), PostPenaltyEvent at a new PenSum entry (InProgress), the penalty shot when the
+penalty shot box opens (gmode2 bit 7), PostInjuryEvent when the injury box opens (InjCntDown 1 to 0), AddPenalty2's banners at each new PenBuf
+entry, CrowdOnStoppage and assrefwhistle's close at the whistle (gmclock set), assrefgoalpa's close once the goal board is fully shown,
+chkprogress's banner clear when play stops for the penalty (sfhor), PenGoalStuff's at a goal, and puckfaceoff2's reset when the puck goes to
+the face off (pfaceoff2, behind the cartridge's fade to black). UpdateTextOverlay steps while play is stopped (gmode bit 0), as the PC's
+chkprogress calls it. Their random numbers are pcled.c's own.
+
+Where it is not the PC's:
+- The screen: 224 lines with no 32 line panel strip above the rink. The board and the banner keep the PC's view coordinates from the top left
+  of the rink view (the board at 0Ch, 0Ch; the banner at 0Ch, 95h, which is near the bottom of the PC's 168 line view and above the clock box
+  here); in 4:3 the Genesis' 256 column pixel is wider than the PC's. The scoreboard is three parts of the PC's 320 x 32 panel, drawn where
+  the cartridge's boxes are: the clock and PERIOD part (131-187) at the clock box, the home part (0-69: crest, score, LINE, energy) and the
+  away part (250-319) side by side, right-aligned at the score box; the panel's penalty lists and line group bars (70-130, 188-249) are not
+  drawn. In 4:3 the two score parts reach over the rink's bottom middle.
+- The PC waits for its board: assrefgoalpa holds the referee while the goal board runs, InProgress and puckfaceoff2 hold the face off until it
+  is gone. The cartridge does not wait, so the board closes when the puck goes to the face off (pfaceoff) and is cleared at its set-up.
+- The timers count the cartridge's game frames (60 a second, Vcount), not the PC's drawn frames.
+- The crowd meter of the FANOM picture and CrowdOnStoppage's 700 test read the PC Crowdlevel of the cartridge's crowd (pcsfx.c's mapping);
+  UpdateTextOverlay's boost of Crowdlevel is the PC's sound, not modelled. CrowdOnStoppage's samples are not played (the board's place they
+  take is kept); speech, music and a sound card are taken as on.
+- Not in the cartridge, so not shown: SAVED (sequence 8, the PC's goalie notes), the PULL / RETURN GOALIE banners (the PC's goalie menu),
+  2 LINE PASS and the delayed offside (checkob), "served by #" (a teammate serving a goalie's penalty), energywarn's red bars.
+- A goal's "(n)" counts the scorer's goals in this game (the cartridge keeps no season totals); shown outside exhibition games as on the PC.
+- A penalty the PC has no name for (its "" entry, or the mods' penalties) shows the cartridge's name.
+- The cartridge's "Period Over" / "Game Over" and other referee window texts go with the Pop-up text row; the PC has no banner for them.
+- The horizontal penalty screen's own text line (row 0Bh) stays; the face off window, the referee window, the three stars and the shootout
+  boxes stay the cartridge's.
+- Nothing is drawn in the instant replay or the pause, and with a 16:9 player's wide rink seen in 4:3 (wide_crop) only the parts over the
+  cartridge's plane A boxes follow the crop.
