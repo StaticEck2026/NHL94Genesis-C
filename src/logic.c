@@ -558,7 +558,8 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
     if (g.sflags2 & HI(sf2faceoff)) { faceoffinput(d0, d1, o); return; }
     if (o->pflags2 & 8) { lineinput(d0, d1, d2, o); return; }
     if (!PFLAG(o, pfjoycon)) return;
-    if ((uint16_t)o->SCnum == g.lastplayer && (int16_t)g.passReceiverPlayerNum >= 0 && (int16_t)g.onetimerplayer < 0 && (d1 & BUT_C)) {
+    if (onetimer_input(d1, o)) return;                    /* (RULE_ONETIMER 1: NHL 95 PC's one-timer, mods/pass.c) */
+    if (RULE(RULE_ONETIMER) != 1 && (uint16_t)o->SCnum == g.lastplayer && (int16_t)g.passReceiverPlayerNum >= 0 && (int16_t)g.onetimerplayer < 0 && (d1 & BUT_C)) {
         struct SortObj *rcv = sortobj((int16_t)g.passReceiverPlayerNum);   /* C after a pass: the receiver one-times it */
         if (rcv->position != 0 && !PuckOnAttackHalf(rcv) && !PFLAG(rcv, pfjoycon) && !(rcv->pflags3 & (1 << pf3onetimer))) {
             g.inputjoy = (uint16_t)d4;
@@ -695,6 +696,7 @@ void doinput_onetimer(uint16_t d1, int16_t d4, struct SortObj *o)
 {
     uint16_t d0 = g.TempWord1;
     if (o->pflags3 & (1 << pf3onetimer)) return;
+    if (onetimer_noswitch(d1, o)) return;                 /* (RULE_ONETIMER 1: C a burst, the receiver's aim, mods/pass.c) */
     if (!(d1 & BUT_C)) { doplayeracc(d0, o); return; }
     if (sortobj((int16_t)g.lastplayer)->position == 0) { burst(o); return; }
     if ((uint16_t)o->SCnum != g.passReceiverPlayerNum) { burst(o); return; }
@@ -719,21 +721,25 @@ void doinput_ispc(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4
     }
     if (d1 & BUT_B) { CountButtonPress(d4, o); setpassmode(o); return; }
     if ((d1 & BUT_A) && moves_drop_g(d3, o)) return;      /* (RULE_DROPPASS 2: NHL 95 Genesis's drop pass) */
-    if (d1 & BUT_A) TIMER_SET(g.aholdtimer, d4, 0xF);
-    if (d3 & BUT_A) {
-        uint8_t t = timer_dec(timer_get(g.aholdtimer, d4));
-        TIMER_SET(g.aholdtimer, d4, t);
-        if (t == 0) {                                     /* A held: line change with a pass */
+    if (RULE(RULE_ONETIMER) == 1) {                       /* (NHL 95 PC's A: the line change at once, no one-timer pass; mods/pass.c) */
+        if (onetimer_carrier_a(d1, o)) return;
+    } else {
+        if (d1 & BUT_A) TIMER_SET(g.aholdtimer, d4, 0xF);
+        if (d3 & BUT_A) {
+            uint8_t t = timer_dec(timer_get(g.aholdtimer, d4));
+            TIMER_SET(g.aholdtimer, d4, t);
+            if (t == 0) {                                 /* A held: line change with a pass */
+                g.sflags5 |= 8;
+                setpassmode(o);
+                SetLCmode(o);
+                return;
+            }
+        } else if (d2 & BUT_A) {                          /* A released: a pass */
+            if (moves_fake_g(o)) return;                  /* (RULE_FAKESHOT 2: NHL 95 Genesis's fake shot in the zone) */
             g.sflags5 |= 8;
             setpassmode(o);
-            SetLCmode(o);
             return;
         }
-    } else if (d2 & BUT_A) {                              /* A released: a pass */
-        if (moves_fake_g(o)) return;                      /* (RULE_FAKESHOT 2: NHL 95 Genesis's fake shot in the zone) */
-        g.sflags5 |= 8;
-        setpassmode(o);
-        return;
     }
     if (o->position == 0) { doplayeracc(d0, o); return; }
     if (!(d1 & BUT_C)) { doplayeracc(d0, o); return; }
@@ -994,6 +1000,7 @@ void passmode(uint16_t d0, uint16_t d2, struct SortObj *o)
 void dopass(struct SortObj *o)
 {
     g.sflags &= (uint16_t)~HI(sfspdir);
+    onetimer_off();                                       /* (RULE_ONETIMER 1: the PC's dopass disarms the one-timer) */
     puck_loose();
     o->nopuck[0] = moves_dropping() ? 0x18 : 0x10;       /* (RULE_DROPPASS 2: 95G's drop pass, mods/moves.c) */
     g.lastplayer = (uint16_t)o->SCnum;
@@ -1280,13 +1287,14 @@ void doshot(struct SortObj *o)
     g.shotplayer = (uint16_t)o->SCnum;
     g.sflags &= (uint16_t)~HI(sfssdir);
     o->pflags |= 1 << pfalock;
-    if (!(o->pflags3 & (1 << pf3onetimer)) && puckc() != o->SCnum) {
+    int pcot = onetimer_shot(o);                          /* (RULE_ONETIMER 1: NHL 95 PC's one-timer swing, mods/pass.c) */
+    if (!(o->pflags3 & (1 << pf3onetimer)) && !pcot && puckc() != o->SCnum) {
         sfx(snd);                                         /* whiffed */
         return;
     }
     snd = 0x18;                                           /* SFXshotfh */
     g.sflags2 |= HI(sf2shot);
-    if (o->SPA == SPAshotb) {
+    if (o->SPA == SPAshotb || pcot == 2) {
         snd = 0x14;                                       /* SFXshotbh */
         g.passspeed = (uint16_t)(g.passspeed - (g.passspeed >> 2));
     }

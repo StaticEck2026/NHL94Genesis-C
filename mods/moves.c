@@ -235,7 +235,8 @@ static int canblock_g(const struct SortObj *o)
 static int shooting(uint16_t spa)
 {
     return spa == SPAshotf || spa == SPAshotb || spa == MA_SPA(MA_FAKEF_PC) || spa == MA_SPA(MA_FAKEB_PC)
-        || spa == MA_SPA(MA_FAKEF_G) || spa == MA_SPA(MA_FAKEB_G);
+        || spa == MA_SPA(MA_FAKEF_G) || spa == MA_SPA(MA_FAKEB_G) || spa == MA_SPA(MA_ONETIMEF) || spa == MA_SPA(MA_ONETIMEB)
+        || spa == MA_SPA(MA_FAKEOTF) || spa == MA_SPA(MA_FAKEOTB);   /* (the PC's list: its one-timers and their fakes too) */
 }
 
 /* NHL 95 PC's CanBlockShot: may p go down to block a shot? The puck $4E-$E8 out, within $50 of him and coming at his goal, the shooter

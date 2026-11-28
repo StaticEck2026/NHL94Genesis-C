@@ -69,6 +69,9 @@ enum {
                                  * (StartThreeStars), not the cartridge's "Stars of the Game" box in the referee's window */
     RULE_PASSING,               /* 1: NHL 95 PC's passing (mods/pass.c): dopass's speed and sounds, passtoa0's hop and time, the computer's
                                  * chk4pass (its drop passes, the goalie's lane), the receiver's asspassrec (skatetopuck, PassCompleted) */
+    RULE_ONETIMER,              /* 1: NHL 95 PC's one-timer (mods/pass.c): a pass, then C while it travels gives the pad to the receiver, who
+                                 * aims with the pad and one-times it as it arrives (assonetimer), B or A early in the wind up fakes it; A with
+                                 * the puck is the line change at once, not the cartridge's one-timer pass; computer receivers by OneTimerChk */
     RULE_COUNT
 };
 /* the original's values */
@@ -244,7 +247,7 @@ void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv);        /* (NHL 
 size_t moves_state_save(uint8_t *out);
 int moves_state_load(const uint8_t *in);
 
-/* RULE_PASSING (mods/pass.c), NHL 95 PC's passing. In dopass: pass_speed (1: it set passspeed), pass_cpu_scatter (1: a computer's drop
+/* RULE_PASSING (mods/pass.c), NHL 95 PC's passing (asspassrec_pc, pass_glue and pass_wall with RULE_ONETIMER too). In dopass: pass_speed (1: it set passspeed), pass_cpu_scatter (1: a computer's drop
  * pass to chk4pass's target was made, dopass ends), pass_goalie for a goalie's pass, to the receiver or NULL (1: the PC's hand off, not
  * passto's), pass_sound (the sound for the cartridge's snd); pass_toa0 at passtoa0's start (1: it did the PC's); chk4pass_pc at
  * chk4pass's start (its answer, -1 the cartridge's); asspassrec_pc at asspassrec's start (1: it did the PC's); pass_glue in puckglue (1:
@@ -259,6 +262,19 @@ int chk4pass_pc(struct SortObj *o);
 int asspassrec_pc(struct SortObj *o);
 int pass_glue(void);
 void pass_wall(void);
+/* RULE_ONETIMER (mods/pass.c), NHL 95 PC's one-timer: onetimer_input in doinput for a pad player once the faceoff and line change
+ * tests are passed (1: it took the input), onetimer_noswitch at doinput_onetimer's start (1: done), onetimer_carrier_a for the
+ * carrier's A (1: the PC's: none of the cartridge's A), onetimer_shot in doshot (1 the PC's forehand one-timer, 2 backhand, 0 none),
+ * onetimer_off in dopass and when the puck hits the boards (the one-timer disarmed). asspassrec_pc is the PC's receiving with either
+ * rule. The armed flag is in every state: PASS_STATE_SIZE bytes (pass_state_load(NULL): none, a state from before it) */
+int onetimer_input(uint16_t d1, struct SortObj *o);
+int onetimer_noswitch(uint16_t d1, struct SortObj *o);
+int onetimer_carrier_a(uint16_t d1, struct SortObj *o);
+int onetimer_shot(const struct SortObj *o);
+void onetimer_off(void);
+#define PASS_STATE_SIZE 1
+size_t pass_state_save(uint8_t *out);
+int pass_state_load(const uint8_t *in);
 
 /* RULE_GOALIE (mods/goalie.c): goalie_save, another game's goaliesave (1 when it made the save; 0 the cartridge's makes it);
  * goalie_wall_spa, the hop over the boards (assbench, asseben) */

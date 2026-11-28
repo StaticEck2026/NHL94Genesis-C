@@ -760,6 +760,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_FACEOFF, "faceoffs", 4 },                     /* (NHL 95 PC's face off: mods/faceoff.c) */
     { RULE_STARS, "three_stars", 4 },                    /* (NHL 95 PC's three stars on the ice after the game: mods/stars.c) */
     { RULE_PASSING, "passing", 4 },                      /* (NHL 95 PC's passing: mods/pass.c) */
+    { RULE_ONETIMER, "one_timers", 4 },                  /* (NHL 95 PC's one-timer: mods/pass.c) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_HOLD 9                                          /* (RULE_HOLD) */
@@ -775,6 +776,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_FACEOFF 21                                      /* (RULE_FACEOFF) */
 #define CD_STARS 22                                        /* (RULE_STARS) */
 #define CD_PASSING 23                                      /* (RULE_PASSING) */
+#define CD_ONETIMER 24                                     /* (RULE_ONETIMER) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1238,7 +1240,8 @@ static void game_page_init(void)
             "How long some animations last. NHL 95 PC: a hold and the held player's flailing last 30 frames, not 40; a goal scorer's raised fist is held 16, not 8; the goalie's ready stance waits as long as in NHL 95 PC in each direction, between his two ready moves. The hold changes play a little.",
             "How the centres take a face off. Cartridge: a computer centre readies at once and swings at a random moment, and the winner comes from where both sticks are at the drop. NHL 95 PC: as in NHL 95 PC, each centre holds his stance first, then readies; a swing close to the drop locks his stick where it was, and an early one is only a poke; when the winner's direction is random it is the other way round from the cartridge's. The winner's odds leave out NHL 95 PC's face-off ratings (the cartridge's players have none). PC player sprites show the PC's stance and swing.",
             "The three stars of the game. Cartridge: a \"Stars of the Game\" box in the referee's window at the final horn. NHL 95 PC: after the game, each star is announced (third star first) and skates out from the bench, around the ice and back, as in NHL 95 PC, picked by its rules. B or C skips it.",
-            "How passes go. NHL 95 PC: its pass speed (no extra speed for odd ratings), its hop on long passes and its pass sounds; the computer passes by NHL 95 PC's rules (drop passes to a trailing team-mate, never across its own slot, a goalie only with the lane clear); the receiver skates to a slow pass and a pass counts as completed only when he has it." };
+            "How passes go. NHL 95 PC: its pass speed (no extra speed for odd ratings), its hop on long passes and its pass sounds; the computer passes by NHL 95 PC's rules (drop passes to a trailing team-mate, never across its own slot, a goalie only with the lane clear); the receiver skates to a slow pass and a pass counts as completed only when he has it.",
+            "How one-timers go. NHL 95 PC: pass with B, then press C while the puck is on its way and you take the receiver, aim with the pad, and he shoots it as it reaches his stick (at half his shot speed, plus a little); B or A early in his wind up fakes it. A with the puck is a line change at once (no one-timer pass on A), as on the PC; A with the pad pulled back is still the drop pass with NHL 95 Genesis's drop pass on." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1332,6 +1335,8 @@ static void game_page_init(void)
     pv[2][CD_STARS] = 1;
     pv[1][CD_PASSING] = 0;                                                     /* (NHL 95 PC's passing: not the Sega CD's; on in Recommended: traced 1:1, the */
     pv[2][CD_PASSING] = 1;                                                     /*  pad's passing as the cartridge's but for its speed, hop and sound) */
+    pv[1][CD_ONETIMER] = 0;                                                    /* (NHL 95 PC's one-timer: not the Sega CD's; off in Recommended: it changes the 94 */
+                                                                               /*  pad, A no longer the one-timer pass but the PC's line change) */
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
     pv[1][CD_HATS] = 0;                                                        /* (the SNES's: not the Sega CD's) */
