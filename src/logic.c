@@ -456,6 +456,7 @@ void freezewindow(void)
  * a dead zone around the view, clamped to the rink. */
 void checkwindow(void)
 {
+    if (RULE(RULE_CUP) && cup_camera()) return;          /* (rules: NHL 95 PC's camera in the cup's presentation, mods/cup.c) */
     int16_t d2 = (int16_t)g.yc1, d3 = (int16_t)g.xc1;
     if (!(g.sflags & HI(sfslock))) {
         const struct SortObj *o = sortobj(0xE);                   /* the puck */
@@ -1689,6 +1690,7 @@ void donothing(struct SortObj *o)
  * of the screen. */
 void assstanley(struct Team *tm, struct SortObj *o)
 {
+    if (RULE(RULE_CUP) && cup_on()) { cup_stanley(tm, o); return; }   /* (rules: NHL 95 PC's assstanley, mods/cup.c) */
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
@@ -1715,6 +1717,7 @@ void assscore(struct Team *tm, struct SortObj *o)
         o->temp3 = 0x5A;
         if ((int16_t)g.Hpos < 0) o->temp3 = (int16_t)-o->temp3;
         o->temp4 = (int16_t)g.Vpos;
+        if (RULE(RULE_CUP) && cup_on()) cup_score_spot(o);   /* (rules: NHL 95 PC's spot in the cup's presentation, mods/cup.c) */
     }
     int16_t d0 = o->temp3, d1 = o->temp4;
     if (g.gmode2 & HI(0)) {                               /* shootout */

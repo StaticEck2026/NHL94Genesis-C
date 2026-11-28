@@ -59,6 +59,11 @@ static const int8_t up_dir[8] = { 7, 0, 1, 2, 3, 6, 7, 0 };
 /* the PC goalie's fall to the glove and to the stick, by direction: the first of its 3 pictures, and the stance it ends in */
 static const int16_t fg0[8] = { 1028, 1031, 1034, 1037, 1040, 1046, 1043, 1049 }, fg_end[8] = { 0, 3, 6, 9, 12, 18, 15, 21 };
 
+/* the presenter's animations (frames.asm SPAbrcup, SPAgvcup, SPAclap): his NHL 95 PC pictures and their times */
+static const int8_t cup_n[3] = { 5, 2, 7 };
+static const int16_t cup_pc[3][7] = { { 866, 867, 866, 867, 868 }, { 868, 869 }, { 871, 870, 871, 870, 871, 870, 869 } };
+static const int16_t cup_t[3][7] = { { 12, 12, 12, 12, -4 }, { 17, -12 }, { 12, 12, 12, 12, 12, 12, -12 } };
+
 static void anims_init(void)
 {
     static int done;
@@ -184,6 +189,30 @@ static void anims_init(void)
     for (int d = 0; d < 8; d++) { int pc = d ? 359 : 364; dir(d); add(ma_fo_frame(pc + 1), -5); }
     begin(MA_FOPOKE);
     for (int d = 0; d < 8; d++) { int pc = d ? 359 : 364; dir(d); add(ma_fo_frame(pc + 2), 6); add(ma_fo_frame(pc + 3), -8); }
+    /* NHL 95 PC's Stanley Cup (frames.asm; mods/cup.c), every direction the one list as in the PC. The winner's pictures 357 and 358
+     * (taking the cup: not the cartridge's fight frames of those numbers) and 872-875 (holding it, lifting it) are mod frames standing
+     * for his standing frame and his skate with the cup overhead, facing 2 as he does; SPFcup+4 is the cartridge's own. */
+    {
+        int st = SPFskatewp + 5 * 2, cup = SPFcup + 2;
+        int f357 = mf(357, st), f358 = mf(358, cup), f872 = mf(872, cup), f873 = mf(873, cup), f874 = mf(874, cup), f875 = mf(875, cup);
+        begin(MA_GETCUP);
+        for (int d = 0; d < 8; d++) dir(d);
+        add(f357, 16); add(f358, 16); add(f872, 32); add(f358, 12); add(f873, 12); add(SPFcup + 4, -32);
+        begin(MA_STANSK);
+        for (int d = 0; d < 8; d++) dir(d);
+        add(f874, 12); add(f875, -12);
+    }
+    for (int a = 0; a < 3; a++) {                         /* (the presenter's: CUP_PRES_FRAME, his pictures ma_cup_pc's) */
+        begin(MA_BRCUP + a);
+        for (int d = 0; d < 8; d++) dir(d);
+        for (int k = 0; k < cup_n[a]; k++) add(CUP_PRES_FRAME, cup_t[a][k]);
+    }
+}
+
+int ma_cup_pc(uint16_t spa, int spanum)
+{
+    int a = ma_of(spa) - MA_BRCUP, k = spanum / 4;
+    return a >= 0 && a < 3 && k >= 0 && k < cup_n[a] ? cup_pc[a][k] : -1;
 }
 
 uint16_t ma_fo_frame(int pc)

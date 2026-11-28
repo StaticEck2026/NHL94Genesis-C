@@ -74,6 +74,9 @@ enum {
                                  * the puck is the line change at once, not the cartridge's one-timer pass; computer receivers by OneTimerChk */
     RULE_BENCHFALL,             /* a check over the bench boards (mods/benchfall.c): 0 the cartridge's, 1 NHL 95 PC's (its fall over the
                                  * boards, then at x -0A0h behind them and its hop back, SPAwallright), 2 either by randomd0(2) at each fall */
+    RULE_CUP,                   /* 1: NHL 95 PC's Stanley Cup presentation at the end of the game that wins the cup (mods/cup.c): the winner
+                                 * nearest the bench door takes the cup from the presenter there and lifts it (clockcont_0, assboxenter,
+                                 * assbenchside, assstanley), the cup's camera, the others to the middle; not the cartridge's skate with it */
     RULE_COUNT
 };
 /* the original's values */
@@ -313,6 +316,20 @@ void stars_tick(void);
 int stars_on(void);
 void stars_pick(void);                       /* PickThreeStars on the game's stats (testing: rulestest) */
 int stars_get(int i);                        /* star i (0 first): team << 8 | roster slot, -1 none */
+
+/* RULE_CUP (mods/cup.c): NHL 95 PC's Stanley Cup presentation. cup_begin from clockcont_0's cup branch (a3 the winning team's first
+ * object; it gives the six their assignments), cup_tick each game frame after updateplayers, cup_camera at checkwindow's start (1: it
+ * moved the camera), cup_stanley the astanley slot, cup_score_spot assscore's spot, cup_end at PeriodOver_sp; cup_on while it runs.
+ * cup_presenter_pc (the host's): the presenter's NHL 95 PC picture now, -1 none */
+#define CUP_PRES_FRAME 0x400              /* (the presenter's frame in all his animations: no cartridge sprite, a number past the cartridge's frames, 0 in a replay's 10 bits) */
+void cup_begin(struct SortObj *a3);
+void cup_tick(void);
+int cup_camera(void);
+void cup_stanley(struct Team *tm, struct SortObj *o);
+void cup_score_spot(struct SortObj *o);
+void cup_end(void);
+int cup_on(void);
+int cup_presenter_pc(void);
 
 /* mods/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's

@@ -795,6 +795,43 @@ static void stars(void)
     classic_rules();
 }
 
+/* RULE_CUP (mods/cup.c): clockcont_0's cup branch with the rule: the winning skater nearest the PC's bench door spot (-91h, 6) gets
+ * assboxenter (anull, run by cup_tick) over astanley, the others assscore, the goalie nothing; the presenter (sort object 15) is on, the
+ * camera steps a unit a frame to the bench, and PeriodOver_sp ends it */
+static void cup(void)
+{
+    classic_rules();
+    memset(&g, 0, sizeof g);
+    CHECK(!cup_on());
+    for (int k = 0; k < 16; k++) { memset(sortobj(k), 0, sizeof *sortobj(k)); sortobj(k)->SCnum = (int16_t)k; }
+    static const int16_t xy[6][2] = { { 0, 0 }, { -100, 0 }, { -60, 40 }, { 30, 0 }, { -118, 10 }, { 50, -90 } };
+    for (int k = 0; k < 6; k++) { sortobj(k)->position = (int16_t)k; sortobj(k)->Xpos = xy[k][0]; sortobj(k)->Ypos = xy[k][1]; }
+    sortobj(puckscnum)->asslist[0] = pnorm;
+    g.demoflag = 1;
+    rules[RULE_CUP] = 1;
+    cup_begin(sortobj(0));
+    CHECK(cup_on());
+    CHECK(sortobj(15)->temp2 == 4);                         /* (the nearest: x -118 is the PC's -8Bh) */
+    CHECK(sortobj(4)->asslist[sortobj(4)->assnum] == anull);
+    CHECK(sortobj(4)->asslist[(sortobj(4)->assnum + 1) & 7] == astanley);
+    CHECK(sortobj(1)->asslist[sortobj(1)->assnum] == ascore);
+    CHECK(sortobj(0)->asslist[sortobj(0)->assnum] == 0);    /* (the goalie stays) */
+    CHECK(sortobj(puckscnum)->asslist[sortobj(puckscnum)->assnum] == pnothing);
+    CHECK(g.shotplayer == 0xFFFF && g.c1playernum == 0xFFFF);
+    sortobj(4)->pflags2 |= 4;                               /* (in the box: off the PC's ice) */
+    sortobj(15)->temp5 = 0;
+    cup_begin(sortobj(0));
+    CHECK(sortobj(15)->temp2 == 1);
+    g.Hpos = 0; g.Vpos = 40;
+    CHECK(cup_camera());
+    CHECK((int16_t)g.Hpos == -1 && g.Vpos == 39);           /* (a step a frame each way) */
+    cup_end();
+    CHECK(!cup_on());
+    CHECK(!cup_camera());
+    rules[RULE_CUP] = 0;
+    classic_rules();
+}
+
 /* RULE_TICKER_HL (mods/ticker.c): the cartridge's InitScores leaves the other games at periods 0-2, so the pregame's UpdateScores
  * never asks for a highlight; with the rule a game can be at period 3 then, and a close one goes to overtime with gsfhl */
 static void ticker(void)
@@ -840,14 +877,15 @@ static void moves(void)
                     modf++;
                     if (is_mod_frame(mod_frame(fr)) || mod_frame(fr) < 1 || mod_frame_pc(fr) < 0 || mod_frame_pc(fr) >= 1150) bad++;
                     if (n >= MA_GFALLB && n <= MA_GKNEEHOLD && (mod_frame(fr) < SPFGoalie || mod_frame(fr) >= SPFSiren)) bad++;   /* (puckgoalie's save odds) */
-                } else if (fr < 1 || fr >= 0x2D0) bad++;
+                } else if (n >= MA_BRCUP && n <= MA_CLAP) { if (fr != CUP_PRES_FRAME || ma_cup_pc(MA_SPA(n), 4 * k) < 866 || ma_cup_pc(MA_SPA(n), 4 * k) > 871) bad++; }   /* (the cup's presenter: no cartridge art, his PC pictures) */
+                else if (fr < 1 || fr >= 0x2D0) bad++;
                 if ((int16_t)rd16(l + 4 * k + 2) < 0) break;
             }
             if (k == 12) bad++;
         }
     }
     CHECK(!bad && modf > 0);
-    CHECK(mod_frame_pc(0x3FF) >= 0 && mod_frame_pc(MODF_BASE2 + 6) >= 0 && mod_frame_pc(MODF_BASE2 + 7) < 0 && mod_frame(SPFGoalie) == SPFGoalie);   /* (167: 160 from MODF_BASE, then 7 from MODF_BASE2) */
+    CHECK(mod_frame_pc(0x3FF) >= 0 && mod_frame_pc(MODF_BASE2 + 12) >= 0 && mod_frame_pc(MODF_BASE2 + 13) < 0 && mod_frame(SPFGoalie) == SPFGoalie);   /* (173: 160 from MODF_BASE, then 13 from MODF_BASE2: the cup's 6 the last) */
     CHECK(mod_frame(MODF_BASE2 - 1) == MODF_BASE2 - 1 && mod_frame_pc(MODF_BASE2 - 1) < 0);   /* (the cartridge's last frame, 845, is its own) */
     CHECK(spa_table(SPAshotf) == rom_ptr(SYM_SPAlist + SPAshotf));
     struct SortObj *o = sortobj(1), *c = sortobj(8);
@@ -1405,6 +1443,7 @@ int main(void)
     benchfall();
     ticker();
     stars();
+    cup();
     defaults();
     wide_view();
     printf("rulestest: %d checks, %d failed\n", checks, fails);
