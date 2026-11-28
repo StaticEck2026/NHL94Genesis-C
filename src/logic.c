@@ -402,6 +402,7 @@ void updateanim(struct SortObj *o)
         o->pflags2 &= (uint8_t)~(1 << pf2aip);
         return;
     }
+    if (benchfall_anim(o)) return;                                /* (RULE_BENCHFALL: NHL 95 PC's bench fall, mods/benchfall.c) */
     const uint8_t *a0 = spa_table(o->SPA);
     uint16_t d1 = rd16(a0 + 0x10);                                /* animation attributes: bit 0 loops */
     int16_t d0 = o->facedir;
