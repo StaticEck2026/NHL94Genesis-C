@@ -367,7 +367,12 @@ void showcrowd(struct Vid *v)
         int16_t count = pass ? (pb >> 4) : (pb & 0xF);
         int16_t first = pass ? 0x1D : 0x1A;
         if (count > 3) count = 3;
-        for (int i = count - 1; i >= 0; i--) crowd_frame((int16_t)(first + i), a1, d4, d5, v);
+        for (int i = count - 1; i >= 0; i--) {
+            int rep = spr_hook && spr_hook(SPR_BOX, first + i, 0, 0, NULL);   /* (the host draws this man in the box over: the PC's) */
+            int at = (int)v->link - 1;
+            crowd_frame((int16_t)(first + i), a1, d4, d5, v);
+            if (rep) spr_hook(SPR_MARK, at, (int16_t)((int)v->link - 1 - at), 0, (const struct SpriteHead *)(const void *)(v->sat - 8 * ((int)v->link - 1 - at)));
+        }
     }
     crowd_frame((int8_t)(g.Crowdframe >> 8), a1, d4, d5, v);
     crowd_frame((int8_t)g.Crowdframe, a1, d4, d5, v);
