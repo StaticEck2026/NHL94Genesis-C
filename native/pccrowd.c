@@ -243,7 +243,7 @@ static void hook(int ev, int arg)
     if (ev == PCC_TICK) { tick(arg); fresh = !C.replaying; }
     else {
         fresh = !C.replaying && native_frames() >= C.last;
-        if (!fresh) ;
+        if (!fresh || ev == PCC_SONG) ;
         else if (ev == PCC_SECOND) second();
         else if (ev == PCC_FIGHTCROWD) pcsfx_react_mute(0);   /* (no fights in 95 PC: the cartridge's cheer or boo) */
         else if (pc()) {
@@ -252,6 +252,7 @@ static void hook(int ev, int arg)
         } else if (ev == PCC_PERIOD && g.gsp == 0) reset();
     }
     SDL_UnlockMutex(C.lock);
+    if (ev == PCC_SONG) { pcsong_song_moment(arg, fresh); return; }   /* (each time, a rollback's frames too: which source sounds it) */
     if (fresh && ev != PCC_TICK) pcsong_crowd_event(ev, arg);   /* (the rink organ's cues: native/pcsong.c) */
 }
 

@@ -904,6 +904,7 @@ static int pclogo_cli;                                   /* --pc-logos: NHL 95 P
 static int pcref_cli;                                    /* --pc-ref: the referee on the ice (needs the PC files as --pc-sprites does) */
 static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
 static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock, --pc-popups: NHL 95 PC's overlays (pcled.c) */
+static int timing_cli;                                    /* --music-timing-pc: the In-game music timing row at NHL 95 PC (native/pcsong.c) */
 static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
 static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
  */
@@ -1011,6 +1012,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-ref-bumps")) pcref_cli = 2;
         else if (!strcmp(argv[i], "--pc-crowd")) pccrowd_cli = 1;
         else if (!strcmp(argv[i], "--pc-crowd-react")) pcreact_cli = 1;
+        else if (!strcmp(argv[i], "--music-timing-pc")) timing_cli = 1;
         else if (!strcmp(argv[i], "--pc-logos")) pclogo_cli = 1;
         else if (!strcmp(argv[i], "--pc-logos94")) pclogo_cli = 2;
         else if (!strcmp(argv[i], "--pc-anthems")) { pcsong_cli = 1; rules_arg("anthems=1"); }      /* (RULE_ANTHEM: the game's wait for it) */
@@ -1246,6 +1248,7 @@ int main(int argc, char **argv)
         if (pcsiren_cli) { pcsfx_set_goal(1); pcsfx_set_horn(1); fprintf(stderr, "--pc-siren: %s\n", pcsfx_found() ? "the PC siren and horn" : "no PC files found: the cartridge's"); }
         pcsfx_on = pcsfx_found();
     }
+    if (timing_cli) { pcsong_start(); pcsong_wait(); pccrowd_start(); pcsong_set_music_timing(1); }   /* (its moments from the game's: pccrowd_hook) */
     if (pc_photos) { cardcolor_start(); cardcolor_wait(); }
     if (segacd_sfx_flag) { segacd_set_sfx(1); segacd_sfx_wait(); }
     if (golden_path && !(golden = fopen(golden_path, "w"))) { fprintf(stderr, "cannot write %s\n", golden_path); return 1; }

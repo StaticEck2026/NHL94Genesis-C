@@ -732,7 +732,10 @@ goal:
         g.HmTeam = g.HomeTeam;
         g.SongIndex = 3;
         ChooseSong();
-        if (RULE(RULE_CD_SONGS)) song((int16_t)g.SongNum);   /* (rules: the Sega CD plays it now) */
+        if (RULE(RULE_CD_SONGS)) {                       /* (rules: the Sega CD plays it now) */
+            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
+            song((int16_t)g.SongNum);
+        }
         else {
             g.songdelay = 0x78;
             g.delayedsong = g.SongNum;

@@ -264,7 +264,8 @@ extern void (*sfx_hook)(int ev);
 enum { PCC_TICK, PCC_SECOND, PCC_PERIOD, PCC_FALL, PCC_BOARDFALL, PCC_CARRIERFALL /* the victim's side */, PCC_INJURY, PCC_POST,
        PCC_GOAL /* the scorer's side */, PCC_GLASS, PCC_FACEOFF, PCC_GOALIEHIT /* the goalie's side */, PCC_SHOT, PCC_SAVE,
        PCC_PENALTY /* the player's side */, PCC_PENSHOT, PCC_PENPOST, PCC_GAMEEND /* 1: the game won the cup */, PCC_POWERPLAY /* the side on the power play */,
-       PCC_REFFALL, PCC_FIGHTCROWD /* a fight's cheer or boo (no PC equivalent) */ };
+       PCC_REFFALL, PCC_FIGHTCROWD /* a fight's cheer or boo (no PC equivalent) */,
+       PCC_SONG /* an in-game song about to start (song SongNum): its SongIndex */ };
 extern void (*pccrowd_hook)(int ev, int arg);
 extern int (*anthem_hook_fn)(int home_art, int away_art);   /* RULE_ANTHEM, the first face off of a game: the host plays the anthem (the wait is the game's: hold_anthem_frames) */
 extern void (*stoppage_hook)(int pen);                      /* a whistle stops play (src/penalty.c Stop4Pen): the stoppage's penalty number, for the host's own sound; -1 the face off's drop */

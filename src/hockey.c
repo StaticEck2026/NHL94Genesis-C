@@ -149,6 +149,7 @@ static void start_period(void)
     g.HmTeam = g.HomeTeam;
     g.SongIndex = 0;
     ChooseSong();
+    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 0);   /* (the host's in-game music timing: native/pcsong.c) */
     song((int16_t)g.SongNum);                             /* the period start tune */
     if ((int16_t)g.gsp < 2) g.sflags3 |= 0x80;            /* periods 1 and 2 */
     Gameloop();
@@ -194,6 +195,7 @@ void DoGameFrame(void)
     if (RULE(RULE_CUP)) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
     if ((int16_t)g.songdelay > 0 && --g.songdelay == 0) {
         stop_current_song(0);                             /* updateplayers' d0 is not followed (a register leak) */
+        if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
         song((int16_t)g.delayedsong);
     }
     setSlotBit();
@@ -262,6 +264,7 @@ void CheckLateGameSong(void)
     g.HmTeam = g.HomeTeam;
     g.SongIndex = 5;
     ChooseSong();
+    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 5);   /* (the host's in-game music timing: native/pcsong.c) */
     song((int16_t)g.SongNum);
 }
 
