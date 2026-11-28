@@ -67,6 +67,8 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            mods/stars.c); the home team is given a goal at vblank 800 on every machine (HOLDTEST score) so the game ends in
            regulation; both pads let go at the final horn (B or C would skip the stars) and pad 1 presses Start past the
            intermission after them: the stars run (picked, announced, skating out and back) between the horn and the intermission
+  passing  host and join, 25 ms +-15, 5% lost, delay 1: NHL 95 PC's passing (RULE_PASSING 1, mods/pass.c): the computer's chk4pass
+           and drop passes, passtoa0's random hop, the receiver's skatetopuck
   wide     host and join, 25 ms +-15, 5% lost, delay 1: a 4:3 host and a 16:9 guest (--widescreen). The session draws the wide
            picture (RULE_VIEW 1) on both, as a 16:9 solo run does; and the play (--play-hashes: the objects, the teams, the
            clock, the game's camera) of each machine and of that solo run is a 4:3 solo run's, frame for frame
@@ -115,6 +117,7 @@ SCENARIOS = [
      [1, 1]),
     ('faceoff', 7000, ['--rule', 'faceoffs=1', '--pc-sprites'], 'join', 1, '45,30,15,1', 16, [1, 1]),
     ('stars', 12000, ['--rule', 'three_stars=1'], 'join', 1, '25,15,5,1', 17, [1, 1]),
+    ('passing', 7000, ['--rule', 'passing=1'], 'join', 1, '25,15,5,1', 19, [1, 1]),
     ('wide', 6000, [], 'join', 1, '25,15,5,1', 11, [1, 1]),
     ('widehost', 6000, ['--widescreen'], 'join', 1, '25,15,5,1', 12, [1, 1]),
 ]

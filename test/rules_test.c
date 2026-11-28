@@ -1212,6 +1212,66 @@ static void faceoff(void)
     classic_rules();
 }
 
+/* RULE_PASSING (mods/pass.c): NHL 95 PC's passing */
+static void passing(void)
+{
+    classic_rules();
+    for (int i = 0; i < 14; i++) { struct SortObj *q = sortobj(i); memset(q, 0, sizeof *q); q->SCnum = (int16_t)i; q->position = 3; q->Xpos = 0x60; q->Ypos = 0x200; }
+    struct SortObj *o = sortobj(2), *r = sortobj(3), *gk = sortobj(0);
+    gk->position = 0;
+    CHECK(!pass_speed(o) && chk4pass_pc(o) == -1 && pass_sound(0x11) == 0x11 && !pass_toa0(r, o) && !asspassrec_pc(r) && !pass_glue());
+    CHECK(!pass_goalie(gk, r));
+    rules[RULE_PASSING] = 1;
+    /* dopass's speed: A0h + 4 * the PC's passacc (half the cartridge's), 8 for a goalie; no extra for an odd rating */
+    o->passacc = 0x19;
+    CHECK(pass_speed(o) && g.passspeed == 0xA0 + 4 * 12);
+    o->passacc = 0x18;
+    CHECK(pass_speed(o) && g.passspeed == 0xA0 + 4 * 12);
+    CHECK(pass_speed(gk) && g.passspeed == 0xA0 + 0x20);
+    /* the sound: 99h (the stick's) for a hop of 6 or more, else 98h (the flat pass) */
+    g.puckvz[0] = 0x600; CHECK(pass_sound(0x10) == (int16_t)SYM_SFXstdef);
+    g.puckvz[0] = 0x5FF; CHECK(pass_sound(0x10) == 0x13);
+    /* passtoa0: the hop min(t, 12), over 6 halved plus a random half; temp1 8t - 10; the pass counted, the receiver given apassrec */
+    struct Team *tm = loadTeamStruct(o, NULL);
+    for (int far = 0x10; far <= 0x100; far += 0x30) {
+        o->pflags = r->pflags = 0; r->Xpos = 0; r->Ypos = (int16_t)far; r->Xvel = r->Yvel = 0; r->frame = 0; r->assnum = 0; r->asslist[0] = 0;
+        g.puckx[0] = 0; g.pucky = 0; g.passspeed = 0xC0; g.puckvz[0] = 0;
+        uint16_t passes = tm->tmpasses;
+        CHECK(pass_toa0(r, o));
+        int t = ((int8_t)(r->temp1 >> 8) + 0xA) / 8, hop = (int8_t)(g.puckvz[0] >> 8), n = t < 12 ? t : 12;
+        CHECK(t >= 1 && t <= 0x18 && tm->tmpasses == (uint16_t)(passes + 1) && g.passReceiverPlayerNum == 3);
+        CHECK(n <= 6 ? hop == n : hop >= (n + 1) / 2 && hop < (n + 1) / 2 + n / 2);
+        CHECK(r->asslist[r->assnum] == apassrec && (int16_t)g.puckvy > 0);
+    }
+    /* asspassrec: a computer receiver with the puck completes the pass there (puckglue counts none) */
+    CHECK(pass_glue());
+    r->pflags = 0; r->assnum = 0; r->asslist[0] = apassrec; g.gmode = 0;
+    set_puck_carrier(3); g.passReceiverPlayerNum = 3;
+    uint16_t comp = tm->tmpasscomp;
+    CHECK(asspassrec_pc(r) && tm->tmpasscomp == (uint16_t)(comp + 1) && (int16_t)g.passReceiverPlayerNum < 0 && (r->pflags & (1 << pfna)));
+    /* an opponent's pick up ends it, not completed */
+    r->pflags = 0; set_puck_carrier(8); g.passReceiverPlayerNum = 3; comp = tm->tmpasscomp;
+    CHECK(asspassrec_pc(r) && tm->tmpasscomp == comp && (int16_t)g.passReceiverPlayerNum < 0);
+    /* the boards end a pass in flight */
+    g.passReceiverPlayerNum = 3; pass_wall(); CHECK((int16_t)g.passReceiverPlayerNum < 0);
+    /* chk4pass: an opponent as near the puck and the same way blocks the pass (the carrier keeps it); out of the way, he passes */
+    for (int i = 0; i < 12; i++) { struct SortObj *q = sortobj(i); q->position = i == 0 || i == 6 ? 0 : -1; q->pflags = i >= 6 ? 1 << pfteam : 0; q->pflags2 = 0; q->SPA = 0; q->Xpos = 0x60; q->Ypos = 0x200; q->assnum = 0; q->asslist[0] = apuckc; }
+    o->position = 3; o->pflags = 1 << pfgoal; o->Xpos = 0; o->Ypos = -0x20;
+    r->position = 3; r->pflags = 1 << pfgoal; r->Xpos = 0; r->Ypos = 0x10;
+    struct SortObj *opp = sortobj(8);
+    opp->position = 3; opp->Xpos = 0; opp->Ypos = 0;
+    g.puckx[0] = 0; g.pucky = (uint16_t)-0x20; g.threat = 1; g.gmode = 0;
+    set_puck_carrier(2);
+    int passed = 0;
+    for (int k = 0; k < 60; k++) passed |= chk4pass_pc(o);
+    CHECK(!passed && puck_carrier() == 2);
+    opp->Xpos = 0x50; opp->Ypos = -0x60;
+    for (int k = 0; k < 200 && !passed; k++) passed = chk4pass_pc(o);
+    CHECK(passed && (int16_t)puck_carrier() < 0 && g.passReceiverPlayerNum == 3 && r->asslist[r->assnum] == apassrec);
+    g.threat = 0;
+    classic_rules();
+}
+
 int main(void)
 {
     const char *rom = getenv("NHL94_ROM");
@@ -1235,6 +1295,7 @@ int main(void)
     penalties();
     moves();
     faceoff();
+    passing();
     ticker();
     stars();
     defaults();

@@ -67,6 +67,8 @@ enum {
                                  * faceoffinput), a full swing that locks his stick where it was, and the PC's draw (Endfaceoff) */
     RULE_STARS,                 /* 1: NHL 95 PC's three stars after the game (mods/stars.c): each star announced and skating out on the ice
                                  * (StartThreeStars), not the cartridge's "Stars of the Game" box in the referee's window */
+    RULE_PASSING,               /* 1: NHL 95 PC's passing (mods/pass.c): dopass's speed and sounds, passtoa0's hop and time, the computer's
+                                 * chk4pass (its drop passes, the goalie's lane), the receiver's asspassrec (skatetopuck, PassCompleted) */
     RULE_COUNT
 };
 /* the original's values */
@@ -236,9 +238,27 @@ int moves_block_hold(struct SortObj *o);
 int moves_block_cpu(struct SortObj *o);
 void moves_block_try(struct SortObj *o);
 int moves_blocking(const struct SortObj *o);
+int moves_pass_lane(const struct SortObj *p, const struct SortObj *o);   /* (NHL 95 PC's PassLaneChk: 1 p's pass to o is a drop pass) */
+void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv);        /* (NHL 95 PC's ScatterPass: o's pass left on the ice for rcv) */
 #define MOVES_STATE_SIZE 6
 size_t moves_state_save(uint8_t *out);
 int moves_state_load(const uint8_t *in);
+
+/* RULE_PASSING (mods/pass.c), NHL 95 PC's passing. In dopass: pass_speed (1: it set passspeed), pass_cpu_scatter (1: a computer's drop
+ * pass to chk4pass's target was made, dopass ends), pass_goalie for a goalie's pass, to the receiver or NULL (1: the PC's hand off, not
+ * passto's), pass_sound (the sound for the cartridge's snd); pass_toa0 at passtoa0's start (1: it did the PC's); chk4pass_pc at
+ * chk4pass's start (its answer, -1 the cartridge's); asspassrec_pc at asspassrec's start (1: it did the PC's); pass_glue in puckglue (1:
+ * no completed pass counted there, asspassrec counts it); pass_wall when the puck meets the boards (the pass in flight ends). Each
+ * answers the cartridge's (0, -1, snd) with the rule off. No state of its own. */
+int pass_speed(const struct SortObj *o);
+int pass_cpu_scatter(struct SortObj *o);
+int pass_goalie(struct SortObj *o, struct SortObj *to);
+int16_t pass_sound(int16_t snd);
+int pass_toa0(struct SortObj *p, struct SortObj *o);
+int chk4pass_pc(struct SortObj *o);
+int asspassrec_pc(struct SortObj *o);
+int pass_glue(void);
+void pass_wall(void);
 
 /* RULE_GOALIE (mods/goalie.c): goalie_save, another game's goaliesave (1 when it made the save; 0 the cartridge's makes it);
  * goalie_wall_spa, the hop over the boards (assbench, asseben) */
