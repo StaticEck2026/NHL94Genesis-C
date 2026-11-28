@@ -30,6 +30,7 @@
 #include "rules.h"
 #include "cardcolor_xfer.h"
 #include "overbar/cdimage.h"
+#include "pcled.h"
 
 #define NFRAMES 1150
 #define NTEAMS 28
@@ -1108,6 +1109,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     if (ev == SPR_BOX) return box_man(sc);
     if (ev == SPR_END) {
         ref_tick();
+        pcled_tick();                                                      /* (NHL 95 PC's board, scoreboard and banners: their timers, pcled.c) */
         if (!P.nshow && (g.sflags & HI(sfpz))) return 0;                   /* (the pause: a pass that took none keeps the last ones) */
         P.pushed = 1;
         SDL_AtomicLock(&P.lock);
@@ -1997,10 +1999,13 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
 {
     fade_update(vdp);
     whiteice_fade_rink(fade_rink);
-    int layers = whiteice_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
+    int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
+    if (led) vdp = pcled_hide(vdp, &px, &pitch_px, pic, w, h, pitch);   /* (the cartridge's boxes the PC's overlays replace: pcled.c) */
+    int layers = led || whiteice_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
     if (!fade_on || !layers || w > 320 || h > 240) {
         pcspr_present(vdp, px, pitch_px, pic, w, h, pitch);
         whiteice_present(pic, w, h, pitch);
+        if (led) pcled_draw(pic, w, h, pitch);
         return;
     }
     if (fade_black || !(vdp->s.reg[1] & 0x40)) return;
@@ -2021,6 +2026,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     fade_on = 0;                                                 /* (the layers as without the fade) */
     pcspr_present(&u, upx, 320, upic, w, h, 320);
     whiteice_present(upic, w, h, 320);
+    if (led) pcled_draw(upic, w, h, 320);
     fade_on = 1;
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)

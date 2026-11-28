@@ -100,6 +100,7 @@
 #include "whiteice.h"
 #include "hats.h"
 #include "pcspr.h"
+#include "pcled.h"
 #include "fight93.h"
 #include "pcsong.h"
 #include "pccrowd.h"
@@ -901,6 +902,7 @@ static const char *pcsong_wav;                           /* --pc-anthem-wav FILE
 static int pclogo_cli;                                   /* --pc-logos: NHL 95 PC's centre ice logos */
 static int pcref_cli;                                    /* --pc-ref: the referee on the ice (needs the PC files as --pc-sprites does) */
 static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
+static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock, --pc-popups: NHL 95 PC's overlays (pcled.c) */
 static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
 static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
  */
@@ -1000,6 +1002,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--hats") && i + 1 < argc) hats_rom = argv[++i];
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
         else if (!strcmp(argv[i], "--pc-sprites")) pcspr_cli = 1;
+        else if (!strcmp(argv[i], "--pc-board")) pcled_cli[PCLED_BOARD] = 1;
+        else if (!strcmp(argv[i], "--pc-clock")) pcled_cli[PCLED_CLOCK] = 1;
+        else if (!strcmp(argv[i], "--pc-popups")) pcled_cli[PCLED_POPUP] = 1;
         else if (!strcmp(argv[i], "--pc-ref")) pcref_cli = 1;
         else if (!strcmp(argv[i], "--pc-ref-bumps")) pcref_cli = 2;
         else if (!strcmp(argv[i], "--pc-crowd")) pccrowd_cli = 1;
@@ -1186,6 +1191,11 @@ int main(int argc, char **argv)
         if (!hats_load_file(hats_rom)) { fprintf(stderr, "--hats: %s is not an NHL 94 SNES ROM\n", hats_rom); return 2; }
         hats_set(1);
         hats_start();
+    }
+    if (pcled_cli[0] || pcled_cli[1] || pcled_cli[2]) {
+        pcled_start(); pcled_wait();
+        if (!pcled_found()) { fprintf(stderr, "--pc-board / --pc-clock / --pc-popups: no NHL 95 PC disc image found\n"); return 2; }
+        for (int k = 0; k < PCLED_N; k++) pcled_set(k, pcled_cli[k]);
     }
     pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */
     if (pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-sprites: no NHL 95 PC sprite files found\n"); return 2; } pcspr_set(1); }
