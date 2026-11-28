@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
+"""Each team's jerseys (uni/jerseys.json, read from nhluniforms.com) as the game's jersey palettes: colours.csv rows home, away and
+alt1 ... (the select-sides screen's alternate jerseys), on the art team's palette (skin, stick, gloves kept). The cartridge's sprite
+colours (found by painting each index): 3-5 pants (outline, shade, main), 8-9 the stripes (shade, main), 10 the second stripe,
+11-13 the jersey (light, main, dark)."""
+import json, csv, sys
+J = json.load(open(W + '/uni/jerseys.json'))
+CART = {(r['team'], r['palette']): [int(w, 16) for w in r['colours'].split()] for r in csv.DictReader(open(W + '/cart/colours.csv'))}
+
+def q(rgb):
+    m = max(rgb)                                         # (a weak channel of a strong colour rounds down: red stays red, not orange)
+    lv = [min(7, max(0, int(round(c / 255 * 7 - (0.4 if c < m * 0.5 else 0))))) * 2 for c in rgb]
+    return lv[2] << 8 | lv[1] << 4 | lv[0]
+def scale(rgb, k): return [min(255, c * k) for c in rgb]
+def lum(c): return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+def dist(a, b): return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+def white(c): return min(c) > 200
+def black(c): return max(c) < 60
+
+def body3(b):
+    if white(b): return q(scale(b, .8)), 0xEEE, q(scale(b, .64))
+    if black(b): return 0x444, 0x222, 0x000
+    m = q(b); l = q([min(255, c * 1.3 + 25) for c in b]); d = q(scale(b, .6))
+    if l == m: l = q([min(255, c + 70) for c in b])
+    if d == m: d = 0x000
+    return l, m, d
+
+def stripes(body, trim):
+    def midgrey(t): return max(t) - min(t) < 25 and 50 < lum(t) < 200      # (anti-aliasing between the jersey and white or black)
+    ok = [t for t in trim if dist(t, body) > 90 and not (abs(lum(t) - lum(body)) < 40 and dist(t, body) < 130)]
+    ok = [t for t in ok if not midgrey(t)] + [t for t in ok if midgrey(t)]
+    a = ok[0] if ok else ([0, 0, 0] if lum(body) > 128 else [255, 255, 255])
+    rest = [t for t in ok[1:] if dist(t, a) > 90]
+    b = rest[0] if rest else a
+    def two(c):
+        if black(c): return 0x000, 0x222
+        if white(c): return 0xCCC, 0xEEE
+        return q(scale(c, .7)), q(c)
+    s8, s9 = two(a)
+    return s8, s9, (0x222 if black(b) else q(b))
+
+def pants3(p):
+    if black(p): return 0x000, 0x000, 0x222
+    return 0x000, q(scale(p, .6)), q(p)
+
+def palette(art, jersey, pants):
+    c = list(CART[(art, 'home')])
+    c[3], c[4], c[5] = pants3(pants)
+    c[8], c[9], c[10] = stripes(jersey['body'], jersey['trim'])
+    c[11], c[12], c[13] = body3(jersey['body'])
+    return c
+
+def jerseys(season, team):
+    """home, away, then the alternates (the whitest is away; home the first of the others)"""
+    js = J[season][team]['jerseys']
+    away = max(range(len(js)), key=lambda i: (white(js[i]['body']), lum(js[i]['body']) - (max(js[i]['body']) - min(js[i]['body']))))
+    rest = [i for i in range(len(js)) if i != away]
+    return js[rest[0]], js[away], [js[i] for i in rest[1:]]
+
+def rows(season, team, art):
+    home, away, alts = jerseys(season, team)
+    p = J[season][team]['pants']
+    out = [(team, 'home', palette(art, home, p)), (team, 'away', palette(art, away, p))]
+    for a in alts:                                       # (an alternate that looks as home or away, or another alternate, is not one)
+        pal = palette(art, a, p)
+        if all(pal != o[2] for o in out) and sum(1 for o in out if o[1].startswith('alt')) < 3: out.append((team, f'alt{sum(1 for o in out if o[1].startswith("alt")) + 1}', pal))
+    return out
+
+if __name__ == '__main__':
+    for t in sys.argv[2:]:
+        for r in rows(sys.argv[1], t, 'TOR'): print(r[0], r[1], ' '.join('%04X' % w for w in r[2]))
