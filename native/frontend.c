@@ -753,6 +753,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_GOALIE, "goalie_anims", 4 },                  /* (the goalie's saves by another game's rules, and the PC hop: mods/goalie.c) */
     { RULE_TICKER_HL, "ticker_highlights", 4 },          /* (the other games' highlights from the pregame: mods/ticker.c) */
     { RULE_PENCALL, "penalty_call", 4 },                 /* (NHL 95 PC's penalty call by the referee in play: mods/referee.c) */
+    { RULE_PCTIMING, "pc_timing", 4 },                   /* (NHL 95 PC's timing of the cartridge's animations: mods/anims.c) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_HOLD 9                                          /* (RULE_HOLD) */
@@ -764,6 +765,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_GOALIE 17
 #define CD_TICKER 18                                       /* (RULE_TICKER_HL) */
 #define CD_PENCALL 19                                      /* (RULE_PENCALL) */
+#define CD_PCTIMING 20                                     /* (RULE_PCTIMING) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1159,7 +1161,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "PC between-play pause", "Fighting", "Fight ratings", "Rink announcer: when he speaks",
                                                   "Double minors and majors", "Fake shot", "Drop pass", "Shot blocking", "Goalie saves",
-                                                  "Ticker highlights", "Penalty call" };
+                                                  "Ticker highlights", "Penalty call", "PC animation timing" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1219,7 +1221,8 @@ static void game_page_init(void)
             "NHL 95's shot blocks. NHL 95 PC: A with no one in reach dives, slides or kneels in front of a shot, and defenders do it themselves. NHL 95 Genesis: A while a shooter winds up (or just after the shot) kneels to block, and defenders in the shot's line do it too.",
             "Which save the goalie makes, by another game's rules. NHL 95 PC: falls back and to the stick or glove side. NHL 96 Genesis: straight on blocks, low catches and reach out saves. NHL 95 Genesis: dives and high saves, aimed at the puck. NHL 96 PC: 95 PC's, with toe and kick saves. With 95 PC and 96 PC he also poke checks a puck carrier close by and kneels on the puck to freeze it with an attacker on him. When and where he saves, and how often, stay the cartridge's. The saves show in NHL 95 PC's pictures with PC player sprites on; otherwise as the cartridge's closest save.",
             "The other games on the score ticker. Cartridge: they have played 0 to 2 periods when your game starts, so the first highlight can come at the first intermission at the earliest. From the pregame: they may have played all 3, so a close one goes to overtime and its highlight plays at the Start Game screen.",
-            "Who calls a penalty. Cartridge: the picture fades out to the penalty screen and fades back in. PC referee: as in NHL 95 PC, no fade at the whistle; the referee skates to the timekeeper's side, turns to face you and signals the penalty, then the picture cuts to the penalty screen and cuts back after it. Only with the referee in play (PC referee: Full); otherwise the cartridge's way." };
+            "Who calls a penalty. Cartridge: the picture fades out to the penalty screen and fades back in. PC referee: as in NHL 95 PC, no fade at the whistle; the referee skates to the timekeeper's side, turns to face you and signals the penalty, then the picture cuts to the penalty screen and cuts back after it. Only with the referee in play (PC referee: Full); otherwise the cartridge's way.",
+            "How long some animations last. NHL 95 PC: a hold and the held player's flailing last 30 frames, not 40; a goal scorer's raised fist is held 16, not 8; the goalie's ready stance waits as long as in NHL 95 PC in each direction, between his two ready moves. The hold changes play a little." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1303,6 +1306,8 @@ static void game_page_init(void)
     pv[2][CD_GOALIE] = 1;                                                      /* (NHL 95 PC's saves in Recommended, Abdul 2026-11-28) */
     pv[1][CD_PENCALL] = 0;                                                     /* (the PC referee's call: not the Sega CD's; on in Recommended, it acts only with the referee in play, PC referee: Full) */
     pv[2][CD_PENCALL] = 1;
+    pv[1][CD_PCTIMING] = 0;                                                    /* (NHL 95 PC's animation timing: not the Sega CD's; on in Recommended, Abdul 2026-11-28) */
+    pv[2][CD_PCTIMING] = 1;
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
     pv[1][CD_HATS] = 0;                                                        /* (the SNES's: not the Sega CD's) */

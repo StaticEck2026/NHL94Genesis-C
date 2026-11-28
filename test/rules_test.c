@@ -948,6 +948,27 @@ static void moves(void)
     att->Xpos = 0x10;
     CHECK(!goalie_kneehold(gk) && !goalie_poke(gk));       /* (95 Genesis has neither) */
     goalie_state_load(NULL); att->Xpos = 0; att->Ypos = 0; att->position = 0;
+    /* RULE_PCTIMING: NHL 95 PC's times on the cartridge's own animations */
+    rules[RULE_PCTIMING] = 0;
+    CHECK(spa_table(SPAHold2) == rom_ptr(SYM_SPAlist + SPAHold2) && spa_table(SPAgready) == rom_ptr(SYM_SPAlist + SPAgready));
+    rules[RULE_PCTIMING] = 1;
+    {
+        const uint8_t *h = spa_table(SPAHold2), *f = spa_table(SPAflail), *pu = spa_table(SPApump), *gr = spa_table(SPAgready);
+        const uint8_t *ch = rom_ptr(SYM_SPAlist + SPAHold2), *cg = rom_ptr(SYM_SPAlist + SPAgready);
+        int ok = 1;
+        for (int d = 0; d < 8; d++) {
+            const uint8_t *lh = h + rd16(h + 2 * d), *lc = ch + (int16_t)rd16(ch + 2 * d), *lf = f + rd16(f + 2 * d), *lp = pu + rd16(pu + 2 * d);
+            const uint8_t *lg = gr + rd16(gr + 2 * d);
+            ok &= rd16(lh) == rd16(lc) && (int16_t)rd16(lh + 2) == -30 && (int16_t)rd16(lf + 2) == -30;
+            ok &= (int16_t)rd16(lp + 2) == 8 && (int16_t)rd16(lp + 6) == 16 && (int16_t)rd16(lp + 10) == -8;
+            ok &= rd16(lg) == SPFGoalie + 3 * d && rd16(lg + 4) == SPFgready + 3 * d && rd16(lg + 8) == SPFgready + 3 * d + 1;
+            ok &= (int16_t)rd16(lg + 4 * 8 + 2) == -10;
+        }
+        CHECK(ok && rd16(gr + 0x10) == rd16(cg + 0x10));
+        CHECK((int16_t)rd16(gr + rd16(gr + 2) + 2) == 130 && (int16_t)rd16(gr + rd16(gr + 2) + 5 * 4 + 2) == 300);   /* (direction 1: 130, then 300) */
+    }
+    CHECK(spa_table(SPAshotf) == rom_ptr(SYM_SPAlist + SPAshotf));   /* (one the PC times the same) */
+    rules[RULE_PCTIMING] = 0;
     set_puck_carrier((uint16_t)-1); gk->SPA = 0; gk->Xpos = 0;
     moves_state_load(NULL);
     classic_rules();

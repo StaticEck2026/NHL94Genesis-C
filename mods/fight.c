@@ -89,6 +89,10 @@ const uint8_t *spa_table(uint16_t spa)
         return fight_spa_tab[(spa - FIGHT_SPA) / SPA_STRIDE];
     }
     if (spa >= MOD_SPA) return mod_spa_table(spa);       /* (NHL 95's moves and the PC goalie, mods/anims.c) */
+    if (RULE(RULE_PCTIMING)) {                            /* (NHL 95 PC's timing of a cartridge animation, mods/anims.c) */
+        const uint8_t *t = pc_timing_table(spa);
+        if (t) return t;
+    }
     return rom_ptr(SYM_SPAlist + spa);
 }
 

@@ -154,6 +154,50 @@ static void anims_init(void)
     }
 }
 
+/* ---- RULE_PCTIMING: NHL 95 PC's timing of animations the cartridge also has (frames.asm) ---- */
+static uint8_t pt_hold[MA_STRIDE], pt_flail[MA_STRIDE], pt_pump[MA_STRIDE], pt_gready[MA_STRIDE];
+
+/* the cartridge's table of spa with its times set to the PC's: times[k] for entry k of every direction (the last one's sign kept) */
+static void retime(uint8_t *t, uint16_t spa, const int16_t *times, int n)
+{
+    const uint8_t *c = rom_ptr(SYM_SPAlist + spa);
+    cur = t; memset(cur, 0, MA_STRIDE); cur_at = 0x12; put(cur, 0x10, rd16(c + 0x10));
+    for (int d = 0; d < 8; d++) {
+        const uint8_t *l = c + (int16_t)rd16(c + d * 2);
+        dir(d);
+        for (int k = 0; k < n; k++) add(rd16(l + 4 * k), times[k]);
+    }
+}
+
+static void pc_timing_init(void)
+{
+    static int done;
+    if (done) return;
+    done = 1;
+    static const int16_t hold[1] = { -30 }, pump[3] = { 8, 16, -8 };   /* (SPAHold2, SPAflail: -30; SPApump: 8, 16, 8) */
+    retime(pt_hold, SPAHold2, hold, 1);
+    retime(pt_flail, SPAflail, hold, 1);
+    retime(pt_pump, SPApump, pump, 3);
+    /* SPAgready: the stance, the two ready pictures twice, the stance again, the pictures, by direction (the PC's two ready pictures
+     * SPFgready + 2d and + 1 are the cartridge's first two of its three, SPFgready + 3d and + 1: native/pcspr.c draws them as the PC's) */
+    static const int16_t wait[8][2] = { { 180, 240 }, { 130, 300 }, { 210, 120 }, { 100, 200 }, { 240, 60 }, { 180, 240 }, { 120, 120 }, { 180, 180 } };
+    const uint8_t *c = rom_ptr(SYM_SPAlist + SPAgready);
+    cur = pt_gready; memset(cur, 0, MA_STRIDE); cur_at = 0x12; put(cur, 0x10, rd16(c + 0x10));
+    for (int d = 0; d < 8; d++) {
+        int st = SPFGoalie + 3 * d, a = SPFgready + 3 * d;
+        dir(d);
+        add(st, wait[d][0]); add(a, 10); add(a + 1, 10); add(a, 10); add(a + 1, 10);
+        add(st, wait[d][1]); add(a, 10); add(a + 1, 10); add(a, -10);
+    }
+}
+
+const uint8_t *pc_timing_table(uint16_t spa)
+{
+    if (spa != SPAHold2 && spa != SPAflail && spa != SPApump && spa != SPAgready) return NULL;
+    pc_timing_init();
+    return spa == SPAHold2 ? pt_hold : spa == SPAflail ? pt_flail : spa == SPApump ? pt_pump : pt_gready;
+}
+
 const uint8_t *mod_spa_table(uint16_t spa)
 {
     anims_init();
