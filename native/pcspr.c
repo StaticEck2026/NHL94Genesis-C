@@ -36,6 +36,7 @@
 
 typedef struct { int w, h, xo, yo; uint8_t *px; } spr;
 
+#define NSHOW 24                            /* (14 objects and the 6 men in the boxes) */
 typedef struct { int16_t pc, x, y, flip, away, sc, first, count; uint8_t sig[8]; } shown;   /* a sprite the PC draws: its sprite table entries and what they held */
 
 static struct {
@@ -45,9 +46,10 @@ static struct {
     uint8_t team[2][NTEAMS][448];           /* HOMEPALS, AWAYPALS */
     int have_team[2];
     SDL_SpinLock lock;
-    shown show[16];                          /* what the game wrote */
-    struct { int n; shown l[16]; } ring[4];     /* the last frames the game wrote (newest first): the picture draws the one its sprite table is */
+    shown show[NSHOW];                       /* what the game wrote */
+    struct { int n; shown l[NSHOW]; } ring[4];  /* the last frames the game wrote (newest first): the picture draws the one its sprite table is */
     int nshow;
+    int pushed, box;                         /* (SPR_END put this frame's in ring[0]; SPR_BOX's man waits for his SPR_MARK) */
 } P;
 
 /* the centre ice logos of NHL 95 PC (<ABBR>.MAP / .TIL on the disc and RINK.PAL: tiles of 8 x 8 pixels of 256 colours, colour 255 clear) */
@@ -1063,13 +1065,51 @@ static int crest_flip(int v)
     return k == 0 || k == 1 || k == 3 || k == 4 ? (v & 0xF0) | (4 - k) : v;
 }
 
+/* A man in a penalty box: NHL 95 PC's DrawRinkOverlays (5CE12) draws picture 17Eh (382) for each, up to three a side (PBnum[0],
+ * the home team's, in its colours; PBnum[1], the away team's, in theirs; not mirrored), in place of crowd frame 1Dh + i (the home
+ * team's, PBnum's high nibble) or 1Ah + i (the away team's), which the cartridge draws for the same men. The PC puts them at x B3h,
+ * y (i + 3) x -0Bh / 0Bh on its own rink, where its boxes are; the cartridge's boxes are painted elsewhere (that place, mods/pccoord.h,
+ * falls on their walls), so each is centred where the cartridge's own frame for him is. The PC tests its camera for the boxes being
+ * in view; here the picture is drawn where find3d puts it, clipped to the screen, and in the cartridge frame's layer (behind the
+ * skaters; the PC draws them over its rink layer). Not in the side view (the penalty screens), which the PC does not have: the
+ * cartridge's frames stay. */
+static int box_man(int fr)
+{
+    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || !P.pushed || (g.sflags & HI(sfhor))) return 0;
+    if (fr < 0x1A || fr > 0x1F || !P.f[382].px) return 0;
+    const uint8_t *a1 = rom_ptr(ART(CrowdFrameList) + rd32(rom_ptr(ART(CrowdFrameList)) + 4));   /* (the cartridge's frame: its pieces' box) */
+    const uint8_t *a0 = a1 + rd16(a1 + fr * 2);
+    int n = (rd16(a1 + fr * 2 + 2) - rd16(a1 + fr * 2)) >> 3, x0 = 0x7FFF, y0 = 0x7FFF, x1 = -0x7FFF, y1 = -0x7FFF;
+    for (int k = 0; k < n; k++, a0 += 8) {
+        int sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2), w = ((a0[7] >> 2) & 3) * 8 + 8, h = (a0[7] & 3) * 8 + 8;
+        if (sx < x0) x0 = sx;
+        if (sy < y0) y0 = sy;
+        if (sx + w > x1) x1 = sx + w;
+        if (sy + h > y1) y1 = sy + h;
+    }
+    if (n <= 0) return 0;
+    const spr *s = &P.f[382];                             /* (the PC's picture centred there: its hot spot that far from its middle) */
+    int16_t x = (int16_t)((x0 + x1) / 2 - 0xC0 + s->xo - s->w / 2), y = (int16_t)(0x170 - (y0 + y1) / 2 + s->h / 2 - s->yo);
+    find3d(&x, &y, 0);
+    shown b = { .pc = 382, .x = (int16_t)(x + view_shift()), .y = y, .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
+    if (y == 0x4E20) b.pc = -1;                           /* (off the screen: the cartridge's frame is only taken out) */
+    int ok = 0;
+    SDL_AtomicLock(&P.lock);
+    if (P.ring[0].n < NSHOW) { P.ring[0].l[P.ring[0].n++] = b; ok = 1; }
+    SDL_AtomicUnlock(&P.lock);
+    P.box = ok;
+    return ok;
+}
+
 /* the sprite table entries of the last sprite the hook took */
 static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o)
 {
-    if (ev == SPR_BEGIN) { P.nshow = 0; return 0; }
+    if (ev == SPR_BEGIN) { P.nshow = 0; P.pushed = P.box = 0; return 0; }
+    if (ev == SPR_BOX) return box_man(sc);
     if (ev == SPR_END) {
         ref_tick();
         if (!P.nshow && (g.sflags & HI(sfpz))) return 0;                   /* (the pause: a pass that took none keeps the last ones) */
+        P.pushed = 1;
         SDL_AtomicLock(&P.lock);
         memmove(&P.ring[1], &P.ring[0], sizeof P.ring - sizeof P.ring[0]);
         memcpy(P.ring[0].l, P.show, sizeof P.show);
@@ -1078,13 +1118,22 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
         return 0;
     }
     if (ev == SPR_MARK) {                                 /* sc = the first entry, x = how many */
+        if (P.box) {                                      /* (a man in a box: his entry went on ring[0] after SPR_END) */
+            SDL_AtomicLock(&P.lock);
+            shown *b = &P.ring[0].l[P.ring[0].n - 1];
+            b->first = (int16_t)sc; b->count = x;
+            if (o) memcpy(b->sig, o, 8);
+            SDL_AtomicUnlock(&P.lock);
+            P.box = 0;
+            return 0;
+        }
         if (P.nshow > 0) {
             P.show[P.nshow - 1].first = (int16_t)sc; P.show[P.nshow - 1].count = x;
             if (o) memcpy(P.show[P.nshow - 1].sig, o, 8);
         }
         return 0;
     }
-    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || sc > 13 || P.nshow >= 16) return 0;
+    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || sc > 13 || P.nshow >= NSHOW) return 0;
     if (sc < 12 && fight93_have(o->frame & 0x7FF)) return 0;   /* (a fighter in NHL 93's own fight frames: his sprite stays, the PC has none) */
     int pf = pc_frame(sc < 12 ? fight_frame_shown(o->frame & 0x7FF, sortobj(sc)->facedir) : (o->frame & 0x7FF));   /* (a fighter: the cartridge frame his is drawn with, fight.c) */
     if (sc < 12 && !(g.sflags2 & HI(sf2replay))) {              /* (a replay keeps only the frames: pc_frame's for them) */
@@ -1854,7 +1903,7 @@ static void flag_draw(uint32_t *pic, int w, int h, int pitch)
 void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     if ((!SDL_AtomicGet(&P.on) && !ref_on() && !SDL_AtomicGet(&LGO.on) && hold_anthem_time() < 0) || !SDL_AtomicGet(&P.found) || !in_game()) return;
-    shown list[16];
+    shown list[NSHOW];
     int n = 0;
     unsigned sat0 = (unsigned)(mdrt_vdp_reg(vdp, 5) & (mdrt_vdp_width(vdp) == 320 ? 0x7E : 0x7F)) << 9;
     SDL_AtomicLock(&P.lock);
@@ -1862,6 +1911,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
         int ok = P.ring[r].n > 0;
         for (int i = 0; ok && i < P.ring[r].n; i++) {
             unsigned e = (unsigned)P.ring[r].l[i].first;
+            if (!P.ring[r].l[i].count) continue;               /* (a man in a box whose frame the cartridge left off the screen) */
             if (e >= 80 || memcmp(vdp->s.vram + ((sat0 + e * 8) & 0xFFFF), P.ring[r].l[i].sig, 8)) ok = 0;
         }
         if (ok) { memcpy(list, P.ring[r].l, sizeof list); n = P.ring[r].n; if (getenv("PCSPR_LOG") && r) fprintf(stderr, "pcspr: frame %d old\n", r); break; }
@@ -1907,6 +1957,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     if (rk == n) ref_draw(pic, w, h, pitch, drop, ref_before);
     static uint8_t m[320 * 240];
     for (int i = n - 1; i >= 0; i--) {                           /* (the sprite table's first is on top: drawn last) */
+        if (list[i].pc < 0) { if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before); continue; }
         const spr *s = &P.f[list[i].pc];
         int team = list[i].away ? (int)rosters_art(team_struct(1)->tmteam) : (int)rosters_art(team_struct(0)->tmteam);
         if (team < 0 || team >= NTEAMS) team = 0;
