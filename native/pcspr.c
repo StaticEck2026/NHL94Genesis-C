@@ -617,9 +617,10 @@ static int pc_frame(int fr)
  * The PC's sequence for each of the eight directions (its direction offsets resolved): most are B5, the hit, against the boards
  * (held 65), sliding off and down; F6 ones fall back onto the ice and get up (SPFfallback+k ..., SPFduck). The bench falls end over
  * the bench boards (879, 883 ... held 40): the PC's updateanim then puts him at x -A0h behind the bench, facing 2, and sets
- * SPAwallright. The cartridge keeps him on the ice, lying (SPFfallback+11 / +27, 80) and getting up (SPFduck+2 / +6), so the PC's
- * fall over the boards is shown over the cartridge's flip into the boards only (its first nine pairs, to the 761 / 769 one), and
- * after that his own lying and getting up (pc_frame). */
+ * SPAwallright. The cartridge keeps him on the ice, lying (SPFfallback+11 / +27, 80) and getting up (SPFduck+2 / +6). A bench fall
+ * is RULE_BENCHFALL's (board_live): NHL 95 PC's plays the PC's list (mods/benchfall.c), the cartridge's keeps its own sprite. A
+ * replay (frames only) shows the PC's fall over the cartridge's flip into the boards (its first nine pairs, to the 761 / 769 one),
+ * then his own lying and getting up (pc_frame), but with the cartridge's bench fall the frames only it has stay its own. */
 #define B5(a, b) { a, 10, b, 10, b + 1, 65, b + 2, 10, b + 3, -10 }
 #define F6(a, b, k) { a, 10, b, 10, 272 + (k), 10, 273 + (k), 55, 274 + (k), 10, 336 + ((k) - 1) / 4, -10 }
 static const int16_t board_seq[28][12] = {
@@ -677,10 +678,12 @@ static int board_at(int k, int d, const uint8_t *l, int n, int i, int c)
     return seq_at(s, (int)((long)cart_el(l, i, c) * seq_len(s) / cart_len(l, n)));
 }
 /* the frame a 738-837 frame stands for when the SPA is not there to time it (a replay keeps only the frames): the PC's frame at the
- * middle of the first pair that shows it */
+ * middle of the first pair that shows it. With the cartridge's bench fall (RULE_BENCHFALL 0) a frame only its bench falls have keeps
+ * the cartridge's sprite (-1), as in play */
 static int board_frame(int fr)
 {
     static int16_t map[100];
+    static uint8_t other[100];
     static int made;
     if (!made) {
         made = 1;
@@ -690,10 +693,13 @@ static int board_frame(int fr)
                 int n = cart_pairs(k, l);
                 for (int i = 0; i < n; i++) {
                     int f = cart_fr(l, i);
-                    if (f >= 738 && f < 838 && !map[f - 738]) map[f - 738] = (int16_t)(board_at(k, d, l, n, i, abs(cart_t(l, i)) / 2) + 1);
+                    if (f < 738 || f >= 838) continue;
+                    if (k != 4 && k != 5) other[f - 738] = 1;
+                    if (!map[f - 738]) map[f - 738] = (int16_t)(board_at(k, d, l, n, i, abs(cart_t(l, i)) / 2) + 1);
                 }
             }
     }
+    if (!RULE(RULE_BENCHFALL) && !other[fr - 738]) return -1;
     return map[fr - 738] - 1;
 }
 
@@ -705,11 +711,21 @@ static int anim_dir(const struct SortObj *q)
     if (q->attribute & HI(3)) d = (-d + 8) & 7;
     return d & 7;
 }
+/* A bench fall (RULE_BENCHFALL, mods/benchfall.c): NHL 95 PC's plays the PC's list itself, so its picture is the list's entry
+ * (SPAnum / 4); the cartridge's keeps the cartridge's sprite through the fall, lying and getting up (-2). */
 static int board_live(const struct SortObj *q)
 {
     int k = board_kind(q->SPA);
     if (k < 0) return -1;
     int d = anim_dir(q);
+    if (k == 4 || k == 5) {
+        if (!benchfall_pc(q)) return -2;
+        const int16_t *s = benchfall_pc_list(k == 5, d);
+        if (!s) return -1;
+        int i = q->SPAnum / 4, j = 0;
+        while (j < i && s[2 * j + 1] >= 0) j++;
+        return j == i ? s[2 * i] : -1;
+    }
     const uint8_t *l = cart_list(q->SPA, d);
     int n = cart_pairs(k, l), i = q->SPAnum / 4;
     if (i >= n) return -1;                                  /* (a bench fall's lying and getting up: his own frames) */
@@ -1076,6 +1092,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     if (sc < 12 && !(g.sflags2 & HI(sf2replay))) {              /* (a replay keeps only the frames: pc_frame's for them) */
         int a = faceoff_frame(sc, sortobj(sc));
         if (a < 0) a = board_live(sortobj(sc));
+        if (a == -2) return 0;                                  /* (the cartridge's bench fall: its own sprite) */
         if (a >= 0) pf = a;
     }
     if (hold_anthem_time() >= 0 && sc < 12 && sortobj(sc)->position > 0) pf = idle_skater(sc, hold_anthem_time());      /* (the anthem: the PC's standing picture, number 369) */

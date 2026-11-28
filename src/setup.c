@@ -460,6 +460,7 @@ void setplayercolors(void)
         uint16_t team = team_struct(away)->tmteam;
         memcpy(c, rosters_team(team)->colours[away], sizeof c);
         if (RULE(RULE_CD_COLOURS)) cd_colours(rosters_art(team), away, c);   /* (rules: the Sega CD's HFD and OTW) */
+        if (jersey_colours_hook) jersey_colours_hook(team, away, c);           /* (the host's: an alternate jersey) */
         pal_load_w(0x20 + 0x10 * away, c, 0x10);
     }
 }

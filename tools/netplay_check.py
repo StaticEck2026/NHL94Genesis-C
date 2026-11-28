@@ -72,6 +72,9 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
   one_timers host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): NHL 95 PC's one-timer (RULE_ONETIMER 1,
            mods/pass.c): C after a pass takes the receiver and arms it (its flag in every rollback's state), the wind up, the
            shot and the fake on pad 2's random presses, A the line change
+  benchfall host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): the host's RULE_BENCHFALL 2 (mods/benchfall.c:
+           the cartridge's or NHL 95 PC's bench fall by randomd0(2), the PC's x -88h and hop back); a home skater put over the
+           bench boards at vblank 1100 (HOLDTEST bench) with the puck by him; the host alone draws the PC players
   wide     host and join, 25 ms +-15, 5% lost, delay 1: a 4:3 host and a 16:9 guest (--widescreen). The session draws the wide
            picture (RULE_VIEW 1) on both, as a 16:9 solo run does; and the play (--play-hashes: the objects, the teams, the
            clock, the game's camera) of each machine and of that solo run is a 4:3 solo run's, frame for frame
@@ -124,6 +127,7 @@ SCENARIOS = [
     ('stars', 12000, ['--rule', 'three_stars=1'], 'join', 1, '25,15,5,1', 17, [1, 1]),
     ('passing', 7000, ['--rule', 'passing=1'], 'join', 1, '25,15,5,1', 19, [1, 1]),
     ('one_timers', 7000, ['--rule', 'one_timers=1'], 'join', 1, '45,30,15,1', 18, [1, 1]),
+    ('benchfall', 6000, ['--rule', 'bench_fall=2', '--pc-sprites'], 'join', 1, '45,30,15,1', 20, [1, 1]),
     ('wide', 6000, [], 'join', 1, '25,15,5,1', 11, [1, 1]),
     ('widehost', 6000, ['--widescreen'], 'join', 1, '25,15,5,1', 12, [1, 1]),
     ('sounds', 7000, ['--all-sounds'], 'join', 1, '45,30,15,1', 16, [1, 1]),
@@ -131,7 +135,8 @@ SCENARIOS = [
 NEEDS = {'rosters': 'out/rosters/thirty-two', 'siren': 'build/NHL95.iso'}
 ENVS = {'siren': {'HOLDTEST': 'goal:200,away'}, 'faceoff': {'HOLDTEST': 'goal:1500'}, 'pencall': {'HOLDTEST': 'pen:300', 'HOLDPEN': '30'},
         'refroll': {'HOLDTEST': 'pen:300,goal:1500', 'HOLDPEN': '30'}, 'penshot': {'HOLDTEST': 'ps:300'},
-        'stars': {'HOLDTEST': 'score:800'}}           # (every machine's, and the solo run's: the same forced goal)
+        'stars': {'HOLDTEST': 'score:800'},
+        'benchfall': {'HOLDTEST': 'bench:1100', 'HOLDPUCKAT': '-100,0'}}           # (every machine's, and the solo run's: the same forced goal)
 PAD2_LAST = {'stars': 7700}                               # (pad 2's random play ends here: none in the three stars)
 PAD1_CUT = {'stars': (7700, [(10500, 'START'), (10506, '')])}   # (pad 1's script ends here, then these: no button in the three stars
                                                           # (B or C skips them), Start past the intermission after them)

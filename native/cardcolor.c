@@ -17,6 +17,9 @@
  * Its Player_TEAM_Name.png are faces of players the game shows a stock picture for (on the cartridge or the
  * disc): the player is found by his name in the roster, so they follow him to any team.
  *
+ * Or the roster set's own: a folder's photo art/photos/NAME.png with art/photos/colour/NAME.png beside it (rosters.c reads
+ * them) is shown in that colour, before any of the above and with no PC files or faces needed.
+ *
  * How it is shown: the game draws a picture as it always does (its tiles, its map, its grey palette).
  * picture_drawn_hook notes which picture went where (its tiles' first char, its 36 map entries); each
  * frame the picture is found on its plane, and the pixels the VDP shows from it are replaced by the
@@ -51,7 +54,8 @@ static const struct { uint32_t hash; const char *name; } cdfaces[] = {   /* the 
 };
 #define NCD ((int)(sizeof cdfaces / sizeof cdfaces[0]))
 #define NNAMED 256                                 /* Player_TEAM_FullName.png: faces of players with only a stock picture */
-#define NALL (NFACES + NCD + NNAMED)               /* faces: the cartridge's CardNNN - 1, then the Sega CD's, then the named */
+#define NSET 8                                     /* the roster set's own colour photos (art/photos/colour) on screen lately */
+#define NALL (NFACES + NCD + NNAMED + NSET)        /* faces: the cartridge's CardNNN - 1, then the Sega CD's, then the named, then the set's */
 #define FACES_DIR "NHL94-colored-faces"
 #define SHOWN 4                                    /* pictures on one screen (the scouting report has two) */
 #define QFS_FILES 24
@@ -253,6 +257,24 @@ void cardcolor_set(int on) { SDL_AtomicSet(&C.on, on ? 1 : 0); }
 
 /* ---- the game's pictures ------------------------------------------------------------------ */
 
+/* the roster set's colour photo of the picture at tiles (its tile data: the picture's address + 8), copied into a face of
+ * its own (the last NSET kept, by their tiles): -1 none */
+static int set_of(uint32_t tiles)
+{
+    static uint32_t at[NSET];
+    static int next;
+    if (tiles < 8) return -1;
+    const uint8_t *rgb = rosters_colour_photo(tiles - 8);
+    if (!rgb) return -1;
+    int i = 0;
+    while (i < NSET && at[i] != tiles) i++;
+    if (i == NSET) { i = next; next = (next + 1) % NSET; at[i] = tiles; }
+    int k = NFACES + NCD + NNAMED + i;
+    memcpy(C.rgb[k], rgb, sizeof C.rgb[k]);              /* (always: another roster set may keep another photo there) */
+    C.made[k] = 1;
+    return k;
+}
+
 /* the card (CardNNN - 1) of the picture at tiles, -1 none */
 static int card_of(uint32_t tiles)
 {
@@ -355,8 +377,10 @@ static void drawn(uint32_t tiles, uint32_t map, uint16_t start, uint16_t attr)
     uint32_t who = picture_who;
     picture_who = 0;
     for (int i = 0; i < SHOWN; i++) if (C.shown[i].used && C.shown[i].start == start) C.shown[i].used = 0;   /* (its chars hold this one now) */
-    if (!SDL_AtomicGet(&C.on) || !cardcolor_found() || map + 4u + 72u > rom_limit) return;
-    int k = tiles ? card_of(tiles) : cd_of();
+    if (!SDL_AtomicGet(&C.on) || map + 4u + 72u > rom_limit) return;
+    int k = tiles ? set_of(tiles) : -1;                     /* (the roster set's own colour photo first) */
+    if (k < 0 && !cardcolor_found()) return;
+    if (k < 0) k = tiles ? card_of(tiles) : cd_of();
     if (k < 0 && who) k = named_of((uint16_t)(who >> 16), (uint16_t)((who & 0xFFFF) - 1));   /* (a stock picture: his own face, if named) */
     if (k < 0 || rd16(rom_ptr(map)) != 6 || rd16(rom_ptr(map + 2)) != 6) return;
     if (tiles && k < NFACES && card_of(tiles) == k ? !make(k, tiles, map) : C.made[k] != 1) return;
@@ -383,8 +407,11 @@ static void drawn(uint32_t tiles, uint32_t map, uint16_t start, uint16_t attr)
 int cardcolor_covers(uint16_t team, uint16_t player)
 {
     int have = cardcolor_found();
-    if (!SDL_AtomicGet(&C.on) || !have) return 0;
+    if (!SDL_AtomicGet(&C.on)) return 0;
     const struct RosterTeam *T = rosters_team(team);
+    for (int i = 0; i < T->pictures; i++)                  /* (the roster set's own colour photo of him) */
+        if (T->picture[i].slot == player && rosters_colour_photo(T->picture[i].pic)) return 1;
+    if (!have) return 0;
     for (int i = 0; i < T->pictures; i++) {                /* (DrawPlayerPicture's: the team's featured pictures) */
         if (T->picture[i].slot != player) continue;
         int k = card_of(T->picture[i].pic + 8);

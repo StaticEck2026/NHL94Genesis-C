@@ -72,6 +72,8 @@ enum {
     RULE_ONETIMER,              /* 1: NHL 95 PC's one-timer (mods/pass.c): a pass, then C while it travels gives the pad to the receiver, who
                                  * aims with the pad and one-times it as it arrives (assonetimer), B or A early in the wind up fakes it; A with
                                  * the puck is the line change at once, not the cartridge's one-timer pass; computer receivers by OneTimerChk */
+    RULE_BENCHFALL,             /* a check over the bench boards (mods/benchfall.c): 0 the cartridge's, 1 NHL 95 PC's (its fall over the
+                                 * boards, then at x -0A0h behind them and its hop back, SPAwallright), 2 either by randomd0(2) at each fall */
     RULE_COUNT
 };
 /* the original's values */
@@ -224,6 +226,11 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
 int faceoff_pc_pl(struct SortObj *o);
 int faceoff_pc_input(uint16_t d1, struct SortObj *o);
 int faceoff_pc_drop(struct SortObj *puck);
+/* RULE_BENCHFALL (mods/benchfall.c): benchfall_anim at updateanim's start (1: it played the PC's bench fall, the cartridge's then does
+ * nothing); benchfall_pc: 1 while o plays the PC's (the host draws its pictures, by benchfall_pc_list: picture, time, ...) */
+int benchfall_anim(struct SortObj *o);
+int benchfall_pc(const struct SortObj *o);
+const int16_t *benchfall_pc_list(int left, int d);
 
 void moves_frame(void);
 int moves_fake_pc(uint16_t d1, struct SortObj *o);

@@ -764,6 +764,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_STARS, "three_stars", 4 },                    /* (NHL 95 PC's three stars on the ice after the game: mods/stars.c) */
     { RULE_PASSING, "passing", 4 },                      /* (NHL 95 PC's passing: mods/pass.c) */
     { RULE_ONETIMER, "one_timers", 4 },                  /* (NHL 95 PC's one-timer: mods/pass.c) */
+    { RULE_BENCHFALL, "bench_fall", 4 },                 /* (NHL 95 PC's bench fall: mods/benchfall.c) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_HOLD 9                                          /* (RULE_HOLD) */
@@ -780,6 +781,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_STARS 22                                        /* (RULE_STARS) */
 #define CD_PASSING 23                                      /* (RULE_PASSING) */
 #define CD_ONETIMER 24                                     /* (RULE_ONETIMER) */
+#define CD_BENCHFALL 25                                    /* (RULE_BENCHFALL) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -816,10 +818,11 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ROSTERMENU (CD_ROWS + 33)                      /* (a Rosters line on the game's own setup menu: setup_rosters_line) */
 #define CD_CROWD_REACT (CD_ROWS + 34)                     /* (the crowd's reactions: the cartridge's or NHL 95 PC's: pccrowd.c) */
 #define CD_SFXALL (CD_ROWS + 35)                          /* (the Sound limit: the cartridge driver's 5 FM + 1 PCM channels and 8 track slots, or all sounds: sfxall.c) */
-#define CD_PCBOARD (CD_ROWS + 36)                         /* (NHL 95 PC's LED message board, its own files: group 4, pcled.c) */
-#define CD_PCCLOCK (CD_ROWS + 37)                         /* (its scoreboard's clock and score) */
-#define CD_PCPOPUP (CD_ROWS + 38)                         /* (its call banners: OFFSIDE, ICING ...) */
-#define CD_OPTS (CD_ROWS + 39)
+#define CD_ALTJERSEY (CD_ROWS + 36)                       /* (alternate jerseys picked on the select-sides screen: jersey_colours) */
+#define CD_PCBOARD (CD_ROWS + 37)                         /* (NHL 95 PC's LED message board, its own files: group 4, pcled.c) */
+#define CD_PCCLOCK (CD_ROWS + 38)                         /* (its scoreboard's clock and score) */
+#define CD_PCPOPUP (CD_ROWS + 39)                         /* (its call banners: OFFSIDE, ICING ...) */
+#define CD_OPTS (CD_ROWS + 40)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -882,22 +885,30 @@ static int option_index(const char *key)
  * setup screen (setup_fast). The game's thread asks (roster_menu_req, the choice + 1); the window's acts. */
 static int rosters_menu_on;
 static SDL_atomic_t roster_menu_req;
+static void jersey_colours(uint16_t team, int away, uint16_t c[16]);
+static SDL_atomic_t alt_jerseys;                          /* the Game page's "Alternate jerseys": the select-sides screen offers each team's */
 static void rosters_menu_set(int on) { rosters_menu_on = on != 0; }
+static int rosters_count(void)                           /* the roster sets to choose: the built-in ones, then the folders in rosters/ */
+{
+    int i = option_index("rules.rosters");
+    return i >= 0 && F.o->options[i].count > 1 + ROSTERS_BUILTINS ? F.o->options[i].count : 1 + ROSTERS_BUILTINS;
+}
 static int rosters_now(void)
 {
     int i = option_index("rules.rosters"), v = i >= 0 && F.opt_values ? F.opt_values[i] : 0;
-    return v >= 0 && v <= ROSTERS_BUILTINS ? v : 0;
+    return v >= 0 && v < rosters_count() ? v : 0;
 }
 static const char *rosters_menu_word(void)
 {
     static const char *const word[1 + ROSTERS_BUILTINS] = { "92-93 Cart", "92-93 Sega CD", "93-94 Opening", "93-94 Deadline" };
-    return word[rosters_now()];
+    int v = rosters_now(), i = option_index("rules.rosters");
+    return v <= ROSTERS_BUILTINS || i < 0 ? word[v <= ROSTERS_BUILTINS ? v : 0] : F.o->options[i].names[v];   /* (a folder: its name) */
 }
 static void rosters_menu_change(int d2)
 {
-    int v = rosters_now() + d2;
-    if (v < 0) v = ROSTERS_BUILTINS;
-    if (v > ROSTERS_BUILTINS) v = 0;
+    int v = rosters_now() + d2, n = rosters_count();
+    if (v < 0) v = n - 1;
+    if (v >= n) v = 0;
     SDL_AtomicSet(&roster_menu_req, v + 1);
 }
 
@@ -919,6 +930,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PHOTOS) { segacd_set_photos(value); return; }
     if (index == CD_CAREER) { segacd_set_career(value, ending); return; }
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
+    if (index == CD_ALTJERSEY) { SDL_AtomicSet(&alt_jerseys, value); return; }
     if (index == CD_SFX) { segacd_set_sfx(value); return; }
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_ANNOUNCER) {                          /* (turned on by the player while the timing says "talks over the face off": the PC's, right
@@ -952,7 +964,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_ROSTERS && F.opt_values) {             /* a roster set plays from a power on: the console's, now */
         int i = option_index("rules.rosters");
         if (i < 0) return;
-        int now = F.opt_values[i], v = value >= 0 && value <= ROSTERS_BUILTINS ? value : 0;
+        int now = F.opt_values[i], v = value >= 0 && value < rosters_count() ? value : 0;
         if (v == now) return;
         F.opt_values[i] = v;
         mdrt_settings_set(F.set, "rules.rosters", F.o->options[i].names[v]);
@@ -1185,7 +1197,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "PC between-play pause", "Fighting", "Fight ratings", "Rink announcer: when he speaks",
                                                   "Double minors and majors", "Fake shot", "Drop pass", "Shot blocking", "Goalie saves",
-                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars" };
+                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1195,8 +1207,11 @@ static void game_page_init(void)
     int r = option_index("rules.rosters");
     static const char *const roster_sets[1 + ROSTERS_BUILTINS] = { "cartridge (1992-93 trade deadline)", "Sega CD (1992-93 after the expansion draft)",
                                                                     "1993-94 opening night", "1993-94 trade deadline" };
-    int rv = r >= 0 && F.opt_values ? F.opt_values[r] : 0;
-    cd_opts[CD_ROSTERS] = (ob_game_opt){ "rosters", "Rosters (restarts)", roster_sets, 1 + ROSTERS_BUILTINS, rv >= 0 && rv <= ROSTERS_BUILTINS ? rv : 0, 1, 2 };
+    int rv = r >= 0 && F.opt_values ? F.opt_values[r] : 0, rn = rosters_count();
+    static const char *sets[64];                          /* (the built-in ones as above, then the folders in rosters/ by their labels) */
+    if (rn > 64) rn = 64;
+    for (int k = 0; k < rn; k++) sets[k] = k <= ROSTERS_BUILTINS ? roster_sets[k] : F.o->options[r].labels ? F.o->options[r].labels[k] : F.o->options[r].names[k];
+    cd_opts[CD_ROSTERS] = (ob_game_opt){ "rosters", "Rosters (restarts)", sets, rn, rv >= 0 && rv < rn ? rv : 0, 1, 2 };
     cd_opts[CD_ROSTERMENU] = (ob_game_opt){ "rosters_menu", "Rosters in the game's menu", cd_off_on, 2, 0, 0, 2 };
     static const char *const music[2] = { "cartridge", "Sega CD" }, *const crowd[3] = { "cartridge", "Sega CD", "both" };
     cd_opts[CD_MUSIC] = (ob_game_opt){ "cd_music", "Music", music, 2, 0, 0, 3 };
@@ -1254,9 +1269,10 @@ static void game_page_init(void)
             "How the centres take a face off. Cartridge: a computer centre readies at once and swings at a random moment, and the winner comes from where both sticks are at the drop. NHL 95 PC: as in NHL 95 PC, each centre holds his stance first, then readies; a swing close to the drop locks his stick where it was, and an early one is only a poke; when the winner's direction is random it is the other way round from the cartridge's. The winner's odds leave out NHL 95 PC's face-off ratings (the cartridge's players have none). PC player sprites show the PC's stance and swing.",
             "The three stars of the game. Cartridge: a \"Stars of the Game\" box in the referee's window at the final horn. NHL 95 PC: after the game, each star is announced (third star first) and skates out from the bench, around the ice and back, as in NHL 95 PC, picked by its rules. B or C skips it.",
             "How passes go. NHL 95 PC: its pass speed (no extra speed for odd ratings), its hop on long passes and its pass sounds; the computer passes by NHL 95 PC's rules (drop passes to a trailing team-mate, never across its own slot, a goalie only with the lane clear); the receiver skates to a slow pass and a pass counts as completed only when he has it.",
-            "How one-timers go. NHL 95 PC: pass with B, then press C while the puck is on its way and you take the receiver, aim with the pad, and he shoots it as it reaches his stick (at half his shot speed, plus a little); B or A early in his wind up fakes it. A with the puck is a line change at once (no one-timer pass on A), as on the PC; A with the pad pulled back is still the drop pass with NHL 95 Genesis's drop pass on." };
+            "How one-timers go. NHL 95 PC: pass with B, then press C while the puck is on its way and you take the receiver, aim with the pad, and he shoots it as it reaches his stick (at half his shot speed, plus a little); B or A early in his wind up fakes it. A with the puck is a line change at once (no one-timer pass on A), as on the PC; A with the pad pulled back is still the drop pass with NHL 95 Genesis's drop pass on.",
+            "A player checked over the boards at a bench. Cartridge: he flips into the boards, lies on the ice and gets up. NHL 95 PC: as in NHL 95 PC, he goes over the boards into the bench, then hops back over them onto the ice. Random: either one, picked at each fall. Which hits put a player over the bench boards stays the cartridge's. PC player sprites show NHL 95 PC's fall; the cartridge's fall keeps the cartridge's pictures." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
-        game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline (the game restarts to change them).";
+        game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
         game_help[CD_MUSIC] = "Where the songs come from: the cartridge or the Sega CD disc.";
         game_help[CD_CROWD] = "The cartridge's crowd noise, which swells with the crowd meter.";
@@ -1312,6 +1328,7 @@ static void game_page_init(void)
         game_help[CD_PCBOARD] = "NHL 95 PC's LED message board in the top left of the rink, from your NHL 95 PC disc image: the goal, the penalty, the penalty shot and the injury, with its pictures, in place of the cartridge's boxes.";
         game_help[CD_PCCLOCK] = "NHL 95 PC's scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box.";
         game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window.";
+    cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
@@ -1324,11 +1341,13 @@ static void game_page_init(void)
         game_help[CD_HATS] = "Hats thrown on the ice after a home skater's third goal.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
+        game_help[CD_ALTJERSEY] = "Choose each team's jersey on the select-sides screen (Up / Down): its usual one, the other team's colours of it (home or away), or a roster set's alternate jerseys.";
     segacd_start();
     sfxall_start();                                       /* (after segacd_start: it follows the game's sound events after it) */
     cardcolor_start();
     segacd_intro_hook = intro_hook;
     fight_cheat_hook = native_fight_cheat_take;           /* (debug: FIGHT typed, mods/fight.c's checkfight) */
+    jersey_colours_hook = jersey_colours;                 /* (the select-sides screen's jerseys: setplayercolors) */
     /* the presets: a quick select over the rows below (each row stays free to change; the row then reads Custom).
      * Cartridge = every row at its default; Sega CD = everything the disc gives, as the disc has it; Recommended =
      * the cartridge's game with the disc's presentation. -1 would leave a row alone (a new row starts there). */
@@ -1360,6 +1379,8 @@ static void game_page_init(void)
     pv[2][CD_PASSING] = 1;                                                     /*  pad's passing as the cartridge's but for its speed, hop and sound) */
     pv[1][CD_ONETIMER] = 0;                                                    /* (NHL 95 PC's one-timer: not the Sega CD's; off in Recommended: it changes the 94 */
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
+    pv[1][CD_BENCHFALL] = 0;                                                   /* (NHL 95 PC's bench fall: not the Sega CD's; the PC's in Recommended, Abdul's A / D / random) */
+    pv[2][CD_BENCHFALL] = 1;
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
     pv[1][CD_HATS] = 0;                                                        /* (the SNES's: not the Sega CD's) */
@@ -1384,6 +1405,8 @@ static void game_page_init(void)
     pv[0][CD_PCBOARD] = pv[1][CD_PCBOARD] = 0; pv[2][CD_PCBOARD] = 1;         /* (NHL 95 PC's overlays: on in Recommended; they do nothing without its disc image) */
     pv[0][CD_PCCLOCK] = pv[1][CD_PCCLOCK] = 0; pv[2][CD_PCCLOCK] = 1;
     pv[0][CD_PCPOPUP] = pv[1][CD_PCPOPUP] = 0; pv[2][CD_PCPOPUP] = 1;
+    pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
+    pv[2][CD_ALTJERSEY] = 1;
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;
     pv[0][CD_ROSTERS] = pv[2][CD_ROSTERS] = 0; pv[1][CD_ROSTERS] = 1;          /* (the cartridge's rosters but in Sega CD, the disc's) */
@@ -1551,6 +1574,37 @@ static void sides_background(void *ud, uint32_t *px, int w, int h, int pitch)
         for (int x = 0; x < w; x++) px[(size_t)y * pitch + x] = pic ? pic[(y % ph) * pw + x % pw] : 0xFF0000B2u;
 }
 static SDL_atomic_t sides_state;                   /* 0 none, 1 asked for by the game, 2 open */
+
+/* ---- alternate jerseys (the Game page's "Alternate jerseys"): each team's choice on the select-sides screen, its usual jersey
+ * first, then the roster set's alternates (colours.csv alt1 ...), then its other one (the home team's away colours, the
+ * visitors' home). setplayercolors loads the chosen one (jersey_colours_hook): the picture's only, nothing the game plays by */
+static volatile int jersey_team[2] = { -1, -1 }, jersey_pick[2];   /* by side: 0 the home team, 1 the visitors (setplayercolors' away) */
+static const char *jersey_names[2][OB_SIDES_MAX_JERSEYS];
+static char jersey_name_buf[2][OB_SIDES_MAX_JERSEYS][16];
+
+static int jerseys_of(int team, int away)            /* the team's choices on that side (names in jersey_names[away]) */
+{
+    int n = 0, alts = rosters_jerseys((uint16_t)team);
+    if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
+    jersey_names[away][n++] = away ? "Away" : "Home";
+    for (int k = 0; k < alts; k++) {
+        if (k == 0) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate");
+        else snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate %d", k + 1);
+        jersey_names[away][n] = jersey_name_buf[away][n];
+        n++;
+    }
+    jersey_names[away][n++] = away ? "Home" : "Away";
+    return n;
+}
+
+static void jersey_colours(uint16_t team, int away, uint16_t c[16])
+{
+    int k = jersey_pick[away & 1], alts = rosters_jerseys(team);
+    if (jersey_team[away & 1] != team || k <= 0) return;
+    if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
+    if (k <= alts) rosters_jersey(team, k - 1, c);
+    else memcpy(c, rosters_team(team)->colours[!away], 16 * sizeof c[0]);   /* (its other jersey) */
+}
 static volatile int seat_n, seat_pad[4];              /* the select-sides screen's seating: game pad j reads player seat_pad[j] (seat_n: none, no remap) */
 
 /* (the game's thread, as a new game begins: lockstep.c) the select-sides screen first; the game waits for it. Not in a session, where the room
@@ -1561,6 +1615,8 @@ static void game_starting(void)
     if (native_net_on() || !F.o || SDL_AtomicGet(&F.quit) || !atoi(pads_get("sides.at_start", "1"))) return;
     sides_team[0] = native_game_teams[0];
     sides_team[1] = native_game_teams[1];
+    jersey_team[0] = jersey_team[1] = -1;
+    jersey_pick[0] = jersey_pick[1] = 0;
     SDL_AtomicSet(&sides_state, 1);
     while (SDL_AtomicGet(&sides_state) && !SDL_AtomicGet(&F.quit)) native_idle_frame();   /* (the main menu's song plays on behind it) */
     {   int team[4], n = 0;                            /* who plays what: game pad j is the j-th player with a device (visitors play team 2, home team 1) */
@@ -1572,7 +1628,8 @@ static void game_starting(void)
 static const ob_sides_skin sides_skin = { .background = sides_background, .text = sides_text, .text_width = sides_text_width, .frame = sides_frame,
                                         .team = sides_team_plate, .team_w = 88, .team_h = 16 };
 
-/* --sides-shot FILE (headless): the select-sides screen in the game's own art, as the window shows it with two devices seated and one ready */
+/* --sides-shot FILE (headless): the select-sides screen in the game's own art, as the window shows it with two devices seated and one ready,
+ * each team's jerseys to choose (Alternate jerseys on) and the home team's second chosen */
 int frontend_sides_shot(const char *path)
 {
     static ob_sides sd;
@@ -1589,6 +1646,8 @@ int frontend_sides_shot(const char *path)
     ob_sides_add(&sd, 1, "Gamepad 1");
     ob_sides_input(&sd, 0, MDRT_MENU_LEFT);
     ob_sides_input(&sd, 1, MDRT_MENU_RIGHT);
+    for (int t = 0; t < 2; t++) ob_sides_set_jerseys(&sd, t, jersey_names[!t], jerseys_of(sides_team[t], !t));   /* (as with Alternate jerseys on) */
+    ob_sides_input(&sd, 1, MDRT_MENU_DOWN);              /* (the home team's next jersey) */
     ob_sides_input(&sd, 0, MDRT_MENU_OK);
     ob_sides_draw(&sd, pic, 960, 672, 960);
     FILE *f = fopen(path, "wb");
@@ -1686,8 +1745,18 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         ob_pads_tick();
         if (SDL_AtomicSet(&screen_changed, 0)) ob_pads_mouse_fresh();
         { extern uint8_t setup_no_players; setup_no_players = (uint8_t)(!native_net_on() && !F.session && atoi(pads_get("sides.at_start", "1")));   /* (controller setup says who plays: no Players line) */ }
-        if (SDL_AtomicGet(&sides_state) == 1) { ob_pads_sides_open(); SDL_AtomicSet(&sides_state, 2); }
-        else if (SDL_AtomicGet(&sides_state) == 2 && !ob_pads_sides_active()) SDL_AtomicSet(&sides_state, 0);
+        if (SDL_AtomicGet(&sides_state) == 1) {
+            ob_pads_sides_open();
+            if (SDL_AtomicGet(&alt_jerseys))                  /* (each column's team: the visitors on the left, setplayercolors' away) */
+                for (int t = 0; t < 2; t++) ob_sides_set_jerseys(ob_pads_sides(), t, jersey_names[!t], jerseys_of(sides_team[t], !t));
+            SDL_AtomicSet(&sides_state, 2);
+        } else if (SDL_AtomicGet(&sides_state) == 2 && !ob_pads_sides_active()) {
+            for (int t = 0; t < 2; t++) {                     /* (the jerseys chosen, for setplayercolors) */
+                jersey_pick[!t] = SDL_AtomicGet(&alt_jerseys) ? ob_sides_jersey(ob_pads_sides(), t) : 0;
+                jersey_team[!t] = sides_team[t];
+            }
+            SDL_AtomicSet(&sides_state, 0);
+        }
         int in_play = 0;
         {   /* the mouse steers in play (the game's frames are running) and steps through the menus otherwise */
             static unsigned seen_frames;

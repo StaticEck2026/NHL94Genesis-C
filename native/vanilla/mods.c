@@ -23,6 +23,11 @@ int faceoff_pc_pl(struct SortObj *o) { (void)o; return 0; }
 int faceoff_pc_input(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
 int faceoff_pc_drop(struct SortObj *puck) { (void)puck; return 0; }
 
+/* mods/benchfall.c: NHL 95 PC's bench fall. The cartridge's own updateanim. */
+int benchfall_anim(struct SortObj *o) { (void)o; return 0; }
+int benchfall_pc(const struct SortObj *o) { (void)o; return 0; }
+const int16_t *benchfall_pc_list(int left, int d) { (void)left; (void)d; return NULL; }
+
 /* mods/referee.c: NHL 95 PC's referee in play. The cartridge has no referee on the ice. */
 void referee_update(void) {}
 int pencall_ready(void) { return 0; }
