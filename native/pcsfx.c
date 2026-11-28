@@ -21,6 +21,7 @@
 #include "pcsfx.h"
 #include "announcer.h"
 #include "pcsong.h"
+#include "pccrowd.h"
 #include "rules.h"
 #include "rom.h"
 #include "symbols_gen.h"
@@ -32,12 +33,16 @@
 #define PATHMAX 1024
 #define LISTMAX 2048
 
-enum { GOAL, HORN, MINUTE, CROWD8, CROWD7, NSND };     /* (the last two: the crowd's looping timbres 16 and 28, programs 7Dh and 7Eh) */
+enum { GOAL, HORN, MINUTE, CROWD8, CROWD7, BOO, OOH, STOPCHEER, NSND };   /* (CROWD8 / CROWD7: the crowd's looping timbres 16 and 28,
+ * programs 7Dh and 7Eh; BOO, OOH, STOPCHEER: the crowd's programs A0h, A1h and A6h, bank 1 timbres 27, 24 and 13) */
+#define NNEED 5                              /* (the samples a PCFF001.DIG must have; the rest are played when there) */
 static const uint8_t sample_id[NSND][4] = { { 0x56, 0x49, 0x13, 0xA7 }, { 0x1A, 0xB7, 0xBA, 0x4B }, { 0x31, 0xB5, 0x3F, 0x4F },
-                                            { 0x66, 0xE0, 0x4C, 0xE1 }, { 0x5E, 0x28, 0x97, 0xF5 } };   /* (PCFF001.PAT: programs 7Dh and 7Eh are
+                                            { 0x66, 0xE0, 0x4C, 0xE1 }, { 0x5E, 0x28, 0x97, 0xF5 },
+                                            { 0x4D, 0x5C, 0xEB, 0xEE }, { 0x78, 0x68, 0xA9, 0xD2 }, { 0x6E, 0x0C, 0x8D, 0x06 } };   /* (PCFF001.PAT: programs 7Dh and 7Eh are
  * bank 1 timbres 10h and 1Ch, whose PCFF001.TIM records (32 bytes, the sample id at +2) name these: 15232 and 11457 bytes, looped
  * at 3856-9971 and 595-9041. Not timbres 8 and 24's 497B871B and 7868A9D2: the first is 7508 bytes, and its loop ran past its end
- * into whatever the heap held next, on Windows the rink announcer's clips ("twenty" again and again under the anthem's cheer)) */
+ * into whatever the heap held next, on Windows the rink announcer's clips ("twenty" again and again under the anthem's cheer).
+ * Programs A0h, A1h and A6h: 4D5CEBEE 19840 bytes, 7868A9D2 17536 and 6E0C8D06 7446, none looped) */
 static const long loop_a[NSND] = { 0, 0, 0, 3856, 595 }, loop_b[NSND] = { 0, 0, 0, 9971, 9041 };   /* (bytes: PCFF001.TIM) */
 
 static struct {
@@ -47,12 +52,10 @@ static struct {
     long len[NSND];
     int playing[NSND];
     double at[NSND];
-    SDL_atomic_t crowd_on, crowd_vol, crowd_live, cheer_live;       /* the Game page's row, its volume (percent), frames the game's crowd is still on */
-    SDL_atomic_t v8, v7, pan7, bend8;                           /* the PC's voices: volume 0-127 and (voice 7) the pan */
-    float g8, g7;                                        /* (the mixer's smoothed gains) */
-    int smooth;                                          /* Crowd_Noise's crowdsmooth */
-    int cheer, cheered;                                  /* the anthem's cheer: its Crowdlevel (PC units), and 1 once raised */
+    SDL_atomic_t crowd_on, crowd_vol;                   /* the Game page's row, its volume (percent) */
+    int vol[2], bend[2], noteon[2];                     /* (under lock) the crowd's voices 8 and 7: MIDI volume, pitch bend, note on */
     int taken[NSND];                                     /* (the game's thread) the cartridge's sound this plays in place of: its notes kept from the chips */
+    SDL_atomic_t fight;                                  /* 1: a fight's cheer or boo (no PC equivalent): the cartridge's cheer and boo heard */
 } S;
 
 static int parse(const uint8_t *d, long n)
@@ -64,14 +67,14 @@ static int parse(const uint8_t *d, long n)
     for (int s = 0; s < NSND; s++) {
         int idx = -1;
         for (unsigned i = 0; i < count; i++) if (!memcmp(d + 6 + 4 * i, sample_id[s], 4)) idx = (int)i;
-        if (idx < 0) return 0;
+        if (idx < 0) { if (s < NNEED) return 0; continue; }
         uint32_t off = (uint32_t)d[6 + 4 * count + 4 * idx] | (uint32_t)d[7 + 4 * count + 4 * idx] << 8 | (uint32_t)d[8 + 4 * count + 4 * idx] << 16 | (uint32_t)d[9 + 4 * count + 4 * idx] << 24;
         uint32_t end = (uint32_t)(n - base);                  /* an item runs to the next offset */
         for (unsigned i = 0; i < count; i++) {
             uint32_t o = (uint32_t)d[6 + 4 * count + 4 * i] | (uint32_t)d[7 + 4 * count + 4 * i] << 8 | (uint32_t)d[8 + 4 * count + 4 * i] << 16 | (uint32_t)d[9 + 4 * count + 4 * i] << 24;
             if (o > off && o != 0xFFFFFFFFu && o < end) end = o;
         }
-        if (off >= end || base + (long)end > n) return 0;
+        if (off >= end || base + (long)end > n) { if (s < NNEED) return 0; continue; }
         int16_t *p = malloc((size_t)(end - off) * sizeof *p);
         if (!p) return 0;
         for (long k = 0; k < (long)(end - off); k++) p[k] = (int16_t)((int8_t)d[base + off + k] * GAIN);
@@ -222,15 +225,16 @@ int pcsfx_mutes(uint32_t stream)
     static uint32_t from[3], to[3];
     if (!from[0]) for (int s = 0; s < 3; s++) stream_of(cart[s], &from[s], &to[s]);
     for (int s = 0; s < 3; s++) if (S.taken[s] && stream >= from[s] && stream < to[s]) return 1;
+    static uint32_t rf[3], rt[3];                         /* (the cheer, the boo, the groan: 95 PC's crowd plays its own) */
+    if (!rf[0]) for (int s = 0; s < 3; s++) stream_of((uint16_t)(0xB + s), &rf[s], &rt[s]);
+    if (pccrowd_reactions() && !SDL_AtomicGet(&S.fight)) for (int s = 0; s < 3; s++) if (stream >= rf[s] && stream < rt[s]) return 1;
     return 0;
 }
 
-static void crowd_hook(int meter);
-
 void pcsfx_start(void)
 {
-    crowd_level_hook = crowd_hook;
     SDL_AtomicSet(&S.crowd_vol, 100);
+    pccrowd_start();
     static int started;
     if (started) return;
     started = 1;
@@ -251,38 +255,31 @@ void pcsfx_set_horn(int on) { SDL_AtomicSet(&S.on[HORN], on ? 1 : 0); SDL_Atomic
 void pcsfx_set_crowd(int on) { SDL_AtomicSet(&S.crowd_on, on ? 1 : 0); }
 void pcsfx_set_crowd_vol(int pct) { SDL_AtomicSet(&S.crowd_vol, pct); }
 
-/* the game's crowd, each frame (src/crowd.c): Crowd_Noise of NHL 95 PC (engine/sound/Crowd_Noise.c) on the PC's own scale:
- * the cartridge's crowd meter (decibels, 65 up) stands in for its Crowdlevel (0x200 up) */
-static void crowd_hook(int meter)
+int pcsfx_crowd_on(void) { return SDL_AtomicGet(&S.crowd_on); }
+void pcsfx_react_mute(int on) { SDL_AtomicSet(&S.fight, on ? 0 : 1); }
+
+/* the crowd's MIDI (native/pccrowd.c, 95 PC's Crowd_Noise): voice 8 or 7 (0 / 1 here) its volume (0-127; 0 with the note off)
+ * and pitch bend (40h level), note: 1 a note on (its sample from the start) */
+void pcsfx_crowd_midi(int voice, int vol, int bend, int note)
 {
-    if (!SDL_AtomicGet(&S.found)) return;
-    /* the anthem's end (pcsong_cheer_frame: the song's last note), eased down as DecayCrowdLevel does each game frame; it plays
-     * with the PC anthems whether or not the crowd bed is on. NHL 95 PC's assintroline sets Crowdlevel 320h, which its
-     * Crowd_Noise plays at 28 of 127 on the louder voice, under the song; here the crowd roars at 5DCh, the PC's own loudest
-     * (its three stars, a home star: both voices at 127) */
-    int at = hold_anthem_time(), cf = pcsong_cheer_frame();
-    if (at >= 0 && cf >= 0 && at < cf) S.cheered = 0;
-    else if (at >= cf && cf >= 0 && !S.cheered) { S.cheered = 1; S.cheer = 0x5DC; if (getenv("PCSONG_LOG")) fprintf(stderr, "pcsfx: the anthem's cheer at frame %d of the song\n", at); }
-    if (S.cheer > 0) S.cheer -= S.cheer > 0x2BC ? 3 : S.cheer > 0x15E ? 4 : 1;
-    if (S.cheer < 0) S.cheer = 0;
-    int crowd = SDL_AtomicGet(&S.crowd_on);
-    SDL_AtomicSet(&S.cheer_live, S.cheer > 0);
-    if (!crowd && !S.cheer) return;
-    int level = crowd ? 0x200 + (meter - 0x41) * 0x3DC / 60 : 0;
-    if (level < S.cheer) level = S.cheer;
-    if (level < 0) level = 0;
-    int d = level - S.smooth;                              /* (eased toward it, at most 30 a frame) */
-    S.smooth = (d < 0 ? -d : d) > 30 ? S.smooth + (d < 0 ? -30 : 30) : level;
-    int v = S.smooth;
-    int v8 = v < 0x200 ? 0 : v < 0x390 ? (v - 0x200) / 10 : (v - 0x390) / 4 + 0x28;
-    if (v8 > 0x7F) v8 = 0x7F;
-    int st = S.smooth / 12 + 0x0A;
-    if (st > 0x7F) st = 0x7F;
-    SDL_AtomicSet(&S.v8, v8);
-    SDL_AtomicSet(&S.v7, st);
-    SDL_AtomicSet(&S.pan7, st / 3 + 0x20 + (st == 0x0A ? (int)(SDL_GetTicks() % 6) : 0));   /* (voice 7's MidiPitchBend, a little jitter at its floor) */
-    SDL_AtomicSet(&S.bend8, 0x40 - (v8 >= 0x7F ? (int)(SDL_GetTicks() % 6) : 0));   /* (voice 8's, jittering at full volume) */
-    SDL_AtomicSet(&S.crowd_live, 30);
+    if (!S.lock || voice < 0 || voice > 1) return;
+    SDL_LockMutex(S.lock);
+    S.vol[voice] = vol;
+    S.bend[voice] = bend;
+    if (note) S.noteon[voice] = 1;
+    SDL_UnlockMutex(S.lock);
+}
+
+/* one of the crowd's programs (A0h the boo, A1h the groan, A6h the stoppage's cheer), from its start (95 PC's sfx); 0 none */
+int pcsfx_play_prog(int prog)
+{
+    int s = prog == 0xA0 ? BOO : prog == 0xA1 ? OOH : prog == 0xA6 ? STOPCHEER : -1;
+    if (s < 0 || !S.lock || !SDL_AtomicGet(&S.found) || !S.pcm[s]) return 0;
+    SDL_LockMutex(S.lock);
+    S.playing[s] = 1;
+    S.at[s] = 0;
+    SDL_UnlockMutex(S.lock);
+    return 1;
 }
 
 void pcsfx_stop(void)
@@ -296,10 +293,11 @@ void pcsfx_stop(void)
 void pcsfx_mix(int16_t *out, int frames, unsigned rate)
 {
     if (!S.lock || !rate || !SDL_AtomicGet(&S.found)) return;
+    pccrowd_audio(frames, rate);                          /* (the crowd's fade when the rink is left: 95 PC's CrowdFadeOut) */
     SDL_LockMutex(S.lock);
     double step = (double)RATE / rate;
-    for (int s = 0; s < GOAL + 3; s++) {
-        if (!S.playing[s]) continue;
+    for (int s = 0; s < NSND; s++) {
+        if (!S.playing[s] || s == CROWD8 || s == CROWD7) continue;
         for (int i = 0; i < frames; i++) {
             long j = (long)S.at[s];
             if (j + 1 >= S.len[s]) { S.playing[s] = 0; break; }
@@ -312,33 +310,28 @@ void pcsfx_mix(int16_t *out, int frames, unsigned rate)
             S.at[s] += step;
         }
     }
-    /* the crowd bed: the PC's two looping voices, kept going while the game's crowd is */
-    int on = (SDL_AtomicGet(&S.crowd_on) || SDL_AtomicGet(&S.cheer_live)) && SDL_AtomicGet(&S.crowd_live) > 0;
-    if (!on) { S.g8 = S.g7 = 0; SDL_AtomicAdd(&S.crowd_live, 0); }
+    /* the crowd bed: 95 PC's voices 8 (program 7Dh) and 7 (7Eh), at their MIDI volume of 127 (the note's velocity is 127) and
+     * their pitch bend (40h level; two semitones either way), each looped between its timbre's loop points once its attack is
+     * played. A note on starts its sample again; volume 0 is the note off */
     float vol = (float)SDL_AtomicGet(&S.crowd_vol) / 100.0f;
-    float t8 = on ? SDL_AtomicGet(&S.v8) / 127.0f * vol : 0, t7 = on ? SDL_AtomicGet(&S.v7) / 127.0f * vol : 0;
-    /* MidiPitchBend: 0x40 is level, a range of two semitones either way */
-    double bs[NSND] = { 0 };
-    bs[CROWD8] = step * pow(2.0, (SDL_AtomicGet(&S.bend8) - 0x40) / 64.0 * 2.0 / 12.0);
-    bs[CROWD7] = step * pow(2.0, (SDL_AtomicGet(&S.pan7) - 0x40) / 64.0 * 2.0 / 12.0);
-    for (int s = CROWD8; s <= CROWD7; s++) {
-        if (!S.pcm[s] || (!on && S.g8 == 0 && S.g7 == 0)) continue;
+    for (int k = 0; k < 2; k++) {
+        int s = k ? CROWD7 : CROWD8;
+        if (S.noteon[k]) { S.noteon[k] = 0; S.at[s] = 0; }
+        if (!S.pcm[s] || S.vol[k] <= 0) continue;
+        float gn = (float)S.vol[k] / 127.0f * vol;
+        double bs = step * pow(2.0, (S.bend[k] - 0x40) / 64.0 * 2.0 / 12.0);
         long lb = loop_b[s] < S.len[s] ? loop_b[s] : S.len[s], la = loop_a[s] < lb - 1 ? loop_a[s] : 0;   /* (never past the sample) */
         for (int i = 0; i < frames; i++) {
-            float *gp = s == CROWD8 ? &S.g8 : &S.g7, tg = s == CROWD8 ? t8 : t7;
-            *gp += (tg - *gp) * 0.0005f;
             long j = (long)S.at[s];
             if (j + 1 >= lb) { S.at[s] -= (double)(lb - la); j = (long)S.at[s]; if (j < 0 || j + 1 >= lb) { S.at[s] = (double)la; j = la; } }
             double frac = S.at[s] - (double)j;
-            float v = (float)(S.pcm[s][j] + (S.pcm[s][j + 1] - S.pcm[s][j]) * frac) * *gp * 0.8f;
+            float v = (float)(S.pcm[s][j] + (S.pcm[s][j + 1] - S.pcm[s][j]) * frac) * gn;
             for (int c = 0; c < 2; c++) {
                 float x = v + out[2 * i + c];
                 out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
             }
-            S.at[s] += bs[s];
+            S.at[s] += bs;
         }
     }
-    int live = SDL_AtomicGet(&S.crowd_live);
-    if (live > 0) SDL_AtomicSet(&S.crowd_live, live - (int)((double)frames * 60.0 / rate) - 0);
     SDL_UnlockMutex(S.lock);
 }

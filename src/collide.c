@@ -432,6 +432,7 @@ void FallDown(struct SortObj *a2, struct SortObj *a3)
             }
             unsigned idx = (a2->Ypos > 0x10C) ? 0 : (a2->Ypos < -0x10C) ? 4 : (a2->Xpos < 0) ? 6 : 2;
             anim = FallList[idx];
+            if (pccrowd_hook) pccrowd_hook(PCC_BOARDFALL, 0);   /* (95 PC's board falls: the crowd 64h up) */
             g.FallYPos = (uint16_t)a2->Ypos;
             g.FallXPos = (uint16_t)a2->Xpos;
             if (anim == SPAboardleft && a2->Ypos <= 0x59 && a2->Ypos >= -0x59) {
@@ -461,6 +462,7 @@ eight:
 hitter:
     a2->pflags |= 1 << pfalock;
     SetSPA(a2, anim);
+    if (pccrowd_hook) pccrowd_hook(PCC_FALL, 0);                        /* (95 PC's FallDown: every fall) */
     if (a3->position != 0 && a2->position != 0) {
         g.Crowdlevel += 0x12C;
         g.CwdExciteLvl += 0xF;
@@ -487,6 +489,7 @@ hitter:
             return;
         }
     }
+    if (pccrowd_hook) pccrowd_hook(PCC_CARRIERFALL, (a2->pflags & (1 << pfteam)) != 0);
     song((a2->pflags & (1 << pfteam)) ? 0xB : 0xC);        /* crowd cheer / boo */
 }
 
@@ -498,6 +501,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
     a2->pflags2 |= 1 << 2;
     g.Crowdlevel += 0x12C;
     g.CwdExciteLvl += 0x1E;
+    if (pccrowd_hook) pccrowd_hook(PCC_INJURY, 0);
     sfx(0xD);
     g.xc1 = (uint16_t)a2->Xpos;
     g.yc1 = (uint16_t)a2->Ypos;
@@ -656,6 +660,7 @@ void checkgoal(struct SortObj *goal, struct SortObj *o, int16_t x, int16_t y)
                             snd = 8;
                             g.Crowdlevel += 0x12C;
                             g.CwdExciteLvl += 0x28;
+                            if (pccrowd_hook) pccrowd_hook(PCC_POST, 0);
                         }
                         sfx(snd);
                         int16_t v = (int16_t)randomd0(0x1000);
@@ -707,6 +712,7 @@ goal:
     if (o->Ypos < 0) { struct Team *t = a2; a2 = a1; a1 = t; }
     if (g.gmode & (1 << gmdir)) { struct Team *t = a2; a2 = a1; a1 = t; }
     a2->tmscore++;
+    if (pccrowd_hook) pccrowd_hook(PCC_GOAL, a2 != team_struct(0));
     if ((g.sflags4 & HI(5)) && !(g.gmode2 & HI(0)))
         a2->tmPenShotGoals++;                                                /* (a penalty shot) */
     if (g.gmode2 & HI(4)) {
@@ -856,6 +862,7 @@ void wallcollb(int16_t c, int16_t s, struct SortObj *o)
             sfx(0xE);
             g.Crowdlevel += 0x258;
             g.CwdExciteLvl += 0xF;
+            if (pccrowd_hook) pccrowd_hook(PCC_GLASS, 0);
         }
     }
     g.sflags |= HI(sfslock);
@@ -1152,6 +1159,7 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
         g.sflags3 &= (uint8_t)~(1 << 4);
         own->tmfowon++;
         g.Crowdlevel += 0xC8;
+        if (pccrowd_hook) pccrowd_hook(PCC_FACEOFF, own != team_struct(0));
         snd = 0xC;
         if (own == team_struct(0)) {
             g.CwdExciteLvl += 0xA;
@@ -1234,8 +1242,10 @@ void puckgoalie(struct SortObj *gk, struct SortObj *puck, int16_t dx, int16_t dy
     g.sflags4 &= (uint16_t)~HI(2);
     ChkShotStat();
     a2touchpuck(gk, puck);
-    if (puck->Yvel > 0x3000 || puck->Yvel <= -0x3000)
+    if (puck->Yvel > 0x3000 || puck->Yvel <= -0x3000) {
+        if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, (gk->pflags & (1 << pfteam)) != 0);
         song((gk->pflags & (1 << pfteam)) ? 0xD : 0xB);
+    }
     sfx(0x24);                                             /* SFXpuckbody */
     if ((int16_t)puck_carrier() >= 0) {
         struct SortObj *car = sortobj((int16_t)puck_carrier());

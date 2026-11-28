@@ -44,6 +44,7 @@ void AddPenalty2(uint16_t pen, struct SortObj *o)
         g.Crowdlevel += 0xC8;
         int16_t snd = 0xC;
         if (PFLAG(o, pfteam)) { g.CwdExciteLvl += 0x14; snd = 0xB; }
+        if (pccrowd_hook) pccrowd_hook(PCC_PENALTY, PFLAG(o, pfteam) != 0);
         song(snd);
     }
     uint8_t *a1 = penbuf();
@@ -195,6 +196,7 @@ void InProgress(void)
             return;
         }
         if ((uint8_t)d2 == 5) g.sflags5 |= 0x20;          /* a major: matched as coincidental */
+        if (pccrowd_hook) pccrowd_hook(PCC_PENPOST, 0);                 /* (95 PC's PostPenaltyEvent) */
         uint16_t t = GetPeriodTimeRemaining();            /* log time, penalty and player */
         uint8_t *a4 = g.PenSum + g.PenSumLength;
         if (g.PenSumLength != 0xEC) g.PenSumLength += 4;

@@ -258,7 +258,13 @@ extern void (*pa_hook)(int ev, struct Team *tm, int player, int a, int b);
  * cartridge's notes from the chips (native/segacd.c segacd_ym). It changes nothing in the game. */
 enum { SFX_GOAL, SFX_HORN, SFX_ONEMIN };
 extern void (*sfx_hook)(int ev);
-extern void (*crowd_level_hook)(int meter);              /* each frame of play: the crowd meter in decibels (65 and up), for the host's own crowd bed */
+/* the crowd's moments, for NHL 95 PC's crowd (native/pccrowd.c), told as they happen; the game is unchanged. PCC_TICK: each game
+ * loop pass (its elapsed frames), PCC_SECOND: once a second (lldisp). The arg of a side: 0 home, 1 away */
+enum { PCC_TICK, PCC_SECOND, PCC_PERIOD, PCC_FALL, PCC_BOARDFALL, PCC_CARRIERFALL /* the victim's side */, PCC_INJURY, PCC_POST,
+       PCC_GOAL /* the scorer's side */, PCC_GLASS, PCC_FACEOFF, PCC_GOALIEHIT /* the goalie's side */, PCC_SHOT, PCC_SAVE,
+       PCC_PENALTY /* the player's side */, PCC_PENSHOT, PCC_PENPOST, PCC_GAMEEND, PCC_POWERPLAY /* the side on the power play */,
+       PCC_REFFALL, PCC_FIGHTCROWD /* a fight's cheer or boo (no PC equivalent) */ };
+extern void (*pccrowd_hook)(int ev, int arg);
 extern int (*anthem_hook_fn)(int home_art, int away_art);   /* RULE_ANTHEM, the first face off of a game: the host plays the anthem (the wait is the game's: hold_anthem_frames) */
 extern void (*stoppage_hook)(int pen);                      /* a whistle stops play (src/penalty.c Stop4Pen): the stoppage's penalty number, for the host's own sound; -1 the face off's drop */
 /* The setup screen's options kept between runs (native/menuopts.c): SETUP_OPTS_POWER_ON after DefaultMenus (the host may put

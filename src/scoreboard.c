@@ -44,7 +44,10 @@ void updatepwrplay(void)
     }
     int was = g.sflags2 & HI(sf2pwrplay);
     g.sflags2 |= HI(sf2pwrplay);
-    if (!was) a3->tmPwrPlays++;
+    if (!was) {
+        a3->tmPwrPlays++;
+        if (pccrowd_hook) pccrowd_hook(PCC_POWERPLAY, a3 != team_struct(0));
+    }
     printz(str_updatepwrplay_1, sizeof str_updatepwrplay_1);
     print(PushTime(GetLowestPen(a2, a3)));
     uint32_t mes = ram_addr(g.mesarea);
@@ -282,6 +285,7 @@ void ChkShotStat(void)
         d0 = p->SCnum;
     } else {
         g.Crowdlevel += 0x64;
+        if (pccrowd_hook) pccrowd_hook(PCC_SHOT, 0);
         g.CwdExciteLvl += 0xA;
         d0 = (int16_t)g.shotplayer;
     }
