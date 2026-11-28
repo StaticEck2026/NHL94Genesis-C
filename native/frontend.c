@@ -824,7 +824,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCBOARD (CD_ROWS + 37)                         /* (NHL 95 PC's LED message board, its own files: group 4, pcled.c) */
 #define CD_PCCLOCK (CD_ROWS + 38)                         /* (its scoreboard's clock and score) */
 #define CD_PCPOPUP (CD_ROWS + 39)                         /* (its call banners: OFFSIDE, ICING ...) */
-#define CD_OPTS (CD_ROWS + 40)
+#define CD_OLYMPICS (CD_ROWS + 40)                        /* (New Playoffs as the Olympic tournament, a nation's: olympics.c) */
+#define CD_OPTS (CD_ROWS + 41)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -933,6 +934,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_CAREER) { segacd_set_career(value, ending); return; }
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
     if (index == CD_ALTJERSEY) { SDL_AtomicSet(&alt_jerseys, value); return; }
+    if (index == CD_OLYMPICS) { olympics_set(value); return; }
     if (index == CD_SFX) { segacd_set_sfx(value); return; }
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_ANNOUNCER) {                          /* (turned on by the player while the timing says "talks over the face off": the PC's, right
@@ -1332,6 +1334,9 @@ static void game_page_init(void)
         game_help[CD_PCCLOCK] = "NHL 95 PC's scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box.";
         game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window.";
     cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
+    static const char *const nations[1 + OLYMPICS_NATIONS] = { "off", "Canada", "United States", "Sweden", "Finland", "Czechia", "Switzerland",
+                                                               "Germany", "Slovakia", "Latvia", "Denmark", "Italy", "France" };
+    cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", nations, 1 + OLYMPICS_NATIONS, 0, 0, 2 };   /* (New Playoffs: olympics.c) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
@@ -1345,6 +1350,7 @@ static void game_page_init(void)
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
         game_help[CD_ALTJERSEY] = "Choose each team's jersey on the select-sides screen (Up / Down): its usual one, the other team's colours of it (home or away), or a roster set's alternate jerseys.";
+        game_help[CD_OLYMPICS] = "New Playoffs as the 2026 Olympic men's tournament, as this country, with a roster set that has the Olympic teams (2025-26 Opening Night or Trade Deadline): qualification, quarterfinals, semifinals and the gold medal game, seeded by team rating. Off: the NHL playoffs.";
     segacd_start();
     sfxall_start();                                       /* (after segacd_start: it follows the game's sound events after it) */
     cardcolor_start();
@@ -1412,6 +1418,7 @@ static void game_page_init(void)
     pv[0][CD_PCPOPUP] = pv[1][CD_PCPOPUP] = 0; pv[2][CD_PCPOPUP] = 1;
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
+    pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;
     pv[0][CD_ROSTERS] = pv[2][CD_ROSTERS] = 0; pv[1][CD_ROSTERS] = 1;          /* (the cartridge's rosters but in Sega CD, the disc's) */
