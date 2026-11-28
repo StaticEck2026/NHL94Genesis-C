@@ -28,6 +28,7 @@
 #include "mdrt/fm.h"
 #include "mdrt/mix.h"
 #include "segacd.h"
+#include "sfxall.h"
 
 #define TABLE_AT 0x863C
 #define SCRIPTS_AT 0x877A
@@ -38,7 +39,8 @@
 #define TICK (FM_RATE / 60)
 #define PCM_HZ (12500000.0 / 384)            /* the RF5C164's tick */
 #define IDS 0x30
-#define VOICES 6
+#define VOICES 6                             /* (effects at once; the Sound limit row's all sounds: VOICES_ALL) */
+#define VOICES_ALL 16
 /* a full-scale sample against the FM: the disc's recordings put a sample at full ENV at half of full scale where the FM is
  * 1.55 times the ymfm core's level (NHL9XStudio lib/audio/segacd-sfx.js, FM_GAIN); here the FM is at the game's own mix level */
 #define PCM_GAIN (0.5f * MDRT_MIX_FM_GAIN / 32768 / 1.55f)
@@ -56,7 +58,7 @@ typedef struct { int16_t *pcm; long len; int have; } fx;   /* stereo pairs at FM
 static struct {
     SDL_atomic_t want, ready, started;
     fx fx[IDS];
-    struct { int id; double at; } v[VOICES];
+    struct { int id; double at; } v[VOICES_ALL];
 } X;
 
 static unsigned be16(const uint8_t *p) { return (unsigned)p[0] << 8 | p[1]; }
@@ -336,8 +338,8 @@ int segacd_sfx_on(int id)
 void segacd_sfx_play(int id)
 {
     if (!segacd_sfx_on(id)) return;
-    int k = 0;
-    for (int i = 0; i < VOICES; i++) {
+    int k = 0, n = sfxall_get() ? VOICES_ALL : VOICES;
+    for (int i = 0; i < n; i++) {
         if (X.v[i].id == id + 1) { k = i; break; }           /* (the same effect again: it starts over) */
         if (!X.v[i].id) k = i;
         else if (X.v[k].id && X.v[i].at > X.v[k].at) k = i;   /* (else the one furthest on) */
@@ -346,14 +348,14 @@ void segacd_sfx_play(int id)
     X.v[k].at = 0;
 }
 
-void segacd_sfx_stop(void) { for (int i = 0; i < VOICES; i++) X.v[i].id = 0; }
+void segacd_sfx_stop(void) { for (int i = 0; i < VOICES_ALL; i++) X.v[i].id = 0; }
 
 void segacd_sfx_mix(int16_t *out, int frames, unsigned rate)
 {
     if (!rate) return;
     if (!SDL_AtomicGet(&X.want)) { segacd_sfx_stop(); return; }
     double step = FM_RATE / rate;
-    for (int k = 0; k < VOICES; k++) {
+    for (int k = 0; k < VOICES_ALL; k++) {
         if (!X.v[k].id) continue;
         const fx *e = &X.fx[X.v[k].id - 1];
         if (!e->pcm) { X.v[k].id = 0; continue; }

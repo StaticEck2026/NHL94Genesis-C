@@ -76,6 +76,8 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            picture (RULE_VIEW 1) on both, as a 16:9 solo run does; and the play (--play-hashes: the objects, the teams, the
            clock, the game's camera) of each machine and of that solo run is a 4:3 solo run's, frame for frame
   widehost the same with a 16:9 host and a 4:3 guest
+  sounds   host and join, 45 ms +-30, 15% lost, delay 1: the host plays all sounds (the Sound limit row, native/sfxall.c,
+           this machine's sound only: rollbacks play frames again, quiet), the guest the cartridge's
 
     tools/netplay_check.py [NAME...]
 """
@@ -124,6 +126,7 @@ SCENARIOS = [
     ('one_timers', 7000, ['--rule', 'one_timers=1'], 'join', 1, '45,30,15,1', 18, [1, 1]),
     ('wide', 6000, [], 'join', 1, '25,15,5,1', 11, [1, 1]),
     ('widehost', 6000, ['--widescreen'], 'join', 1, '25,15,5,1', 12, [1, 1]),
+    ('sounds', 7000, ['--all-sounds'], 'join', 1, '45,30,15,1', 16, [1, 1]),
 ]
 NEEDS = {'rosters': 'out/rosters/thirty-two', 'siren': 'build/NHL95.iso'}
 ENVS = {'siren': {'HOLDTEST': 'goal:200,away'}, 'faceoff': {'HOLDTEST': 'goal:1500'}, 'pencall': {'HOLDTEST': 'pen:300', 'HOLDPEN': '30'},
