@@ -190,6 +190,7 @@ void DoGameFrame(void)
     if (test_frame_hook) test_frame_hook();
     periodicevents();
     updateplayers();
+    if (RULE(RULE_STARS)) stars_tick();                   /* (rules: NHL 95 PC's three stars, mods/stars.c) */
     if ((int16_t)g.songdelay > 0 && --g.songdelay == 0) {
         stop_current_song(0);                             /* updateplayers' d0 is not followed (a register leak) */
         song((int16_t)g.delayedsong);

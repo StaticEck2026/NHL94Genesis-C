@@ -21,6 +21,7 @@ static const char *const ticker_names[2] = { "cartridge", "from the pregame" }; 
 static const char *const pencall_names[2] = { "cartridge", "PC referee" };   /* (RULE_PENCALL: mods/referee.c) */
 static const char *const pctiming_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_PCTIMING: mods/anims.c) */
 static const char *const faceoff_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_FACEOFF: mods/faceoff.c) */
+static const char *const stars_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_STARS: mods/stars.c) */
 static const char *const goalie_names[5] = { "NHL 94 Genesis", "NHL 95 PC", "NHL 96 Genesis", "NHL 95 Genesis", "NHL 96 PC" };   /* (mods/goalie.c; the numbers kept from the first two) */
 
 /* the rules */
@@ -53,6 +54,7 @@ const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_PENCALL] = { "rules.penalty_call", "Penalty call", 2, pencall_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCTIMING] = { "rules.pc_timing", "PC animation timing", 2, pctiming_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FACEOFF] = { "rules.faceoffs", "Face-offs", 2, faceoff_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_STARS] = { "rules.three_stars", "Three stars", 2, stars_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* a choice's value: its number, or (a list's) its index */

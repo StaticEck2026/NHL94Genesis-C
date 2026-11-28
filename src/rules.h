@@ -65,6 +65,8 @@ enum {
                                  * ready stance by direction (180 and 240, 130 and 300 ...) with the PC's two ready pictures */
     RULE_FACEOFF,               /* 1: NHL 95 PC's face off (mods/faceoff.c): the centres' stance, wait, ready, swing and poke (assfaceoffpl,
                                  * faceoffinput), a full swing that locks his stick where it was, and the PC's draw (Endfaceoff) */
+    RULE_STARS,                 /* 1: NHL 95 PC's three stars after the game (mods/stars.c): each star announced and skating out on the ice
+                                 * (StartThreeStars), not the cartridge's "Stars of the Game" box in the referee's window */
     RULE_COUNT
 };
 /* the original's values */
@@ -255,6 +257,19 @@ uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa);
 
 /* RULE_TICKER_HL (mods/ticker.c): InitScores's randomd0 range, the other games' periods before the pregame (the cartridge's 3: 0-2) */
 uint16_t ticker_init_periods(void);
+
+/* RULE_STARS (mods/stars.c): NHL 95 PC's three stars. stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does
+ * not return; their end starts PeriodOver_sp again, and there it returns, as without the rule or in the demo); stars_tick each game frame after updateplayers; stars_on while they run (the
+ * referee and the cartridge's box stay away). stars_view_hook (the host's, NULL none) gets the PC's text overlay each frame of them:
+ * ovl its timer (UpdateTextOverlay's ovltimer, -1 closed), star the one announced (2 third ... 0 first, -1 none), his number, name and
+ * team abbreviation */
+struct stars_view { int on, ovl, star, number; char name[32], abbr[8]; };
+extern void (*stars_view_hook)(const struct stars_view *v);
+void stars_begin(void);
+void stars_tick(void);
+int stars_on(void);
+void stars_pick(void);                       /* PickThreeStars on the game's stats (testing: rulestest) */
+int stars_get(int i);                        /* star i (0 first): team << 8 | roster slot, -1 none */
 
 /* mods/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
