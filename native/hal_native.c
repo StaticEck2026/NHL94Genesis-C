@@ -13,6 +13,7 @@
 #include "native.h"
 #include "z80.h"
 #include "segacd.h"
+#include "sfxall.h"
 
 mdrt *native_m;
 static uint64_t frame_base;             /* the relay's master clock at this frame's start */
@@ -39,7 +40,7 @@ static void relay_now(void)
 /* the relay's YM2612 writes and its reset, to the runtime's chip at their time in the frame */
 void z80_ym_port(int port, uint8_t value)
 {
-    mdrt_ym_write(native_m, z80.zc > frame_base ? (uint32_t)(z80.zc - frame_base) : 0, port, segacd_ym(port, value));   /* (the Sega CD music's filter) */
+    mdrt_ym_write(native_m, z80.zc > frame_base ? (uint32_t)(z80.zc - frame_base) : 0, port, sfxall_ym(port, segacd_ym(port, value)));   /* (the Sega CD music's filter; the Sound limit row's) */
 }
 void z80_ym_reset(void)
 {

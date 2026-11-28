@@ -1129,9 +1129,13 @@ static void wide_view(void)
         classic_rules();
         rules[RULE_VIEW] = (uint8_t)view;
         size_t n = rules_state_save(NULL, NULL);
-        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 17);
+        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 18);
         classic_rules();
         CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view);
+        n -= PASS_STATE_SIZE;                              /* (version 17: without the one-timer's part) */
+        st[0] = 17;
+        classic_rules();
+        CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view && rules_state_load(NULL, st, n + PASS_STATE_SIZE) < 0);
         size_t refp = 2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + REFEREE_STATE_SIZE_12;   /* (version 16: the referee's part without his picture) */
         memmove(st + refp, st + refp + (REFEREE_STATE_SIZE - REFEREE_STATE_SIZE_12), n - refp - (REFEREE_STATE_SIZE - REFEREE_STATE_SIZE_12));
         n -= REFEREE_STATE_SIZE - REFEREE_STATE_SIZE_12;
@@ -1150,7 +1154,7 @@ static void wide_view(void)
         classic_rules();
         CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == (view ? 2 : 0));
     }
-    st[0] = 18;
+    st[0] = 19;
     CHECK(rules_state_load(NULL, st, rules_state_save(NULL, NULL)) < 0);
     classic_rules();
 }
@@ -1272,6 +1276,73 @@ static void passing(void)
     classic_rules();
 }
 
+/* RULE_ONETIMER: NHL 95 PC's one-timer (mods/pass.c): the passer's C gives the receiver the pad and arms it, the wind up from
+ * 16h before the meeting, the shot at the blade, B early in the wind up the fake, A with the puck the line change, the armed flag
+ * in the state */
+#define BUT_B 0x10                                         /* (the pad's buttons as doinput has them) */
+#define BUT_C 0x20
+#define BUT_A 0x40
+static void onetimers(void)
+{
+    classic_rules();
+    pass_state_load(NULL);
+    for (int i = 0; i < 14; i++) { struct SortObj *q = sortobj(i); memset(q, 0, sizeof *q); q->SCnum = (int16_t)i; q->position = 3; q->Xpos = 0x60; q->Ypos = 0x200; }
+    struct SortObj *o = sortobj(2), *r = sortobj(3);
+    uint8_t st[PASS_STATE_SIZE];
+    elapsed = 1;
+    g.gmode = 0; g.BA_PS_flags = 0;
+    CHECK(!onetimer_input(BUT_C, o) && !onetimer_noswitch(BUT_C, o) && !onetimer_carrier_a(BUT_A, o) && !onetimer_shot(o));
+    CHECK(pass_state_save(st) == PASS_STATE_SIZE && st[0] == 0);
+    rules[RULE_ONETIMER] = 1;
+    /* the passer's C, the puck on its way: the pad to the receiver, armed; with B (a pass) or the puck carried, not */
+    set_puck_carrier((uint16_t)-1); g.passReceiverPlayerNum = 3; g.c1playernum = 2; g.c2playernum = (uint16_t)-1;
+    o->pflags = 1 << pfjoycon; r->pflags = 0; r->assnum = 0; r->asslist[0] = apassrec;
+    CHECK(!onetimer_input(BUT_C | BUT_B, o) && !onetimer_input(0, o));
+    set_puck_carrier(8); CHECK(!onetimer_input(BUT_C, o)); set_puck_carrier((uint16_t)-1);
+    CHECK(onetimer_input(BUT_C, o) && g.c1playernum == 3 && (r->pflags & (1 << pfjoycon)) && !(o->pflags & (1 << pfjoycon)));
+    CHECK(pass_state_save(st) == PASS_STATE_SIZE && st[0] == 1);
+    /* the state: 0 or 1; none (an older state) disarms */
+    uint8_t two = 2; CHECK(pass_state_load(&two) < 0);
+    CHECK(pass_state_load(NULL) == 0 && pass_state_save(st) && st[0] == 0);
+    uint8_t one = 1; CHECK(pass_state_load(&one) == 0);
+    /* the armed receiver aims with the pad (doinput_onetimer: no skating) */
+    g.TempWord1 = 5; g.passdir = 0;
+    CHECK(onetimer_noswitch(0, r) && g.passdir == 5);
+    /* the wind up: from 16h before the meeting (the PC's own, toward the net) */
+    r->pflags = 1 << pfjoycon; r->Xpos = 0; r->Ypos = 0; r->SPA = 0; r->facedir = 0; r->attribute = 0;
+    g.puckx[0] = 0; g.pucky = (uint16_t)-0x60; g.puckvx = 0; g.puckvy = 0x100; g.puckvz[0] = 0;
+    r->temp1 = 0x1800;                                     /* (18h: too early) */
+    CHECK(asspassrec_pc(r) && !onetimer_shot(r));
+    r->temp1 = 0x0600;
+    CHECK(asspassrec_pc(r) && onetimer_shot(r) && r->asslist[r->assnum] == apassrec);
+    /* B in its first frames: the fake (the pass stays his, the one-timer off) */
+    r->SPA = MA_SPA(MA_ONETIMEF); r->SPAnum = 0; r->SPAcnt = 20;
+    CHECK(onetimer_input(BUT_B, r));
+    CHECK(asspassrec_pc(r) && r->SPA == MA_SPA(MA_FAKEOTF) && (r->pflags & (1 << pfalock)) && pass_state_save(st) && st[0] == 0);
+    /* at the stick blade: the shot, shotspd / 2 + 1Eh on the PC's scale, a one-timer counted, the pass completed */
+    pass_state_load(&one);
+    r->pflags = 1 << pfjoycon; r->SPA = MA_SPA(MA_ONETIMEF); r->SPAnum = 0; r->SPAcnt = 20; r->temp1 = 0; r->shotspd = 0x18;
+    g.puckx[0] = (uint16_t)-5; g.pucky = 13; g.passReceiverPlayerNum = 3; g.passdir = 0xC; g.gmode = 0;
+    struct Team *tm = loadTeamStruct(r, NULL);
+    uint16_t ots = tm->tmOneTimers;
+    CHECK(asspassrec_pc(r) && tm->tmOneTimers == (uint16_t)(ots + 1) && (int16_t)g.passReceiverPlayerNum < 0);
+    CHECK(pass_state_save(st) && st[0] == 0 && (int16_t)puck_carrier() < 0 && (g.puckvx | g.puckvy) != 0 && g.passdir <= 8);
+    /* the puck carried or 25 past the meeting: it ends */
+    pass_state_load(&one); r->pflags = 1 << pfjoycon; r->SPA = 0; r->assnum = 0; r->asslist[0] = apassrec; g.passReceiverPlayerNum = 3;
+    set_puck_carrier(8);
+    CHECK(asspassrec_pc(r) && (int16_t)g.passReceiverPlayerNum < 0 && pass_state_save(st) && st[0] == 0 && r->asslist[r->assnum] != apassrec);
+    /* the carrier's A: the PC's line change at once, none in a penalty shot */
+    set_puck_carrier(2); g.OptLine = 0; g.sflags7 = 0;
+    struct Team *ot = loadTeamStruct(o, NULL);
+    ot->tmflags &= (uint16_t)~2;
+    g.BA_PS_flags = HI(2); CHECK(!onetimer_carrier_a(BUT_A, o) && !(ot->tmflags & 2));
+    g.BA_PS_flags = 0; CHECK(!onetimer_carrier_a(BUT_B, o) && onetimer_carrier_a(BUT_A, o) && (ot->tmflags & 2));
+    ot->tmflags &= (uint16_t)~2; o->pflags2 = 0;
+    set_puck_carrier((uint16_t)-1); g.c1playernum = 2;
+    pass_state_load(NULL);
+    classic_rules();
+}
+
 int main(void)
 {
     const char *rom = getenv("NHL94_ROM");
@@ -1296,6 +1367,7 @@ int main(void)
     moves();
     faceoff();
     passing();
+    onetimers();
     ticker();
     stars();
     defaults();

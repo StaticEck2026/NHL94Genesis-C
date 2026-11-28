@@ -102,6 +102,12 @@ int chk4pass_pc(struct SortObj *o) { (void)o; return -1; }
 int asspassrec_pc(struct SortObj *o) { (void)o; return 0; }
 int pass_glue(void) { return 0; }
 void pass_wall(void) {}
+/* mods/pass.c: NHL 95 PC's one-timer. The cartridge's doinput, doinput_onetimer, the carrier's A and doshot are its own. */
+int onetimer_input(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
+int onetimer_noswitch(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
+int onetimer_carrier_a(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
+int onetimer_shot(const struct SortObj *o) { (void)o; return 0; }
+void onetimer_off(void) {}
 
 /* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }

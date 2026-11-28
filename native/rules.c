@@ -57,6 +57,7 @@ const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FACEOFF] = { "rules.faceoffs", "Face-offs", 2, faceoff_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_STARS] = { "rules.three_stars", "Three stars", 2, stars_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PASSING] = { "rules.passing", "Passing", 2, passing_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_ONETIMER] = { "rules.one_timers", "One-timers", 2, passing_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* a choice's value: its number, or (a list's) its index */
@@ -237,9 +238,9 @@ const char *rules_arg(const char *arg)
  * none in a netplay session, whose states stay in memory and whose hash the peers compare), then
  * (version 6) the referee's REFEREE_STATE_SIZE bytes (RULE_REFEREE: mods/referee.c), then (version 7) the
  * pause's HOLD_STATE_SIZE (RULE_HOLD, the anthems: mods/hold.c), then (version 8) the goal siren's
- * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c). The
+ * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c), then (version 18) the one-timer's PASS_STATE_SIZE (RULE_ONETIMER: mods/pass.c). The
  * roster set's tables are in the ROM the state's RAM points into, so a state loads with its own
- * roster set or not at all. Version 17 is this layout; version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (now 2,
+ * roster set or not at all. Version 18 is this layout; version 17 is it without the one-timer's part (none then, none armed); version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (now 2,
  * "wide play": a state from before loads as it was played; 1 is now the wide picture alone); version 12 is it without the referee's walk (none then); version 11 is it with the referee's part before his penalty call (REFEREE_STATE_SIZE_11 bytes); version 10 is it with the referee's part before his fight watch (REFEREE_STATE_SIZE_10 bytes); version 9 is it with the referee's part before his skating (REFEREE_STATE_SIZE_9 bytes); version 8 is it without the moves (none then); version 7 is it without the siren (none then); version 6 without the pause (none then),
  * version 5 without the referee too (he starts off the ice). Version 4 (before the game's own extras
  * were taken out) held 24 rules and 64 bytes of plus/minus stats; it loads when those extras are at
@@ -261,7 +262,7 @@ size_t rules_state_save(void *user, uint8_t *out)
     size_t n = strlen(dir) > 255 ? 255 : strlen(dir), at = 2 + RULE_COUNT;
     if (out) {
         uint64_t h = rosters_hash();
-        out[0] = 17;
+        out[0] = 18;
         out[1] = RULE_COUNT;
         memcpy(out + 2, rules, RULE_COUNT);
         for (int k = 0; k < 8; k++) out[at + k] = (uint8_t)(h >> (56 - 8 * k));
@@ -273,8 +274,9 @@ size_t rules_state_save(void *user, uint8_t *out)
         moves_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE);
         hold_walk_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE);
         goalie_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE);
+        pass_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE);
     }
-    return at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE;
+    return at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE;
 }
 
 /* the referee's part of a version's state (6 to 9: before his skating; 10: before his fight watch; 11: before his penalty call; 12 to 16: before his
@@ -287,12 +289,12 @@ static size_t ref_size(int v) { return v >= 17 ? REFEREE_STATE_SIZE : v >= 12 ? 
 /* where the roster set's part starts in a state's part, or 0 when it is not this build's */
 static size_t roster_part(const uint8_t *in, size_t size)
 {
-    if (size < 2 || in[0] < 4 || in[0] > 17) return 0;
+    if (size < 2 || in[0] < 4 || in[0] > 18) return 0;
     if (in[0] == 4 ? in[1] > OLD4_COUNT : in[1] > RULE_COUNT) return 0;
     size_t at = 2u + in[1] + (in[0] == 4 ? 64u : 0u);       /* (version 4: the plus/minus stats) */
     size_t tail = ref_size(in[0]) + (in[0] >= 7 ? HOLD_STATE_SIZE : 0) + (in[0] >= 8 ? HOLD_SIREN_SIZE : 0)
                   + (in[0] >= 9 ? MOVES_STATE_SIZE : 0) + walk_size(in[0])
-                  + (in[0] >= 15 ? GOALIE_STATE_SIZE : 0);   /* (version 6: the referee; 7: the pause; 8: the siren; 9: NHL 95's moves; 13: the referee's walk; 15: the goalie's poke wait; 16: the announcer's) */
+                  + (in[0] >= 15 ? GOALIE_STATE_SIZE : 0) + (in[0] >= 18 ? PASS_STATE_SIZE : 0);   /* (version 6: the referee; 7: the pause; 8: the siren; 9: NHL 95's moves; 13: the referee's walk; 15: the goalie's poke wait; 16: the announcer's; 18: the one-timer's) */
     return size >= at + 9 && size - tail >= at + 9 && size == at + 9 + in[at + 8] + tail ? at : 0;
 }
 
@@ -337,6 +339,8 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     if (moves && (moves[0] & 0xF8)) { fprintf(stderr, "the state: the moves' part is not one of this game's\n"); return -1; }
     const uint8_t *walk = in[0] >= 13 ? moves + MOVES_STATE_SIZE : NULL;   /* (before version 13: none, he walks from the puck) */
     const uint8_t *goalie = in[0] >= 15 ? walk + walk_size(in[0]) : NULL;   /* (before version 15: none, no poke waited on) */
+    const uint8_t *onetimer = in[0] >= 18 ? goalie + GOALIE_STATE_SIZE : NULL;   /* (before version 18: none, none armed) */
+    if (onetimer && onetimer[0] > 1) { fprintf(stderr, "the state: the one-timer's part is not one of this game's\n"); return -1; }
     if (hold_walk_check(walk, walk_size(in[0])) < 0) { fprintf(stderr, "the state: the referee's walk's part is not one of this game's\n"); return -1; }
     if (referee && referee_state_load(referee, ref_size(in[0])) < 0) { fprintf(stderr, "the state: the referee's part is not one of this game's\n"); return -1; }
     const uint8_t *pause = in[0] >= 7 ? referee + ref_size(in[0]) : NULL;   /* (before version 7: none, no pause) */
@@ -349,5 +353,6 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     moves_state_load(moves);                               /* (checked above; before version 9: no move under way) */
     hold_walk_load(walk, walk_size(in[0]));                /* (checked above; before version 13: from the puck) */
     goalie_state_load(goalie);                             /* (before version 15: no poke waited on) */
+    pass_state_load(onetimer);                             /* (checked above; before version 18: none armed) */
     return 0;
 }
