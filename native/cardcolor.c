@@ -50,7 +50,7 @@ static const struct { uint32_t hash; const char *name; } cdfaces[] = {   /* the 
     { 0x57321F39u, "SegaCD_PIT_RickTocchet" },     /* 36 tiles): only these two are faces the cartridge lacks */
 };
 #define NCD ((int)(sizeof cdfaces / sizeof cdfaces[0]))
-#define NNAMED 64                                  /* Player_TEAM_FullName.png: faces of players with only a stock picture */
+#define NNAMED 256                                 /* Player_TEAM_FullName.png: faces of players with only a stock picture */
 #define NALL (NFACES + NCD + NNAMED)               /* faces: the cartridge's CardNNN - 1, then the Sega CD's, then the named */
 #define FACES_DIR "NHL94-colored-faces"
 #define SHOWN 4                                    /* pictures on one screen (the scouting report has two) */
