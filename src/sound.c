@@ -34,6 +34,7 @@ const uint8_t *(*cd_scout_text)(int n);
 int (*cd_picture_hook)(uint16_t team, uint16_t player, uint8_t *buf, uint8_t colours[32]);
 void (*cd_career_hook)(uint16_t team, uint16_t player);
 void (*picture_drawn_hook)(uint32_t tiles, uint32_t map, uint16_t start, uint16_t attr);
+void (*jersey_colours_hook)(uint16_t team, int away, uint16_t c[16]);
 uint32_t picture_unpacked;
 uint32_t picture_who;
 

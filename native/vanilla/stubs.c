@@ -41,6 +41,9 @@ int romsrc_hack(struct romsrc *s, const uint8_t *rom, uint32_t size, const uint8
 
 uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0) { (void)name; (void)clear0; *w = *h = 0; return NULL; }
 int rosters_banner(int team, uint32_t out[88 * 16]) { (void)team; (void)out; return -1; }
+int rosters_jerseys(uint16_t team) { (void)team; return 0; }
+int rosters_jersey(uint16_t team, int k, uint16_t c[16]) { (void)team; (void)k; (void)c; return -1; }
+const uint8_t *rosters_colour_photo(uint32_t pic) { (void)pic; return NULL; }
 void romsrc_game(struct romsrc *s) { memset(s, 0, sizeof *s); }
 
 /* the art map (texture packs): none */

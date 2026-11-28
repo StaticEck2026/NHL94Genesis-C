@@ -158,6 +158,11 @@ const char *rosters_name(void);
 int rosters_use(const char *dir, uint64_t hash);   /* a state's roster set (dir's, when its checksum is hash): 0, -1 */
 int rosters_check(const char *dir, int describe);   /* it builds (described on stdout): 0, -1 */
 uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0);   /* clear0: colour 0 of each line is clear */
+/* the roster set's extras for the picture alone: a team's alternate jerseys (colours.csv alt1 ...: how many, and alternate k's
+ * 16 colours: 0, -1), and a photo's colour face (art/photos/colour/NAME.png) by the picture's address: 48 x 48 RGB, NULL none */
+int rosters_jerseys(uint16_t team);
+int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
+const uint8_t *rosters_colour_photo(uint32_t pic);
 int rosters_banner(int team, uint32_t out[88 * 16]);          /* a team's setup-screen banner: 0, -1 */   /* a shared picture of the cartridge as ARGB, malloc'd; NULL: none */
 int rosters_export(const char *dir);     /* the cartridge's roster set as a folder: 0, -1 */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */

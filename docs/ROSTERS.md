@@ -81,6 +81,7 @@ rosters/my-rosters/
     banners/ABBR.png    a team's name banners
     ice/ABBR.png        a team's centre ice
     photos/NAME.png     a player's photo
+    photos/colour/NAME.png  the same photo in colour (optional)
     game/NAME.png       art every team shares (NAME.bin beside it: the hack's own bytes)
 ```
 
@@ -189,6 +190,13 @@ screens). `colours` is 16 Genesis colour words with spaces between, the way the 
 colours (`0BGR`, each of B, G and R an even digit 0-E): `0EEE 0666 0000 024E ...`. A palette not
 given is the art team's. A logo picture of the team's own brings its own `logo` colours.
 
+`alt1`, `alt2` and `alt3` (optional, in that order) are a team's alternate jerseys, as `home` and `away` are. With
+the Game page's **Alternate jerseys** on, the select-sides screen shows each team's jersey under its banner and Up /
+Down changes it: its usual one, its alternates, then its other one (the home team's away jersey, the visitors' home).
+They change the picture only, so they are not in the rosters' checksum. In the jerseys, colours 3-5 are the pants
+(edge, shade, main), 8 and 9 the stripes (shade, main), 10 the second stripe, 11-13 the jersey (light, main, dark);
+0-2, 6, 7, 14 and 15 are the helmet's edge, skin, stick and shadow, best left as the art team's.
+
 ### pictures.csv
 
 Which players' cards have photos: `team`, `number` (or the player's name), `picture`. `picture`
@@ -215,6 +223,7 @@ over them in any editor.
 | `banners/ABBR.png` | 88 x 32 | the top half: the playoff bracket's and the game's top bar's banner, colours 0-63 (four lines of 16, one line to each 8 x 8 cell); the bottom half: the setup screen's banner, colours 64-79 (65-68 are the team's own) |
 | `ice/ABBR.png` | 48 x 32 | the rink's colours; only the centre ice is read back, the rest shows where it goes |
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
+| `photos/colour/NAME.png` | 48 x 48 | any: shown in place of the grey one with the Game page's **Colour player photos** on (no PC files needed); one that cannot be read is left grey |
 | `game/NAME.png` | the asset's own | the asset's own |
 
 How a picture is read back: an indexed PNG keeps each pixel's palette place, so an editor that

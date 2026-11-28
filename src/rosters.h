@@ -100,6 +100,9 @@ struct RosterTeam {
     uint16_t logo_colours[16];
 };
 extern struct RosterTeam roster_team[ROSTERS_MAX];
+/* (a host) a team's 16 jersey colours as setplayercolors loads them (away: 1 the visitors'), c to change: an alternate jersey
+ * chosen on the select-sides screen. The picture's only: palfadenew's colours, nothing the game plays by */
+extern void (*jersey_colours_hook)(uint16_t team, int away, uint16_t c[16]);
 /* the data a roster set's own team keeps in its team struct: a number for it (the cartridge's teams
  * keep the cartridge's address of their data; a roster set's are in the tables only) */
 #define RS_DATA(t) (0xF00000u | (uint32_t)(t))
