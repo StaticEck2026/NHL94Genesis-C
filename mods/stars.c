@@ -32,6 +32,7 @@
  * STARS_MAGIC while it runs (STARS_DONE from its end until PeriodOver_sp's second start). The star's object runs on anull and these assignments run from stars_tick,
  * after updateplayers (the PC's assignment code runs after its updateanim and movement too, so his speed is applied the next frame
  * either way). */
+#include <stddef.h>
 #include <string.h>
 #include "game.h"
 #include "rules.h"
@@ -50,7 +51,11 @@ enum { PH_EBEN, PH_SKATE, PH_LEAVE, PH_OFF };
 
 void (*stars_view_hook)(const struct stars_view *v);
 
-static uint8_t *stars(void) { return &CTL->weight; }         /* (team, slot) x 3: 0xFF none */
+#define NSTARS 3
+/* (team, slot) x 3 (0xFF none) in the six rating bytes from weight: addressed from the object's start, so the compiler sees the room
+ * the object has after weight and not the one byte of weight itself (gcc 16's -Wstringop-overflow) */
+_Static_assert(offsetof(struct SortObj, weight) + 2 * NSTARS <= sizeof(struct SortObj), "the stars' bytes");
+static uint8_t *stars(void) { return (uint8_t *)(void *)CTL + offsetof(struct SortObj, weight); }
 int stars_on(void) { return g.gsp == 4 && CTL->temp5 == STARS_MAGIC && CTL->position == -1; }
 
 /* ---- PickThreeStars (48AC8) ------------------------------------------------------------------------------------------------------ */
@@ -79,6 +84,7 @@ static int gst(int t, int k, int w)
 
 static int add_star(int n, int t, int s)                   /* AddStar */
 {
+    if (n < 0 || n >= NSTARS) return 0;
     uint8_t *st = stars();
     for (int i = 0; i < n; i++) if (st[2 * i] == t && st[2 * i + 1] == s) return 0;
     st[2 * n] = (uint8_t)t; st[2 * n + 1] = (uint8_t)s;
@@ -131,7 +137,7 @@ void stars_pick(void)
 {
     uint8_t *st = stars();
     int n = 0;
-    memset(st, 0xFF, 6);
+    memset(st, 0xFF, 2 * NSTARS);
     gwgteam = gwgplayer = -1;
     int diff = (int16_t)(g.teams[1].tmscore - g.teams[0].tmscore);   /* (awscore - hmscore) */
     if ((g.sflags7 & 2) && diff != 0) {                      /* (overtime, curperiod > 3) */
@@ -188,7 +194,7 @@ void stars_pick(void)
 int stars_get(int i)
 {
     const uint8_t *st = stars();
-    return i < 0 || i > 2 || st[2 * i] == 0xFF ? -1 : st[2 * i] << 8 | st[2 * i + 1];
+    return i < 0 || i >= NSTARS || st[2 * i] > 1 ? -1 : st[2 * i] << 8 | st[2 * i + 1];
 }
 
 /* ---- the star's assignments ------------------------------------------------------------------------------------------------------ */
@@ -330,7 +336,7 @@ static void view_out(void)
         v.on = 1;
         v.ovl = c->temp4;
         v.star = c->Zvel;
-        if (v.star >= 0 && v.star < 3) {
+        if (v.star >= 0 && v.star < NSTARS && stars()[2 * v.star] <= 1) {
             const uint8_t *st = stars();
             const struct Team *tm = team_struct(st[2 * v.star]);
             const struct RosterTeam *T = rosters_team(tm->tmteam);
@@ -354,8 +360,9 @@ static void view_out(void)
 static void announce(struct SortObj *c)                       /* the overlay's lines and PaPlayerNumber */
 {
     c->Zvel = c->temp1;
+    if (c->temp1 < 0 || c->temp1 >= NSTARS) return;
     const uint8_t *st = stars();
-    if (pa_hook && st[2 * c->temp1] != 0xFF) pa_hook(PA_STAR, team_struct(st[2 * c->temp1]), st[2 * c->temp1 + 1], c->temp1, 0);
+    if (pa_hook && st[2 * c->temp1] <= 1) pa_hook(PA_STAR, team_struct(st[2 * c->temp1]), st[2 * c->temp1 + 1], c->temp1, 0);
 }
 
 static void finish(void)
@@ -389,7 +396,7 @@ static void controller(struct SortObj *c)
         announce(c);
     }
     if (--c->temp2 > 0) return;
-    if (c->temp1 < 0) { c->Xvel = 0; return; }              /* (seqtimer 0, gameover: the end) */
+    if (c->temp1 < 0 || c->temp1 >= NSTARS) { c->Xvel = 0; return; }   /* (seqtimer 0, gameover: the end) */
     struct SortObj *q = c->temp3 >= 0 ? sortobj(c->temp3) : NULL;
     if (q && c->Yvel == PH_OFF) {
         c->temp2 = (int16_t)(randomd0(0x1E) + 0x14 + SPEECH_WAIT);
@@ -399,7 +406,7 @@ static void controller(struct SortObj *c)
         return;
     }
     if (c->temp2 < 0) return;
-    if (st[2 * c->temp1] == 0xFF) { c->temp2 = 1; c->Yvel = PH_OFF; c->temp3 = 5; return; }   /* (no such star: the next, as when he is back) */
+    if (st[2 * c->temp1] > 1) { c->temp2 = 1; c->Yvel = PH_OFF; c->temp3 = 5; return; }   /* (no such star: the next, as when he is back) */
     int slot = (st[2 * c->temp1] != 0) + 5;
     c->temp3 = (int16_t)slot;
     q = sortobj(slot);
