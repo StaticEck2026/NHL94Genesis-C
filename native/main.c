@@ -86,6 +86,7 @@
 #endif
 #include <SDL.h>
 #include "game.h"
+#include "anim_gen.h"
 #include "hal.h"
 #include "rom.h"
 #include "symbols_gen.h"
@@ -572,11 +573,13 @@ static uint16_t script_buttons(int pad, long frame)
 }
 static long script_reset = -1;          /* alone: the frame a script's RESET was given for (the console powers on again at its wait) */
 
-/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
- * a home skater (HOLDPUCKAT=X,Y: the puck put there then), or a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
+/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME,bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
+ * a home skater (HOLDPUCKAT=X,Y: the puck put there then), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
+ * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: RULE_BENCHFALL),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
  * (mods/hold.c) at the game's own call sites. */
-static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1;
+static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1, holdtest_bench = -1;
+static long holdtest_bench_fired = -1;   /* (bench:FRAME: a home skater checked over the bench boards then, as FallDown leaves him) */
 static long holdtest_fired = -1;                          /* (the console frame the goal was forced at) */
 static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
@@ -598,6 +601,20 @@ static void holdtest_frame(void)
         holdtest_score_fired = console;
         team_struct(0)->tmscore++;
         fprintf(stderr, "holdtest: frame %d home score now %d\n", now, team_struct(0)->tmscore);
+    }
+    if (console < holdtest_bench_fired) holdtest_bench_fired = -1;
+    if (holdtest_bench >= 0 && holdtest_bench_fired < 0 && now >= holdtest_bench && g.gmode == 0) {
+        struct SortObj *q = sortobj_at(team_struct(0)->tmsort) + 2;
+        holdtest_bench_fired = console;
+        fprintf(stderr, "holdtest: frame %d (console %ld) bench fall forced (skater %d)\n", now, console, q->SCnum);
+        q->Xpos = q->OldXpos = -0x88; q->Ypos = q->OldYpos = 0; q->Xvel = q->Yvel = 0; q->facedir = 2;
+        q->pflags3 |= 1 << pf3fall; q->pflags |= (1 << pfdoff) | (1 << pfalock);
+        SetSPA(q, (q->attribute & HI(3)) ? SPAbenchcheckr : SPAbenchcheckl);
+        int px, py;                                       /* (HOLDPUCKAT=X,Y: the puck there, loose and still: the camera goes with it) */
+        if (getenv("HOLDPUCKAT") && sscanf(getenv("HOLDPUCKAT"), "%d,%d", &px, &py) == 2) {
+            struct SortObj *pk = sortobj(puckscnum);
+            pk->Xpos = pk->OldXpos = (int16_t)px; pk->Ypos = pk->OldYpos = (int16_t)py; pk->Xvel = pk->Yvel = pk->Zvel = 0; pk->Zpos = pk->OldZpos = 0;
+        }
     }
     if (holdtest_goal >= 0 && holdtest_fired < 0 && now >= holdtest_goal && !(g.gmode & (1 << gmclock))) {
         struct SortObj *o = sortobj(puckscnum);
@@ -1190,6 +1207,7 @@ int main(int argc, char **argv)
         if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3);
         if ((q = strstr(h, "fight:"))) holdtest_fight = atoi(q + 6);
         if ((q = strstr(h, "score:"))) holdtest_score = atoi(q + 6);
+        if ((q = strstr(h, "bench:"))) holdtest_bench = atoi(q + 6);
         test_frame_hook = holdtest_frame;
     }
     if (announcer_find) { announcer_start(); announcer_wait(); fprintf(stderr, "announcer found: %d\n", announcer_found()); return !announcer_found(); }

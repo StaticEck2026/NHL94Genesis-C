@@ -1164,6 +1164,40 @@ static void wide_view(void)
  * down to SPAfaceoffr; then a swing, locked under 11h on the drop's countdown, a poke from 11h; locked, nothing changes. faceoffinput:
  * B swings the same way, else the wait. Endfaceoff: the puck goes off on dirtab * 20h + -800h / 800h by the winner's side, a random
  * direction turned around when the push is negative, and takes pucknorm. Off: the cartridge's (0) */
+/* RULE_BENCHFALL (mods/benchfall.c): NHL 95 PC's bench fall, its list's times, then x -0A0h (-88h here), facing 2, SPAwallright */
+static int bench_fall(struct SortObj *o, uint16_t spa, int16_t x, int16_t dir)
+{
+    memset(o, 0, sizeof *o);
+    o->SCnum = 2; o->Xpos = x; o->facedir = dir;
+    o->pflags3 = 1 << pf3fall;
+    SetSPA(o, spa);
+    int n = 0;
+    while (n < 400 && o->SPA == spa) { updateanim(o); n++; }
+    return n;
+}
+static void benchfall(void)
+{
+    classic_rules();
+    elapsed = 1;
+    g.sflags = 0;                                                            /* (the top view) */
+    struct SortObj *o = sortobj(2);
+    CHECK(bench_fall(o, SPAbenchcheckl, -0x88, 2) == 154 && o->SPA == 0 && !(o->pflags3 & 0x80));   /* (off: the cartridge's, 1 + 9 x 7 + 81 + 9, then SPA 0) */
+    rules[RULE_BENCHFALL] = 1;
+    CHECK(bench_fall(o, SPAbenchcheckr, -0x88, 2) == 75);                    /* (SPAbenchcheckr .2: 10 10 10 40, each one more, and the first set) */
+    CHECK(o->SPA == SPAwallright && o->Xpos == -0x88 && o->facedir == 2 && (o->pflags & (1 << pfalock)) && !(o->pflags3 & ((1 << pf3fall) | 0x80)) && o->Xvel == 0 && o->Yvel == 0);
+    CHECK(bench_fall(o, SPAbenchcheckl, -0x88, 2) == 86 && o->Xpos == -0x88 && o->facedir == 2);   /* (SPAbenchcheckl .2: 10 10 10 10 40) */
+    CHECK(bench_fall(o, SPAbenchcheckr, 0x88, 4) == 86 && o->Xpos == 0x88 && o->facedir == 6);   /* (by the box: the PC's mirrored) */
+    memset(o, 0, sizeof *o); o->SCnum = 2; o->facedir = 2;
+    SetSPA(o, SPAbenchcheckl);
+    updateanim(o);
+    CHECK(o->SPAcnt == 10 && (o->pflags3 & 0x80));                           /* (the PC's first time, and the fall marked the PC's) */
+    rules[RULE_BENCHFALL] = 2;
+    int pc = 0, cart = 0;
+    for (int k = 0; k < 64; k++) { int n = bench_fall(o, SPAbenchcheckl, -0x88, 2); if (n == 86) pc++; else if (n == 154) cart++; }
+    CHECK(pc > 0 && cart > 0 && pc + cart == 64);                            /* (random: either, by randomd0(2)) */
+    rules[RULE_BENCHFALL] = 0;
+}
+
 static void faceoff(void)
 {
     classic_rules();
@@ -1368,6 +1402,7 @@ int main(void)
     faceoff();
     passing();
     onetimers();
+    benchfall();
     ticker();
     stars();
     defaults();
