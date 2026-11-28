@@ -273,6 +273,8 @@ extern void (*stoppage_hook)(int pen);                      /* a whistle stops p
  * the game, in tests and in netplay; only the window sets it. */
 enum { SETUP_OPTS_POWER_ON, SETUP_OPTS_MENU };
 extern void (*setup_options_hook)(int when);
+/* (a host) after NewPO's tree: a tournament of its own (native/olympics.c), the tree and round its to set; NULL: the cartridge's */
+extern void (*new_playoffs_hook)(void);
 
 /* The hat trick hats (native/hats.c): a home skater's third goal starts them (HAT_START), the next face off
  * ends them (HAT_END), and each game frame steps them (HAT_FRAME, arg = the frames since the last). NULL in

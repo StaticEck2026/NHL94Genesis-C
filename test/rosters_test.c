@@ -20,6 +20,8 @@
 #include "rom.h"
 #include "symbols_gen.h"
 
+void olympics_apply(void) {}                            /* (the Olympic tournament's draw: the game's, not this test's) */
+
 static int checks, failed;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failed++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
