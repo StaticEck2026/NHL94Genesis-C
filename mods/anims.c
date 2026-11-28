@@ -77,6 +77,17 @@ static void anims_init(void)
     for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 9; k++) add(sw + 6 * d + gf[k], k < 8 ? 3 : -8); }
     begin(MA_FAKEB_G);
     for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 9; k++) add(sw + 6 * d + gb[k], k < 8 ? 3 : -8); }
+    /* NHL 95 PC's one-timers: the wind up held (24), the swing through (frames.asm SPAonetimef / b); its fakes the wind up and back to
+     * skating with the puck (SPAfakeonetimef / b). The cartridge's own swing frames, as the fake shots' */
+    static const int8_t otf[5] = { 1, 2, 3, 4, 5 }, otb[5] = { 5, 4, 3, 2, 1 }, ott[5] = { 24, 4, 4, 4, -20 };
+    begin(MA_ONETIMEF);
+    for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 5; k++) add(sw + 6 * d + otf[k], ott[k]); }
+    begin(MA_ONETIMEB);
+    for (int d = 0; d < 8; d++) { dir(d); for (int k = 0; k < 5; k++) add(sw + 6 * d + otb[k], ott[k]); }
+    begin(MA_FAKEOTF);
+    for (int d = 0; d < 8; d++) { dir(d); add(sw + 6 * d + 1, 24); add(sw + 6 * d + 2, 4); add(SPFskatewp + 5 * d, -4); }
+    begin(MA_FAKEOTB);
+    for (int d = 0; d < 8; d++) { dir(d); add(sw + 6 * d + 5, 24); add(sw + 6 * d + 4, 4); add(SPFskatewp + 5 * d, -4); }
     /* 95G's drop passes (SPAdroppass; SPApassb2 is 95's own backhand swing, the 94 cartridge's backhand is its forehand frames
      * back to front, as SPApassb) */
     begin(MA_DROP_G);

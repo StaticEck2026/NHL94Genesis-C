@@ -900,6 +900,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
                 d0 = 0;
             sfx((int16_t)((d0 & 3) + 0x28));                /* SFXpuckwall1 + 0-3 */
         }
+        onetimer_off();                                    /* (RULE_ONETIMER 1: the PC's wallcoll disarms the one-timer) */
         int16_t t = (int16_t)(v1t >> 6);                   /* reduce tangent speed on the puck */
         v1t = (int16_t)(v1t - t);
         t = (int16_t)(t >> 1);
