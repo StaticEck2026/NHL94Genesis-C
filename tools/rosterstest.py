@@ -34,6 +34,7 @@ ROM = os.path.join(ROOT, 'NHL 94 (UE) [!].gen')
 CARTRIDGE = os.path.join(ROOT, 'out', 'rosters', 'cartridge')
 THIRTY_TWO = os.path.join(ROOT, 'out', 'rosters', 'thirty-two')
 HACKS = os.path.join(ROOT, 'out', 'rosters', 'hacks')
+SIXTY_THREE = os.path.join(ROOT, 'out', 'rosters', 'sixty-three')
 
 # the teams added: (abbreviation, city, nickname, arena, conference, art, the team whose players
 # they take, whether they keep its lines and colours)
@@ -370,11 +371,61 @@ def rosters_line():
     return True
 
 
+def sixty_three(src=THIRTY_TWO, dst=SIXTY_THREE):
+    """the 32-team roster set with 31 more after it (the most the save RAM has room for: copies of the
+    first, named T01 ...), not for the cup: it must build, 64 must not, and a game with one of the 31
+    play to the end. True when it does"""
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    teams = read(os.path.join(dst, 'teams.csv'))
+    first = [r[0] for r in teams[1:32]]
+    new = {t: 'T%02d' % (i + 1) for i, t in enumerate(first)}
+    for name in ('teams.csv', 'goalies.csv', 'players.csv', 'lines.csv', 'colours.csv'):
+        table = read(os.path.join(dst, name))
+        added = [[new[r[0]]] + r[1:] for r in table[1:] if r[0] in new]
+        if name == 'teams.csv':
+            for r in added:
+                r[1] = 'Test ' + r[0]
+        write(os.path.join(dst, name), table + added)
+    r = subprocess.run([NHL94, '--rom', ROM, '--check-rosters', dst], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    print('  %s: %s' % (os.path.relpath(dst, ROOT), (r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else 'nothing said'))
+    if r.returncode != 0:
+        return False
+    more = os.path.join(dst, 'more')                      # (one more team: refused)
+    shutil.copytree(dst, more)
+    t = read(os.path.join(more, 'teams.csv'))
+    write(os.path.join(more, 'teams.csv'), t + [['T99'] + t[1][1:]])
+    r2 = subprocess.run([NHL94, '--rom', ROM, '--check-rosters', more], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    shutil.rmtree(more)
+    print('  64 teams: %s' % ('refused' if r2.returncode != 0 else 'BUILT'))
+    # the full game's script, Team 1 moved back past team 0 (Down twice, Left: it wraps) to one of the 31
+    with open(os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')) as f:
+        head, ev = f.read().split('\n')[:2]
+    ev = ev.split(',')
+    ins = ['1222:DOWN', '1226:', '1232:DOWN', '1236:'] + ['%d:LEFT,%d:' % (f, f + 3) for f in range(1242, 1312, 6)]
+    script = os.path.join(ROOT, 'out', 'rosterstest-63.txt')
+    sram = os.path.join(ROOT, 'out', 'rosterstest-63.srm')
+    shot = os.path.join(ROOT, 'out', 'rosterstest-63.ppm')
+    for f in (sram, shot):
+        if os.path.exists(f):
+            os.remove(f)
+    with open(script, 'w') as f:
+        f.write(head + '\n' + ','.join(ev[:2] + ins + ev[2:]) + '\n')
+    subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '1318', '--rosters', dst, '--sram', sram, '--input', script, '--shot', shot], cwd=ROOT)
+    if os.path.exists(sram):
+        os.remove(sram)
+    r3 = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '16000', '--rosters', dst, '--sram', sram, '--input', script],
+                        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    print('  %s: a game of 16000 frames %s' % (os.path.relpath(dst, ROOT), 'played' if r3.returncode == 0 else 'FAILED: ' + r3.stderr.strip()[-300:]))
+    return r2.returncode != 0 and r3.returncode == 0
+
 def main():
     if not os.path.exists(ROM):
         sys.exit('no %s here (link the ROM into the repository)' % os.path.basename(ROM))
     export()
     thirty_two()
+    many = sixty_three()
     hacks = extract_hacks()
     packages = pack(hacks)
     args = [os.path.relpath(d, ROOT) for d in (CARTRIDGE, THIRTY_TWO, THIRTY_TWO + '.zip')]
@@ -393,7 +444,7 @@ def main():
     for path, d in hacks:
         args += ['--hack', path, os.path.relpath(d, ROOT)]
     r = subprocess.run([os.path.join(ROOT, 'build', 'rosterstest'), ROM] + args, cwd=ROOT)
-    bad = play_hacks(hacks) | (not rosters_line()) | (r.returncode != 0) | (not packages) | (not headers()) | (not authors_sheets(hacks))
+    bad = (not many) | play_hacks(hacks) | (not rosters_line()) | (r.returncode != 0) | (not packages) | (not headers()) | (not authors_sheets(hacks))
     base = os.path.join(ROOT, 'out', 'rosters', 'broken')
     refused = 0
     for name, change, says in BROKEN:

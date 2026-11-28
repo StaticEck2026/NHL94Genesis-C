@@ -110,7 +110,7 @@ hiscore_screen = 14,3 16,16
 | Key | |
 |---|---|
 | `name` | the name the menu and the Rosters page show (at most 63 letters). Missing: the folder's name |
-| `playoff_teams` | how many teams play for the cup: the first that many in `teams.csv` (18 up to all of them). The rest, like the cartridge's All-Star teams, play single games only. Missing: all of them |
+| `playoff_teams` | how many teams play for the cup: the first that many in `teams.csv` (18 to 32). The rest, like the cartridge's All-Star teams, play single games only. Missing: all of them, at most 32 |
 | `hiscore_screen` | where the screen after the EA logo puts its two pictures: column,row (0-39, 0-27) of its logo, then of `HiScoreImg`. Missing: the cartridge's 14,3 16,16. The hacks draw a whole screen there, at 0,0 0,0 |
 
 Lines starting with `#` or `;` are comments.
@@ -118,7 +118,7 @@ Lines starting with `#` or `;` are comments.
 ### teams.csv
 
 A row a team, in the order the game lists them (the first `playoff_teams` play for the cup).
-Rosters have 18 to 32 teams.
+Rosters have 18 to 63 teams (the save RAM's room: the cartridge's 28 and 35 more). At most 32 play for the cup.
 
 | Column | | Range |
 |---|---|---|

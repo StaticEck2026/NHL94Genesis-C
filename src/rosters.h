@@ -13,7 +13,7 @@
 enum { RS_TeamList, RS_TeamPalettes, RS_TeamLogoBitmaps, RS_TeamGfxList, RS_TeamSongs, RS_TeamRatings,
        RS_TeamLogoPalettes, RS_FeaturedPictures, RS_playoffseats, RS_PlayerRecordOffsets, RS_Teamblocksmap,
        RS_BannerSlotMap, RS_OptionTeamNames, RS_TABLES };
-#define ROSTERS_MAX 32                                   /* (a team is a byte in the playoff tree and 5 bits elsewhere) */
+#define ROSTERS_MAX 63                                   /* (a roster set's: the save RAM has room for 35 past the cartridge's 28) */
 /* the game's art every team shares (titles, setup screens, the rink, the sprites, the fonts,
  * the stock photos ...), read through asset[] (ART()): the cartridge's own, or a roster set's (art/game) */
 enum { ART_GameSetUpMap, ART_GameSetUpMap2, ART_TitleScreenImg, ART_NHLShieldImg, ART_PAlogoImg,
