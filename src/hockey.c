@@ -160,6 +160,7 @@ static void start_period(void)
 void StartPer(void)
 {
     if (g.gsp == 3) g.sflags7 |= 2;                       /* overtime */
+    if (pccrowd_hook) pccrowd_hook(PCC_PERIOD, 0);                      /* (its StartPer) */
     ST_W(g.faceoffanim[0]);
     restart_at(start_period);                             /* movea.w #Stack,sp */
 }
@@ -206,6 +207,7 @@ void periodicevents(void)
 {
     PenaltyManager();
     updatecrowdf();
+    if (pccrowd_hook) pccrowd_hook(PCC_TICK, elapsed);                  /* (NHL 95 PC's crowd: DecayCrowdLevel, Crowd_Noise) */
     RunArenaAnim();
     updatesound();
     clockcont();
@@ -213,6 +215,7 @@ void periodicevents(void)
     g.lldisp = (uint16_t)(g.lldisp - elapsed);
     if ((int16_t)g.lldisp >= 0) return;
     g.lldisp += 0x18;
+    if (pccrowd_hook) pccrowd_hook(PCC_SECOND, 0);                      /* (its updatecrowdf) */
     ChkGoalies();
     UpdateCwdExcite();
     CheckLateGameSong();
@@ -359,6 +362,7 @@ void clockcont_0(void)
 eog:
     ClearPenaltyBuffer();
     g.Crowdlevel += 0x3E8;
+    if (pccrowd_hook) pccrowd_hook(PCC_GAMEEND, 0);
     g.gmode |= 1 << gmclock;
     g.gmode |= 0x40;
     ClearPenalties();

@@ -35,7 +35,7 @@ static int16_t puckx_of(void) { return (int16_t)g.puckx[0]; }
 static int16_t pucky_of(void) { return (int16_t)g.pucky; }
 
 /* the save's crowd, the cartridge's (logic94.asm goaliesave) */
-static void crowd(void) { g.Crowdlevel += 0x96; g.CwdExciteLvl += 0xA; }
+static void crowd(void) { g.Crowdlevel += 0x96; g.CwdExciteLvl += 0xA; if (pccrowd_hook) pccrowd_hook(PCC_SAVE, 0); }
 
 /* the cartridge's pad stack (shared by 94, 95 Genesis and 96 Genesis): the goalie slid 6 toward the middle, d0 by net and hand */
 static int16_t pad_stack(int16_t d0, struct SortObj *gk)

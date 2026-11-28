@@ -14,3 +14,7 @@ void pcsfx_stop(void);
 int pcsfx_load_file(const char *path);       /* testing: a PCFF001.DIG read in place of the search (--pc-sfx FILE) */
 void pcsfx_set_crowd(int on);                /* the Game page: NHL 95 PC's crowd bed on top of the game's crowd meter */
 void pcsfx_set_crowd_vol(int pct);           /* its volume, percent */
+int pcsfx_crowd_on(void);                    /* the Game page's PC crowd bed row */
+void pcsfx_react_mute(int on);               /* 1: the cartridge's cheer, boo and groan kept from the chips (95 PC's crowd reactions) */
+void pcsfx_crowd_midi(int voice, int vol, int bend, int note);   /* the crowd bed's voice 8 (0) or 7 (1): MIDI volume, pitch bend, a note on */
+int pcsfx_play_prog(int prog);               /* the crowd's programs A0h, A1h, A6h from their start; 0 none */
