@@ -41,6 +41,7 @@
 #include "whiteice.h"
 #include "hats.h"
 #include "pcspr.h"
+#include "pcled.h"
 #include "cardcolor.h"
 #include "pcstars.h"
 #include "wide.h"
@@ -742,7 +743,7 @@ static ob_host host;
  * (rules.cd_...). A change plays from the next frame (the rules are in every state); in an online
  * session the host's rules hold, so a change there waits for the session's end. */
 static const char *const cd_off_on[2] = { "off", "on" };
-static const char *game_help[64];                /* the Game page's description lines (ob_game_set_help) */
+static const char *game_help[128];              /* the Game page's description lines (ob_game_set_help) */
 static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_CD_SKATING, "cd_skating", 1 }, { RULE_CD_CORNERS, "cd_corners", 1 }, { RULE_CD_PSBOX, "cd_penalty_shot_box", 1 },
     { RULE_CD_PASSWORD, "cd_password", 1 }, { RULE_CD_CLEARSHOT, "cd_clear_shots", 1 }, { RULE_CD_COLOURS, "cd_colours", 1 },
@@ -764,6 +765,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_PASSING, "passing", 4 },                      /* (NHL 95 PC's passing: mods/pass.c) */
     { RULE_ONETIMER, "one_timers", 4 },                  /* (NHL 95 PC's one-timer: mods/pass.c) */
     { RULE_BENCHFALL, "bench_fall", 4 },                 /* (NHL 95 PC's bench fall: mods/benchfall.c) */
+    { RULE_CUP, "cup_celebration", 4 },                  /* (NHL 95 PC's Stanley Cup presentation: mods/cup.c) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_HOLD 9                                          /* (RULE_HOLD) */
@@ -781,6 +783,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PASSING 23                                      /* (RULE_PASSING) */
 #define CD_ONETIMER 24                                     /* (RULE_ONETIMER) */
 #define CD_BENCHFALL 25                                    /* (RULE_BENCHFALL) */
+#define CD_CUP 26                                          /* (RULE_CUP) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -818,8 +821,11 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_CROWD_REACT (CD_ROWS + 34)                     /* (the crowd's reactions: the cartridge's or NHL 95 PC's: pccrowd.c) */
 #define CD_SFXALL (CD_ROWS + 35)                          /* (the Sound limit: the cartridge driver's 5 FM + 1 PCM channels and 8 track slots, or all sounds: sfxall.c) */
 #define CD_ALTJERSEY (CD_ROWS + 36)                       /* (alternate jerseys picked on the select-sides screen: jersey_colours) */
-#define CD_OLYMPICS (CD_ROWS + 37)                        /* (New Playoffs as the Olympic tournament, a nation's: olympics.c) */
-#define CD_OPTS (CD_ROWS + 38)
+#define CD_PCBOARD (CD_ROWS + 37)                         /* (NHL 95 PC's LED message board, its own files: group 4, pcled.c) */
+#define CD_PCCLOCK (CD_ROWS + 38)                         /* (its scoreboard's clock and score) */
+#define CD_PCPOPUP (CD_ROWS + 39)                         /* (its call banners: OFFSIDE, ICING ...) */
+#define CD_OLYMPICS (CD_ROWS + 40)                        /* (New Playoffs as the Olympic tournament, a nation's: olympics.c) */
+#define CD_OPTS (CD_ROWS + 41)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -956,6 +962,9 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PCANTHEM) { pcsong_set(value); anthem_rule_sync(1); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
     if (index == CD_ROSTERMENU) { rosters_menu_set(value); return; }
+    if (index == CD_PCBOARD) { pcled_set(PCLED_BOARD, value); return; }
+    if (index == CD_PCCLOCK) { pcled_set(PCLED_CLOCK, value); return; }
+    if (index == CD_PCPOPUP) { pcled_set(PCLED_POPUP, value); return; }
     if (index == CD_ROSTERS && F.opt_values) {             /* a roster set plays from a power on: the console's, now */
         int i = option_index("rules.rosters");
         if (i < 0) return;
@@ -1192,7 +1201,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "PC between-play pause", "Fighting", "Fight ratings", "Rink announcer: when he speaks",
                                                   "Double minors and majors", "Fake shot", "Drop pass", "Shot blocking", "Goalie saves",
-                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall" };
+                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall", "Stanley Cup celebration" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1265,7 +1274,8 @@ static void game_page_init(void)
             "The three stars of the game. Cartridge: a \"Stars of the Game\" box in the referee's window at the final horn. NHL 95 PC: after the game, each star is announced (third star first) and skates out from the bench, around the ice and back, as in NHL 95 PC, picked by its rules. B or C skips it.",
             "How passes go. NHL 95 PC: its pass speed (no extra speed for odd ratings), its hop on long passes and its pass sounds; the computer passes by NHL 95 PC's rules (drop passes to a trailing team-mate, never across its own slot, a goalie only with the lane clear); the receiver skates to a slow pass and a pass counts as completed only when he has it.",
             "How one-timers go. NHL 95 PC: pass with B, then press C while the puck is on its way and you take the receiver, aim with the pad, and he shoots it as it reaches his stick (at half his shot speed, plus a little); B or A early in his wind up fakes it. A with the puck is a line change at once (no one-timer pass on A), as on the PC; A with the pad pulled back is still the drop pass with NHL 95 Genesis's drop pass on.",
-            "A player checked over the boards at a bench. Cartridge: he flips into the boards, lies on the ice and gets up. NHL 95 PC: as in NHL 95 PC, he goes over the boards into the bench, then hops back over them onto the ice. Random: either one, picked at each fall. Which hits put a player over the bench boards stays the cartridge's. PC player sprites show NHL 95 PC's fall; the cartridge's fall keeps the cartridge's pictures." };
+            "A player checked over the boards at a bench. Cartridge: he flips into the boards, lies on the ice and gets up. NHL 95 PC: as in NHL 95 PC, he goes over the boards into the bench, then hops back over them onto the ice. Random: either one, picked at each fall. Which hits put a player over the bench boards stays the cartridge's. PC player sprites show NHL 95 PC's fall; the cartridge's fall keeps the cartridge's pictures.",
+            "When the cup is won. Cartridge: at the final horn of the game that wins the Stanley Cup, a winning skater skates to the middle with the cup overhead. NHL 95 PC: as in NHL 95 PC, the camera goes to the bench, the winning skater nearest the bench door skates there and turns to face it, the presenter brings the cup out and hands it over, the winner lifts it and skates off with it while the presenter applauds, and his team-mates gather in the middle. The presenter shows only with PC player sprites on (the cartridge has no picture of him)." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1290,6 +1300,7 @@ static void game_page_init(void)
     hats_start();
     pcstars_start();
     pcspr_start();
+    pcled_start();
     pcsfx_start();
     pcsong_start();
     fightrate_start();
@@ -1315,10 +1326,17 @@ static void game_page_init(void)
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_WIDESCREEN] = (ob_game_opt){ "widescreen", "Widescreen", shape, 2, host.widescreen ? 1 : 0, 0, 4 };   /* (each machine its own: wide.c) */
     cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", cd_off_on, 2, 1, 0, 4 };
-    cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };
+    static const char *const led_board[2] = { "Cartridge", "NHL 95 PC LED" }, *const led_pc[2] = { "Cartridge", "NHL 95 PC" };
+    cd_opts[CD_PCBOARD] = (ob_game_opt){ "pc_led_board", "Message board", led_board, 2, 0, 0, 4 };   /* (NHL 95 PC's LED board in place of the goal, injury and penalty shot boxes) */
+    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_pc, 2, 0, 0, 4 };   /* (its scoreboard's clock and scores in place of the two boxes) */
+    cd_opts[CD_PCPOPUP] = (ob_game_opt){ "pc_popup_text", "Pop-up text", led_pc, 2, 0, 0, 4 };       /* (its call banners in place of the referee window's text) */
+        game_help[CD_PCBOARD] = "NHL 95 PC's LED message board in the top left of the rink, from your NHL 95 PC disc image: the goal, the penalty, the penalty shot and the injury, with its pictures, in place of the cartridge's boxes.";
+        game_help[CD_PCCLOCK] = "NHL 95 PC's scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box.";
+        game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window.";
+    cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
     static const char *const nations[1 + OLYMPICS_NATIONS] = { "off", "Canada", "United States", "Sweden", "Finland", "Czechia", "Switzerland",
                                                                "Germany", "Slovakia", "Latvia", "Denmark", "Italy", "France" };
-    cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", nations, 1 + OLYMPICS_NATIONS, 0, 0, 2 };   /* (New Playoffs: olympics.c) */   /* (the select-sides screen: Up / Down for a team's jersey) */
+    cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", nations, 1 + OLYMPICS_NATIONS, 0, 0, 2 };   /* (New Playoffs: olympics.c) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
@@ -1372,6 +1390,8 @@ static void game_page_init(void)
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
     pv[1][CD_BENCHFALL] = 0;                                                   /* (NHL 95 PC's bench fall: not the Sega CD's; the PC's in Recommended, Abdul's A / D / random) */
     pv[2][CD_BENCHFALL] = 1;
+    pv[1][CD_CUP] = 0;                                                         /* (NHL 95 PC's Stanley Cup presentation: not the Sega CD's; on in Recommended) */
+    pv[2][CD_CUP] = 1;
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
     pv[1][CD_HATS] = 0;                                                        /* (the SNES's: not the Sega CD's) */
@@ -1393,6 +1413,9 @@ static void game_page_init(void)
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[2][CD_ANNOUNCER] = 1;                                                  /* (on in Recommended; it does nothing without 95 PC's files) */
     pv[2][CD_PCPHOTOS] = 1;
+    pv[0][CD_PCBOARD] = pv[1][CD_PCBOARD] = 0; pv[2][CD_PCBOARD] = 1;         /* (NHL 95 PC's overlays: on in Recommended; they do nothing without its disc image) */
+    pv[0][CD_PCCLOCK] = pv[1][CD_PCCLOCK] = 0; pv[2][CD_PCCLOCK] = 1;
+    pv[0][CD_PCPOPUP] = pv[1][CD_PCPOPUP] = 0; pv[2][CD_PCPOPUP] = 1;
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
     pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */

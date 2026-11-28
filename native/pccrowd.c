@@ -226,7 +226,7 @@ static void event(int ev, int arg)
         else if (C.level < 0x320) C.level = 0x320;
         break;
     case PCC_GAMEEND:                                    /* (the game's end, findpc.c) */
-        if ((int16_t)team_struct(0)->tmscore > (int16_t)team_struct(1)->tmscore) up(0x3E8, 0x5DC);
+        if ((int16_t)team_struct(0)->tmscore > (int16_t)team_struct(1)->tmscore) { up(0x3E8, 0x5DC); if (arg) C.level += 0x320; }   /* (arg: the game won the cup, IsCupClinched) */
         else if (C.level < 0x320) C.level = 0x320;
         break;
     case PCC_REFFALL: up(0x1F4, 0x3E8); sfx_pc(0x7D); break;   /* (FallDown for SortCords 10h) */

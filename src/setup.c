@@ -488,6 +488,7 @@ void PeriodOver(void)
  * of the game), the intermission, then the next period or the game over. Does not return. */
 void PeriodOver_sp(void)
 {
+    if (g.gsp == 4 && RULE(RULE_CUP)) cup_end();             /* (rules: the Stanley Cup presentation is over, mods/cup.c) */
     if (g.gsp == 4 && RULE(RULE_STARS)) stars_begin();     /* (rules: NHL 95 PC's three stars first, then here again: mods/stars.c) */
     ResetClock();
     if (!RULE(RULE_CD_PERIOD_END)) {                    /* (rules: the Sega CD goes straight to the song) */

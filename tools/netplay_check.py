@@ -67,6 +67,11 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            mods/stars.c); the home team is given a goal at vblank 800 on every machine (HOLDTEST score) so the game ends in
            regulation; both pads let go at the final horn (B or C would skip the stars) and pad 1 presses Start past the
            intermission after them: the stars run (picked, announced, skating out and back) between the horn and the intermission
+  cup      host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): the host's RULE_CUP (NHL 95 PC's Stanley Cup
+           presentation, mods/cup.c); the home team is given a goal at vblank 800 and the game made the cup final's one game
+           (HOLDTEST score:800,cup) on every machine, so the final horn wins the cup: the camera to the bench, the winner to
+           the door, the presenter (sort object 15) with the cup, the hand over, the lift and the skate; both pads let go at
+           the horn; the host alone draws the PC players and the presenter (--pc-sprites)
   passing  host and join, 25 ms +-15, 5% lost, delay 1: NHL 95 PC's passing (RULE_PASSING 1, mods/pass.c): the computer's chk4pass
            and drop passes, passtoa0's random hop, the receiver's skatetopuck
   one_timers host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): NHL 95 PC's one-timer (RULE_ONETIMER 1,
@@ -125,6 +130,7 @@ SCENARIOS = [
      [1, 1]),
     ('faceoff', 7000, ['--rule', 'faceoffs=1', '--pc-sprites'], 'join', 1, '45,30,15,1', 16, [1, 1]),
     ('stars', 12000, ['--rule', 'three_stars=1'], 'join', 1, '25,15,5,1', 17, [1, 1]),
+    ('cup', 9000, ['--rule', 'cup_celebration=1', '--pc-sprites'], 'join', 1, '45,30,15,1', 17, [1, 1]),
     ('passing', 7000, ['--rule', 'passing=1'], 'join', 1, '25,15,5,1', 19, [1, 1]),
     ('one_timers', 7000, ['--rule', 'one_timers=1'], 'join', 1, '45,30,15,1', 18, [1, 1]),
     ('benchfall', 6000, ['--rule', 'bench_fall=2', '--pc-sprites'], 'join', 1, '45,30,15,1', 20, [1, 1]),
@@ -135,10 +141,10 @@ SCENARIOS = [
 NEEDS = {'rosters': 'out/rosters/thirty-two', 'siren': 'build/NHL95.iso'}
 ENVS = {'siren': {'HOLDTEST': 'goal:200,away'}, 'faceoff': {'HOLDTEST': 'goal:1500'}, 'pencall': {'HOLDTEST': 'pen:300', 'HOLDPEN': '30'},
         'refroll': {'HOLDTEST': 'pen:300,goal:1500', 'HOLDPEN': '30'}, 'penshot': {'HOLDTEST': 'ps:300'},
-        'stars': {'HOLDTEST': 'score:800'},
+        'stars': {'HOLDTEST': 'score:800'}, 'cup': {'HOLDTEST': 'score:800,cup'},
         'benchfall': {'HOLDTEST': 'bench:1100', 'HOLDPUCKAT': '-100,0'}}           # (every machine's, and the solo run's: the same forced goal)
-PAD2_LAST = {'stars': 7700}                               # (pad 2's random play ends here: none in the three stars)
-PAD1_CUT = {'stars': (7700, [(10500, 'START'), (10506, '')])}   # (pad 1's script ends here, then these: no button in the three stars
+PAD2_LAST = {'stars': 7700, 'cup': 7700}                               # (pad 2's random play ends here: none in the three stars)
+PAD1_CUT = {'stars': (7700, [(10500, 'START'), (10506, '')]), 'cup': (7700, [])}   # (pad 1's script ends here, then these: no button in the three stars
                                                           # (B or C skips them), Start past the intermission after them)
 RESETS = {'reset': 3600}                                  # (the host's pad 1 resets the console at this frame)
 LOADS = {'load': (4000, 3000)}                            # (the host loads from this frame a state the solo run saved at that)

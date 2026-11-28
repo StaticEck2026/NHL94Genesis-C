@@ -14,11 +14,15 @@ enum {
     MA_FO, MA_FOR, MA_FOPOKE,             /* NHL 95 PC's face off: the swing, the ready, the poke (SPAfaceoff, SPAfaceoffr, SPAfaceoffpoke) */
     MA_ONETIMEF, MA_ONETIMEB,             /* NHL 95 PC's one-timer swings, forehand and backhand (SPAonetimef DD3h, SPAonetimeb E2Bh) */
     MA_FAKEOTF, MA_FAKEOTB,               /* and its fake one-timers (SPAfakeonetimef 1355h, SPAfakeonetimeb 138Dh) */
+    MA_GETCUP, MA_STANSK,                 /* NHL 95 PC's Stanley Cup: the winner takes it, lifts it (SPAgetcup, SPAstansk: mods/cup.c) */
+    MA_BRCUP, MA_GVCUP, MA_CLAP,          /* and the presenter's: brings it, gives it, claps (SPAbrcup, SPAgvcup, SPAclap) */
     MA_COUNT
 };
 #define MA_STRIDE 0x200                       /* (the table bytes each: 95G's fake shots take 306) */
 #define MA_SPA(n) ((uint16_t)(MOD_SPA + (n) * MA_STRIDE))
 static inline int ma_of(uint16_t spa) { return spa >= MOD_SPA && spa < MOD_SPA + MA_COUNT * MA_STRIDE ? (int)((spa - MOD_SPA) / MA_STRIDE) : -1; }
 
+/* NHL 95 PC picture number of entry SPAnum (in bytes, 4 an entry) of the presenter's animation spa (-1: not one of his) */
+int ma_cup_pc(uint16_t spa, int spanum);
 /* the mod frame that draws NHL 95 PC picture pc (one of the face off's, 359-368: mods/faceoff.c's stance) */
 uint16_t ma_fo_frame(int pc);
