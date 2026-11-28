@@ -191,6 +191,7 @@ void DoGameFrame(void)
     periodicevents();
     updateplayers();
     if (RULE(RULE_STARS)) stars_tick();                   /* (rules: NHL 95 PC's three stars, mods/stars.c) */
+    if (RULE(RULE_CUP)) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
     if ((int16_t)g.songdelay > 0 && --g.songdelay == 0) {
         stop_current_song(0);                             /* updateplayers' d0 is not followed (a register leak) */
         song((int16_t)g.delayedsong);
@@ -349,6 +350,7 @@ void clockcont_0(void)
     int16_t d1 = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);
     if (d1 != 0) {
         if (d1 < 0) a3 = sortobj(6);                      /* the away team leads */
+        if (cup && RULE(RULE_CUP)) { cup_begin(a3); a3 += 6; goto eog; }   /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
         for (int i = 0; i < 6; i++, a3++) {
             if (a3->position <= 0) continue;              /* skip the goalie */
             assinsert(d0, a3);
@@ -363,7 +365,7 @@ void clockcont_0(void)
 eog:
     ClearPenaltyBuffer();
     g.Crowdlevel += 0x3E8;
-    if (pccrowd_hook) pccrowd_hook(PCC_GAMEEND, 0);
+    if (pccrowd_hook) pccrowd_hook(PCC_GAMEEND, cup);
     g.gmode |= 1 << gmclock;
     g.gmode |= 0x40;
     ClearPenalties();

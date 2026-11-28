@@ -573,7 +573,7 @@ static uint16_t script_buttons(int pad, long frame)
 }
 static long script_reset = -1;          /* alone: the frame a script's RESET was given for (the console powers on again at its wait) */
 
-/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME,bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
+/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME[,cup],bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
  * a home skater (HOLDPUCKAT=X,Y: the puck put there then), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
  * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: RULE_BENCHFALL),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
@@ -616,6 +616,7 @@ static void holdtest_frame(void)
             pk->Xpos = pk->OldXpos = (int16_t)px; pk->Ypos = pk->OldYpos = (int16_t)py; pk->Xvel = pk->Yvel = pk->Zvel = 0; pk->Zpos = pk->OldZpos = 0;
         }
     }
+    if (holdtest_score >= 0 && strstr(getenv("HOLDTEST"), "cup") && (int16_t)g.gsp == 2 && !(g.gmode & (1 << gmclock))) { g.gamelevel = 3; g.bosgames = 7; }   /* (",cup": in the third period the game is made the cup final's one game, so its horn wins the cup; the intermissions before stay the exhibition's) */
     if (holdtest_goal >= 0 && holdtest_fired < 0 && now >= holdtest_goal && !(g.gmode & (1 << gmclock))) {
         struct SortObj *o = sortobj(puckscnum);
         holdtest_fired = console;

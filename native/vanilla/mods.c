@@ -114,6 +114,16 @@ int onetimer_carrier_a(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; retu
 int onetimer_shot(const struct SortObj *o) { (void)o; return 0; }
 void onetimer_off(void) {}
 
+/* mods/cup.c: NHL 95 PC's Stanley Cup presentation. The cartridge's winner skates to the middle with the cup (its assstanley). */
+void cup_begin(struct SortObj *a3) { (void)a3; }
+void cup_tick(void) {}
+int cup_camera(void) { return 0; }
+void cup_stanley(struct Team *tm, struct SortObj *o) { (void)tm; (void)o; }
+void cup_score_spot(struct SortObj *o) { (void)o; }
+void cup_end(void) {}
+int cup_on(void) { return 0; }
+int cup_presenter_pc(void) { return -1; }
+
 /* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }
 

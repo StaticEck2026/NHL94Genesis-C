@@ -47,9 +47,10 @@ static struct {
     int have_team[2];
     SDL_SpinLock lock;
     shown show[NSHOW];                       /* what the game wrote */
-    struct { int n; shown l[NSHOW]; } ring[4];  /* the last frames the game wrote (newest first): the picture draws the one its sprite table is */
+    struct { int n; shown l[NSHOW]; int pres[3]; } ring[4];  /* the last frames the game wrote (newest first): the picture draws the one its sprite table is */
     int nshow;
     int pushed, box;                         /* (SPR_END put this frame's in ring[0]; SPR_BOX's man waits for his SPR_MARK) */
+    int pres[3];                            /* the Stanley Cup's presenter (RULE_CUP, mods/cup.c): his PC picture (-1 none), x, y */
 } P;
 
 /* the centre ice logos of NHL 95 PC (<ABBR>.MAP / .TIL on the disc and RINK.PAL: tiles of 8 x 8 pixels of 256 colours, colour 255 clear) */
@@ -1104,7 +1105,7 @@ static int box_man(int fr)
 /* the sprite table entries of the last sprite the hook took */
 static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o)
 {
-    if (ev == SPR_BEGIN) { P.nshow = 0; P.pushed = P.box = 0; return 0; }
+    if (ev == SPR_BEGIN) { P.nshow = 0; P.pushed = P.box = 0; P.pres[0] = -1; return 0; }
     if (ev == SPR_BOX) return box_man(sc);
     if (ev == SPR_END) {
         ref_tick();
@@ -1114,6 +1115,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
         memmove(&P.ring[1], &P.ring[0], sizeof P.ring - sizeof P.ring[0]);
         memcpy(P.ring[0].l, P.show, sizeof P.show);
         P.ring[0].n = P.nshow;
+        memcpy(P.ring[0].pres, P.pres, sizeof P.pres);
         SDL_AtomicUnlock(&P.lock);
         return 0;
     }
@@ -1131,6 +1133,10 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
             P.show[P.nshow - 1].first = (int16_t)sc; P.show[P.nshow - 1].count = x;
             if (o) memcpy(P.show[P.nshow - 1].sig, o, 8);
         }
+        return 0;
+    }
+    if (sc == 15 && o && o->frame == CUP_PRES_FRAME) {        /* (the Stanley Cup's presenter: no cartridge sprite, drawn by pres_draw) */
+        if (SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found) && g.demoflag) { P.pres[0] = cup_presenter_pc(); P.pres[1] = x; P.pres[2] = y; }
         return 0;
     }
     if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || sc > 13 || P.nshow >= NSHOW) return 0;
@@ -1313,6 +1319,35 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
             }
             int r = v < 0x80 ? rec[192 + v] : rec[320 + v - 0x80];
             pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
+        }
+}
+
+/* NHL 95 PC's Stanley Cup presenter (RULE_CUP, mods/cup.c): DrawRinkObjects (61862) draws him with the rink's objects, under every
+ * sprite, unmirrored, in the home team's remap (DrawFrameSprite's 0) */
+static void pres_draw(const int *pres, uint32_t *pic, int w, int h, int pitch, const uint8_t *drop)
+{
+    int fr = pres[0];
+    if (fr < 0 || fr >= NFRAMES || !P.f[fr].px) return;
+    const spr *s = &P.f[fr];
+    int team = (int)rosters_art(team_struct(0)->tmteam);
+    if (team < 0 || team >= NTEAMS) team = 0;
+    team = pc_team[team];
+    const uint8_t *rec = P.team[0][team];
+    uint8_t pal[256][3];
+    memcpy(pal, P.pal, sizeof pal);
+    for (int c = 0; c < 64; c++)
+        for (int k = 0; k < 3; k++) { int v = rec[c * 3 + k] & 63; pal[0x80 + c][k] = (uint8_t)(v << 2 | v >> 4); }
+    int x0 = pres[1] - 128 - s->xo, y0 = pres[2] - 128 - s->yo;
+    static uint8_t m[320 * 240];
+    if (!layer_mask(drop, -1, 0, x0, y0, s->w, s->h, w, h, m)) return;
+    for (int y = 0; y < s->h; y++)
+        for (int x = 0; x < s->w; x++) {
+            int v = s->px[y * s->w + x];
+            if (v == 255) continue;
+            int px_ = x0 + x, py = y0 + y;
+            if (px_ < 0 || px_ >= w || py < 0 || py >= h || !m[py * 320 + px_]) continue;
+            int r = rec[192 + v];
+            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
         }
 }
 
@@ -1904,7 +1939,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
 {
     if ((!SDL_AtomicGet(&P.on) && !ref_on() && !SDL_AtomicGet(&LGO.on) && hold_anthem_time() < 0) || !SDL_AtomicGet(&P.found) || !in_game()) return;
     shown list[NSHOW];
-    int n = 0;
+    int n = 0, pres[3] = { -1, 0, 0 };
     unsigned sat0 = (unsigned)(mdrt_vdp_reg(vdp, 5) & (mdrt_vdp_width(vdp) == 320 ? 0x7E : 0x7F)) << 9;
     SDL_AtomicLock(&P.lock);
     for (int r = 0; r < 4; r++) {                                /* the newest frame whose sprites are the ones in the sprite table now */
@@ -1914,7 +1949,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
             if (!P.ring[r].l[i].count) continue;               /* (a man in a box whose frame the cartridge left off the screen) */
             if (e >= 80 || memcmp(vdp->s.vram + ((sat0 + e * 8) & 0xFFFF), P.ring[r].l[i].sig, 8)) ok = 0;
         }
-        if (ok) { memcpy(list, P.ring[r].l, sizeof list); n = P.ring[r].n; if (getenv("PCSPR_LOG") && r) fprintf(stderr, "pcspr: frame %d old\n", r); break; }
+        if (ok) { memcpy(list, P.ring[r].l, sizeof list); n = P.ring[r].n; memcpy(pres, P.ring[r].pres, sizeof pres); if (getenv("PCSPR_LOG") && r) fprintf(stderr, "pcspr: frame %d old\n", r); break; }
     }
     SDL_AtomicUnlock(&P.lock);
     if (!n && getenv("PCSPR_LOG") && P.ring[0].n > 0) {
@@ -1933,7 +1968,8 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     int rk = 0;                                                  /* the referee: in front of the listed ones from rk on (farther up the screen) */
     while (rk < n && list[rk].y >= R.sy) rk++;
     int ref_before = rk < n ? list[rk].first : n ? entry_after(&list[n - 1]) : -1;
-    if (n <= 0) { logo_draw(vdp, px, pitch_px, pic, w, h, pitch, drop); ref_draw(pic, w, h, pitch, drop, ref_before); flag_draw(pic, w, h, pitch); return; }
+    if (!n) memcpy(pres, P.ring[0].pres, sizeof pres);           /* (no PC skater shown: the newest frame's presenter) */
+    if (n <= 0) { logo_draw(vdp, px, pitch_px, pic, w, h, pitch, drop); pres_draw(pres, pic, w, h, pitch, drop); ref_draw(pic, w, h, pitch, drop, ref_before); flag_draw(pic, w, h, pitch); return; }
     static mdrt_vdp hidden;
     static uint16_t clean[320 * 240];
     hidden = *vdp;                                               /* (the VDP without the cartridge sprites the PC's replace: the logo goes under the PC's, on the rink they uncover) */
@@ -1954,6 +1990,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
             if (vis[y * 320 + x]) pic[(long)y * pitch + x] = 0xFF000000u | mdrt_vdp_rgb(clean[y * 320 + x], MDRT_RGB_GPGX);
         }
     logo_draw(&hidden, clean, 320, pic, w, h, pitch, drop);
+    pres_draw(pres, pic, w, h, pitch, drop);
     if (rk == n) ref_draw(pic, w, h, pitch, drop, ref_before);
     static uint8_t m[320 * 240];
     for (int i = n - 1; i >= 0; i--) {                           /* (the sprite table's first is on top: drawn last) */
