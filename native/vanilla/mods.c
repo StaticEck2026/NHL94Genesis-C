@@ -91,6 +91,17 @@ void (*stars_view_hook)(const struct stars_view *v);
 void stars_begin(void) {}
 void stars_tick(void) {}
 int stars_on(void) { return 0; }
+/* mods/pass.c: NHL 95 PC's passing. The cartridge's dopass, passtoa0, chk4pass and asspassrec are its own; puckglue counts the
+ * completed pass and the boards end nothing. */
+int pass_speed(const struct SortObj *o) { (void)o; return 0; }
+int pass_cpu_scatter(struct SortObj *o) { (void)o; return 0; }
+int pass_goalie(struct SortObj *o, struct SortObj *to) { (void)o; (void)to; return 0; }
+int16_t pass_sound(int16_t snd) { return snd; }
+int pass_toa0(struct SortObj *p, struct SortObj *o) { (void)p; (void)o; return 0; }
+int chk4pass_pc(struct SortObj *o) { (void)o; return -1; }
+int asspassrec_pc(struct SortObj *o) { (void)o; return 0; }
+int pass_glue(void) { return 0; }
+void pass_wall(void) {}
 
 /* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }

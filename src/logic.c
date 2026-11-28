@@ -997,6 +997,7 @@ void dopass(struct SortObj *o)
     puck_loose();
     o->nopuck[0] = moves_dropping() ? 0x18 : 0x10;       /* (RULE_DROPPASS 2: 95G's drop pass, mods/moves.c) */
     g.lastplayer = (uint16_t)o->SCnum;
+    struct SortObj *to = NULL;                            /* (the receiver: RULE_PASSING's goalie hand off) */
     if (g.sflags5 & 8) {
         g.sflags5 &= (uint8_t)~8;
         OneTimerTarget(o);
@@ -1004,11 +1005,14 @@ void dopass(struct SortObj *o)
         if (g.sflags6 & HI(2)) g.onetimerheight = 0x3A;
         OneTimerPass(o);
     } else {
-        int16_t d0 = 8;
-        if (o->position != 0) d0 = o->passacc;
-        d0 = (int16_t)(((int16_t)(d0 << 2) >> 1) + 0xA0);
-        g.passspeed = (uint16_t)d0;
-        if (o->passacc & 1) g.passspeed = (uint16_t)(g.passspeed + (d0 >> 4));
+        if (pass_cpu_scatter(o)) return;                  /* (RULE_PASSING 1: NHL 95 PC's computer drop pass, chk4pass's, mods/pass.c) */
+        if (!pass_speed(o)) {                             /* (RULE_PASSING 1: NHL 95 PC's pass speed) */
+            int16_t d0 = 8;
+            if (o->position != 0) d0 = o->passacc;
+            d0 = (int16_t)(((int16_t)(d0 << 2) >> 1) + 0xA0);
+            g.passspeed = (uint16_t)d0;
+            if (o->passacc & 1) g.passspeed = (uint16_t)(g.passspeed + (d0 >> 4));
+        }
         int32_t d4 = -1;
         struct SortObj *best = NULL;
         struct SortObj *a1 = teammates(o);
@@ -1034,6 +1038,7 @@ void dopass(struct SortObj *o)
         if (d4 >= 0) {
             if (moves_scatter(o, best)) return;           /* (RULE_DROPPASS 1: NHL 95 PC's drop pass to a trailing team-mate) */
             passto(best, o);
+            to = best;
         } else {                                            /* nobody: hit it in passdir */
             unsigned idx = (unsigned)g.passdir * 2;
             int32_t v = (int32_t)(int16_t)dirtab[idx + 1] * (int16_t)g.passspeed;
@@ -1049,6 +1054,7 @@ void dopass(struct SortObj *o)
     if (o->position == 0) {                               /* the goalie clears away from his net */
         int n = puckvy() < 0;
         if (PFLAG(o, pfgoal) ? n : !n) g.puckvy = (uint16_t)-puckvy();
+        pass_goalie(o, to);                               /* (RULE_PASSING 1: NHL 95 PC's goalie pass, mods/pass.c) */
     }
     uint16_t dir = vtoa(puckvx(), puckvy());
     uint16_t d1 = SPAgswing;
@@ -1061,6 +1067,7 @@ void dopass(struct SortObj *o)
     uint16_t snd = (uint16_t)(uint8_t)(0xC - (uint8_t)(g.puckvz[0] >> 8));
     snd = (uint16_t)(((snd >> 2) & 3) + 0x10);            /* SFXpass, by the puck's hop */
     if (RULE(RULE_CD_SOUNDS)) snd = 0x10;                /* (rules: the Sega CD's move.w #$10 for addi.w #$10) */
+    snd = (uint16_t)pass_sound((int16_t)snd);             /* (RULE_PASSING 1: NHL 95 PC's 98h / 99h, mods/pass.c) */
     if (!moves_dropping()) sfx((int16_t)snd);             /* (95G's drop pass makes no sound) */
 }
 
@@ -1068,7 +1075,7 @@ void dopass(struct SortObj *o)
  * controller to the receiver. */
 void passto(struct SortObj *rcv, struct SortObj *o)
 {
-    if (PFLAG(o, pfjoycon) && o->position == 0 && !PFLAG(rcv, pfjoycon)) {
+    if (PFLAG(o, pfjoycon) && o->position == 0 && !PFLAG(rcv, pfjoycon) && RULE(RULE_PASSING) != 1) {   /* (RULE_PASSING 1: dopass's own, mods/pass.c) */
         rcv->pflags3 |= 0x40;
         uint16_t d0 = (uint16_t)rcv->SCnum;
         if (g.cont1team == g.cont2team) {                 /* two pads on one team */
@@ -1086,6 +1093,7 @@ void passto(struct SortObj *rcv, struct SortObj *o)
  * per quarter second), with a hop timed to the meeting. */
 void passtoa0(struct SortObj *rcv, struct SortObj *o)
 {
+    if (pass_toa0(rcv, o)) return;                        /* (RULE_PASSING 1: NHL 95 PC's passtoa0, mods/pass.c) */
     struct Team *tm = loadTeamStruct(o, NULL);
     tm->tmpasses++;                                                /* pass attempts */
     g.passReceiverPlayerNum = (uint16_t)rcv->SCnum;
@@ -2528,6 +2536,8 @@ void CompShoot(struct SortObj *o)
  * Returns 1 when a skater passed (the assignment ends). */
 int chk4pass(struct SortObj *o)
 {
+    int pc = chk4pass_pc(o);                              /* (RULE_PASSING 1: NHL 95 PC's chk4pass, mods/pass.c) */
+    if (pc >= 0) return pc;
     if (g.threat == 0) {
         if (randomd0((uint16_t)((0x10 + o->spodds) & 0xFF)) > 0xC) return 0;
     }
@@ -2812,6 +2822,7 @@ void check4check(struct SortObj *o)
  * then either wait for it or (not a human team, puck on the attack half) go for a one-timer. */
 void asspassrec(struct Team *tm, struct SortObj *o)
 {
+    if (asspassrec_pc(o)) return;                         /* (RULE_PASSING 1: NHL 95 PC's asspassrec, mods/pass.c) */
     if (PFLAG(o, pfalock)) return;
     if (g.gmode & (1 << gmclock)) { donothing(o); return; }
     if (PFLAG(o, pfjoycon)) { assexit(o); return; }
