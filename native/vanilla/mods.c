@@ -86,6 +86,12 @@ int moves_block_cpu(struct SortObj *o) { (void)o; return 0; }
 void moves_block_try(struct SortObj *o) { (void)o; }
 int moves_blocking(const struct SortObj *o) { (void)o; return 0; }
 
+/* mods/stars.c: NHL 95 PC's three stars. The cartridge has its "Stars of the Game" box at the final horn and nothing after. */
+void (*stars_view_hook)(const struct stars_view *v);
+void stars_begin(void) {}
+void stars_tick(void) {}
+int stars_on(void) { return 0; }
+
 /* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }
 

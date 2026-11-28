@@ -753,6 +753,48 @@ static void penalties(void)
     classic_rules();
 }
 
+/* RULE_STARS (mods/stars.c): NHL 95 PC's PickThreeStars on the cartridge's stats. A skater with more than one point is a star in the
+ * order of points (goals breaking a tie); a shutout goalie who faced more than starskatermin's shots (0Ah for 5 minute periods) comes
+ * first; the list fills up from the skaters by StarCompare; goalies with enough shots and a low goals against rate come in at the
+ * first skater with one point or none. In the demo the hooks do nothing */
+static void stars(void)
+{
+    classic_rules();
+    memset(&g, 0, sizeof g);
+    CHECK(!stars_on());
+    for (int k = 0; k < 16; k++) sortobj(k)->SCnum = (int16_t)k;
+    team_struct(0)->tmteam = 11; team_struct(1)->tmteam = 10;
+    int g0 = GetGoalieCount(team_struct(0)), g1 = GetGoalieCount(team_struct(1));
+    struct Team *h = team_struct(0), *a = team_struct(1);
+    for (int i = 0; i < RS_ROSTER; i++) h->tmpdst[i] = a->tmpdst[i] = 0xFFFF;
+    h->tmscore = 2; a->tmscore = 1;
+    h->tmgoals[g0 + 3] = 1; h->tmassists[g0 + 3] = 1;      /* (2 points) */
+    h->tmgoals[g0 + 5] = 1; h->tmassists[g0 + 5] = 2;      /* (3 points: first) */
+    a->tmgoals[g1 + 1] = 1;                                 /* (1 point) */
+    a->tmpshots[g1 + 2] = 5;                                /* (no points, 5 shots) */
+    h->tmpshots[0] = 20; h->tmgoals[0] = 1;                 /* (the home goalie: 20 shots, 1 against: 50 per 1000) */
+    g.Optperlen = 0;
+    stars_pick();
+    CHECK(stars_get(0) == (0 << 8 | (g0 + 5)));
+    CHECK(stars_get(1) == (0 << 8 | (g0 + 3)));
+    CHECK(stars_get(2) == (0 << 8 | 0));                    /* (the goalie at the first skater with one point: 20 shots >= 0Ah, 50 <= 4Bh) */
+    h->tmgoals[0] = 3;                                      /* (3 against: 150 per 1000, no star) */
+    stars_pick();
+    CHECK(stars_get(2) == (1 << 8 | (g1 + 1)));             /* (the visitor with a goal) */
+    a->tmscore = 0; h->tmgoals[0] = 0; h->tmpshots[0] = 11; /* (a shutout, 11 shots > 0Ah: the goalie first) */
+    stars_pick();
+    CHECK(stars_get(0) == (0 << 8 | 0));
+    CHECK(stars_get(1) == (0 << 8 | (g0 + 5)));
+    h->tmpshots[0] = 10;                                    /* (10 shots: not more than 0Ah) */
+    stars_pick();
+    CHECK(stars_get(0) == (0 << 8 | (g0 + 5)));
+    g.demoflag = 0;                                         /* (the demo: none, as the PC's) */
+    rules[RULE_STARS] = 1;
+    stars_begin();
+    CHECK(!stars_on());
+    classic_rules();
+}
+
 /* RULE_TICKER_HL (mods/ticker.c): the cartridge's InitScores leaves the other games at periods 0-2, so the pregame's UpdateScores
  * never asks for a highlight; with the rule a game can be at period 3 then, and a close one goes to overtime with gsfhl */
 static void ticker(void)
@@ -1194,6 +1236,7 @@ int main(void)
     moves();
     faceoff();
     ticker();
+    stars();
     defaults();
     wide_view();
     printf("rulestest: %d checks, %d failed\n", checks, fails);

@@ -101,6 +101,7 @@
 #include "pcsong.h"
 #include "pccrowd.h"
 #include "cardcolor.h"
+#include "pcstars.h"
 #include "wide.h"
 #include "rules.h"
 #include "view.h"
@@ -569,13 +570,13 @@ static uint16_t script_buttons(int pad, long frame)
 }
 static long script_reset = -1;          /* alone: the frame a script's RESET was given for (the console powers on again at its wait) */
 
-/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
+/* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
  * a home skater (HOLDPUCKAT=X,Y: the puck put there then), or a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
  * (mods/hold.c) at the game's own call sites. */
-static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1;
+static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1;
 static long holdtest_fired = -1;                          /* (the console frame the goal was forced at) */
-static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
+static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
                                                          * process, and a session whose rollback went back over it lost it: pencall's desync) */
 static void holdtest_frame(void)
@@ -590,6 +591,12 @@ static void holdtest_frame(void)
     if (console < holdtest_pen_fired) holdtest_pen_fired = -1;
     if (console < holdtest_ps_fired) holdtest_ps_fired = -1;
     if (console < holdtest_fight_fired) holdtest_fight_fired = -1;
+    if (console < holdtest_score_fired) holdtest_score_fired = -1;
+    if (holdtest_score >= 0 && holdtest_score_fired < 0 && now >= holdtest_score && now < holdtest_score + 1000 && !(g.gmode & (1 << gmclock))) {   /* (score:FRAME: the home team a goal up on the scoreboard, no play: the game ends on its clock) */
+        holdtest_score_fired = console;
+        team_struct(0)->tmscore++;
+        fprintf(stderr, "holdtest: frame %d home score now %d\n", now, team_struct(0)->tmscore);
+    }
     if (holdtest_goal >= 0 && holdtest_fired < 0 && now >= holdtest_goal && !(g.gmode & (1 << gmclock))) {
         struct SortObj *o = sortobj(puckscnum);
         holdtest_fired = console;
@@ -797,6 +804,7 @@ static void write_ppm(const char *path)
     if (!screen_frame) pclayers_present(v, px, 320, pic, w, h, 320);   /* (the PC's sprites and white ice) */
     if (!screen_frame) hats_present(pic, w, h, 320);
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
+    if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
     int pitch = 320;
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
@@ -1142,7 +1150,7 @@ int main(int argc, char **argv)
         o.net_pads = 4;                                   /* (up to four players online: 4 Way Play) */
         if (netopt.on) { fprintf(stderr, "netplay in the window: its Online page (` or F11); --host / --join / --peer are for --headless\n"); return 2; }
         if (inputs) frontend_script = script_source;      /* (test aid: the window's own path, the pads from the script) */
-        if (getenv("HOLDTEST")) { const char *h = getenv("HOLDTEST"), *q; if ((q = strstr(h, "goal:"))) holdtest_goal = atoi(q + 5); if ((q = strstr(h, "pen:"))) holdtest_pen = atoi(q + 4); if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3); test_frame_hook = holdtest_frame; }   /* (test aid: the forced goal in the window too) */
+        if (getenv("HOLDTEST")) { const char *h = getenv("HOLDTEST"), *q; if ((q = strstr(h, "goal:"))) holdtest_goal = atoi(q + 5); if ((q = strstr(h, "pen:"))) holdtest_pen = atoi(q + 4); if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3); if ((q = strstr(h, "score:"))) holdtest_score = atoi(q + 6); test_frame_hook = holdtest_frame; }   /* (test aid: the forced goal in the window too) */
         int r = mdrt_sdl_run(&c, &o, native_game, NULL);
         native_net_close();
         return r;
@@ -1155,6 +1163,7 @@ int main(int argc, char **argv)
         hats_set(1);
         hats_start();
     }
+    pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */
     if (pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-sprites: no NHL 95 PC sprite files found\n"); return 2; } pcspr_set(1); }
     if (pcsong_cli || pcsong_wav) {
         pcsong_start(); pcsong_wait();
@@ -1173,6 +1182,7 @@ int main(int argc, char **argv)
         if ((q = strstr(h, "pen:"))) holdtest_pen = atoi(q + 4);
         if ((q = strstr(h, "ps:"))) holdtest_ps = atoi(q + 3);
         if ((q = strstr(h, "fight:"))) holdtest_fight = atoi(q + 6);
+        if ((q = strstr(h, "score:"))) holdtest_score = atoi(q + 6);
         test_frame_hook = holdtest_frame;
     }
     if (announcer_find) { announcer_start(); announcer_wait(); fprintf(stderr, "announcer found: %d\n", announcer_found()); return !announcer_found(); }

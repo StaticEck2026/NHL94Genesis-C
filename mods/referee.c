@@ -68,7 +68,7 @@ static int logging(void) { static int l = -1; if (l < 0) l = getenv("REFEREE_LOG
 
 static int active(void)
 {
-    return rules[RULE_REFEREE] && g.demoflag && !(g.sflags & HI(sfhor)) && !(g.gmode2 & 1) && !(g.gmode & (1 << gmhl));
+    return rules[RULE_REFEREE] && g.demoflag && !stars_on() && !(g.sflags & HI(sfhor)) && !(g.gmode2 & 1) && !(g.gmode & (1 << gmhl));
 }
 
 static uint32_t isqrt64(uint64_t v)
