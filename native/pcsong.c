@@ -20,6 +20,8 @@
 #include "rosters.h"
 #include "nuked_opl3.h"
 #include "overbar/cdimage.h"
+#include "pccrowd.h"
+#include "announcer.h"
 
 #define RATE 49716
 #define TIMER_HZ 100
@@ -359,13 +361,25 @@ static uint8_t *get(const char *dir, ob_cd *cd, const char *name, long *n)
     return slurp(p, n);
 }
 
-/* ---- NHL 95 PC's rink organ and rock cues at the whistle (the Game page's PC crowd) ------------------------------------
- * LoadRockMusic loads six cues for the home team (teamrockcuetbl, by the PC's team number; 26 and up row 13), three random ones
- * of an 18 cue pool not on that row, the device's rock tune (SBROCKU with music on) and ROCKDITI, all .KMS songs as the anthems
- * are. CrowdOnStoppage (at a whistle for an offside, icing, the puck out of play or frozen) plays PlayCrowdSample: once a period,
- * late in it (clock under half, a minute or more left), the team's cue 2; otherwise one of 8: 1 the rock tune (cue 9), 2-4 a
- * random cue (6-8), 5 ROCKDITI (11), the rest nothing. A team cue the row lacks (FFh) is a random one. The PC's strength
- * difference cheer (cues 4 / 1 with the speech on) and its overlays are left out. */
+/* ---- NHL 95 PC's rink organ and rock cues (the Game page's PC crowd) -------------------------------------------------
+ * LoadRockMusic (7DC8B) loads six cues for the home team (teamrockcuetbl, by the PC's team number; 26 and up row 13), three random
+ * ones of an 18 cue pool not on that row and not twice (rockrandcues), the device's rock tune (SBROCKU with music on), the team's
+ * tune and ROCKDITI (rocktunes), all .KMS songs as the anthems are. PlayCrowdSample (59A11) plays cue n on the digital channel
+ * (PlayDigiSample, one at a time): below 6 the team's cue n, a random one of 6-8 when the row has none (FFh); 6-8 the random
+ * cues; 9-11 the rock tune, the team's tune, ROCKDITI (the tables as the EXE indexes them: crowdsamples[n] is rockrandcues,
+ * leaguesetimg[n] rocktunes). It is played from:
+ *   CrowdOnStoppage (4E71A, at the referee's whistle: assrefwhistle 4E8EF, and assrefgoalpa for a goalie's freeze) for the
+ *     stoppages RefPen 1Dh 1Eh 3 4 8 6 (offside, icing, the puck out of play, frozen: the cartridge's 10h Ch 6 8): late in the
+ *     first or second period (sflags3 bit 7, set by StartPer when gsp < 2; the clock under half the period, a minute or more
+ *     left) once cue 2; in the third (gsp 2) once its random periodendtime is passed (ResetClock: the period less a random half of
+ *     it) cue 5; with the announcer on, a strength difference 1 in 4 cue 4 (the away team has more) or 1; else one of 8: 0 the
+ *     power play overlay (no cue), 1 the other overlay and cue 9, 2-4 cues 6-8, 5 cue 11, 6 and 7 nothing;
+ *   Goal (5AB36): a home goal with the announcer off, cue 3;
+ *   UpdatePowerPlayFlags (63C73): a power play starting with the clock stopped and the announcer off, cue 1 (home) or 4 (away);
+ *   Gameloop (1167B): a period after the first starting, cue 0;
+ *   PreGameIntro (47CD6): cue 10 (the team's tune) before the anthem (not played here: the anthems are the Game page's own).
+ * Endfaceoff's StopDigiSample ends a cue at the drop. The PC's power play and goalie overlays (LoadTeamPPV) are not drawn; with them
+ * the PC plays its cue 9 only when the overlay's art loads, which here is always. */
 
 #define NROCK 54
 static const char *const rock_name[NROCK + 1] = { "BOS1", "BOS2", "BOS3", "HART2", "BUF2", "CAL1", "CAL2", "CAL3", "CHIC1", "CHIC2",
@@ -389,7 +403,8 @@ static struct {
     SDL_atomic_t on, ready, busy;         /* the PC crowd row; the cues of team (rendered); a render running */
     uint8_t *kms[NROCK + 1], *cfg[NROCK + 1];
     long kn[NROCK + 1], cn[NROCK + 1];
-    int team, late;                       /* the team rendered for (-1 none); the late period cue played this period */
+    int team, late;                       /* the team rendered for (-1 none); sflags3 bit 7: the late period cue still to play */
+    int endtime, endset;                  /* periodendtime (the cartridge's, read at the period's first second), and read */
     int16_t *pcm[12];                     /* the PlayCrowdSample cues: 0-5 the team's, 6-8 random, 9 the rock tune, 11 ROCKDITI */
     long len[12];
     int playing, cue, period;
@@ -407,16 +422,17 @@ static void rock_read(const char *dir, ob_cd *cd)
     }
 }
 
-static int rock_team_of; /* (the render thread's team) */
-static int rock_render(void *arg)
+static int rock_team_of, rock_cues[12]; /* (the render thread's team and cues, picked on the game's thread) */
+static int rock_sync;                    /* (headless: the cues rendered on the game's thread, before the play goes on) */
+void pcsong_rock_sync(int on) { rock_sync = on; }
+static void rock_pick(int t)
 {
-    (void)arg;
-    int t = rock_team_of, cues[12];
+    int *cues = rock_cues;
     for (int i = 0; i < 12; i++) cues[i] = -1;
     for (int i = 0; i < 6; i++) cues[i] = rock_team[t][i];
     for (int i = 0; i < 3; i++) {                                    /* (three random ones: not on the team's row, not twice) */
         for (int guard = 0; guard < 200; guard++) {
-            int c = rock_pool[rand() % 18], ok = 1;
+            int c = rock_pool[pccrowd_rand(18)], ok = 1;
             for (int j = 0; j < 6; j++) if (rock_team[t][j] == c) ok = 0;
             for (int j = 0; j < i; j++) if (cues[6 + j] == c) ok = 0;
             if (ok) { cues[6 + i] = c; break; }
@@ -424,6 +440,11 @@ static int rock_render(void *arg)
     }
     cues[9] = NROCK;                                                 /* (SBROCKU) */
     cues[11] = 53;                                                   /* (ROCKDITI) */
+}
+static int rock_render(void *arg)
+{
+    (void)arg;
+    int t = rock_team_of, *cues = rock_cues;
     SDL_LockMutex(S.lock);
     K.playing = 0;
     SDL_UnlockMutex(S.lock);
@@ -441,40 +462,87 @@ static int rock_render(void *arg)
     return 0;
 }
 
+/* the home team's cues rendered (on their own thread); 1 when they are ready */
+static int rock_ready(void)
+{
+    int t = pc_team_of_art[rosters_art(team_struct(0)->tmteam) & 31];
+    if (t < 0 || t > 25) t = 13;
+    if (SDL_AtomicGet(&K.ready) && K.team == t) { SDL_MemoryBarrierAcquire(); return 1; }
+    if (!SDL_AtomicGet(&K.busy) && pcsong_searched() && SDL_AtomicGet(&S.found)) {
+        SDL_AtomicSet(&K.ready, 0);
+        SDL_AtomicSet(&K.busy, 1);
+        rock_team_of = t;
+        rock_pick(t);
+        if (rock_sync) { rock_render(NULL); return SDL_AtomicGet(&K.ready); }
+        SDL_Thread *th = SDL_CreateThread(rock_render, "pcrock", NULL);
+        if (th) SDL_DetachThread(th); else SDL_AtomicSet(&K.busy, 0);
+    }
+    return 0;
+}
+
+/* PlayCrowdSample (59A11) */
+static void play_cue(int n)
+{
+    if (!SDL_AtomicGet(&K.on) || !S.lock || !rock_ready()) return;
+    if (n < 6) {
+        if (K.pcm[n]) goto play;
+        n = 6 + (int)pccrowd_rand(3);
+    }
+    if (n == 10) return;                                             /* (the team's tune: the anthems are the Game page's own) */
+play:
+    if (n < 0 || n > 11 || !K.pcm[n]) return;
+    SDL_LockMutex(S.lock);
+    K.cue = n; K.at = 0; K.playing = 1;
+    SDL_UnlockMutex(S.lock);
+    if (getenv("PCSONG_LOG")) fprintf(stderr, "pcsong: frame %ld cue %d (gsp %d clock %d)\n", native_frames(), n, (int16_t)g.gsp, (int16_t)g.gameclock);
+}
+
+/* CrowdOnStoppage (4E71A) for the cartridge's stoppage pen */
+static void crowd_on_stoppage(int pen)
+{
+    if (pen != 0x10 && pen != 0xC && pen != 6 && pen != 8) return;   /* (offside, icing, out of play, frozen: the PC's 1Dh/8 6 3 4) */
+    int clock = (int16_t)g.gameclock, total = (int16_t)g.PerTimeTotal;
+    if ((total >> 1) > clock && clock >= 0x3C && K.late) { K.late = 0; play_cue(2); return; }
+    if (g.gsp == 2 && K.endset && clock <= K.endtime) { K.endtime = -1; K.endset = 0; play_cue(5); return; }
+    if (announcer_active()) {                                        /* (gameopts.speech and MusicOn) */
+        int diff = (int16_t)team_struct(1)->tmap - (int16_t)team_struct(0)->tmap;
+        if (diff != 0 && pccrowd_rand(4) == 0) { play_cue(diff > 0 ? 4 : 1); return; }
+    }
+    int r = (int)pccrowd_rand(8);
+    if (r == 0) return;                                              /* (the power play overlay: no cue) */
+    if (r == 1) { play_cue(9); return; }
+    if (r < 5) play_cue(r + 4);
+    else if (r == 5) play_cue(0xB);
+}
+
 /* the game's whistle (src/penalty.c Stop4Pen, stoppage_hook): the stoppage's penalty number; -1 the drop of the puck, which
  * ends the cue as the PC's Endfaceoff does */
 static void stoppage(int pen)
 {
     if (pen < 0 && K.playing && S.lock) { SDL_LockMutex(S.lock); K.playing = 0; SDL_UnlockMutex(S.lock); }   /* (the drop: Endfaceoff's StopDigiSample) */
-    if (!SDL_AtomicGet(&K.on) || !SDL_AtomicGet(&S.found) || !g.demoflag || !S.lock) return;
-    if (pen >= 0 && pen != 0x10 && pen != 0xC && pen != 6 && pen != 8) return;   /* (offside, icing, out of play, frozen: the PC's 1Dh 1Eh 6 8) */
-    int t = pc_team_of_art[rosters_art(team_struct(0)->tmteam) & 31];
-    if (t < 0 || t > 25) t = 13;
-    if (!SDL_AtomicGet(&K.ready) || K.team != t) {                         /* (the home team's cues: rendered on their own thread) */
-        if (!SDL_AtomicGet(&K.busy) && pcsong_searched()) {
-            SDL_AtomicSet(&K.ready, 0);
-            SDL_AtomicSet(&K.busy, 1);
-            rock_team_of = t;
-            SDL_Thread *th = SDL_CreateThread(rock_render, "pcrock", NULL);
-            if (th) SDL_DetachThread(th); else SDL_AtomicSet(&K.busy, 0);
-        }
-        return;
+    if (!SDL_AtomicGet(&K.on) || !SDL_AtomicGet(&S.found) || !g.demoflag || !S.lock || !pccrowd_new_frame()) return;
+    if (pen < 0) { rock_ready(); return; }
+    crowd_on_stoppage(pen);
+}
+
+/* the game's crowd moments (native/pccrowd.c): the cues of StartPer, Goal and UpdatePowerPlayFlags */
+void pcsong_crowd_event(int ev, int arg)
+{
+    if (!SDL_AtomicGet(&K.on) || !SDL_AtomicGet(&S.found) || !S.lock) return;
+    switch (ev) {
+    case PCC_PERIOD:
+        K.late = g.gsp < 2;                                          /* (StartPer: sflags3 bit 7) */
+        K.endset = 0;
+        rock_ready();
+        if (g.gsp > 0) play_cue(0);                                  /* (Gameloop: the next period) */
+        break;
+    case PCC_SECOND:
+        if (!K.endset && !(g.gmode & 1)) { K.endtime = (int16_t)g.periodendtime; K.endset = 1; }   /* (ResetClock's, before the cartridge's late song clears it) */
+        break;
+    case PCC_GOAL: if (arg == 0 && !announcer_active()) play_cue(3); break;
+    case PCC_POWERPLAY: if ((g.gmode & 1) && !announcer_active()) play_cue(arg ? 4 : 1); break;
+    default: break;
     }
-    if (pen < 0) return;                                             /* (a drop: only the home team's cues readied, by the first one) */
-    SDL_MemoryBarrierAcquire();
-    if (K.period != (int16_t)g.gsp) { K.period = (int16_t)g.gsp; K.late = 0; }
-    int n = -1, clock = (int16_t)g.gameclock, total = (int16_t)g.PerTimeTotal;
-    if (!K.late && clock < total / 2 && clock >= 60) { K.late = 1; n = 2; }
-    else {
-        int r = rand() % 8;
-        n = r == 1 ? 9 : r >= 2 && r <= 4 ? r + 4 : r == 5 ? 11 : -1;
-    }
-    if (n >= 0 && n < 6 && !K.pcm[n]) n = 6 + rand() % 3;                  /* (no such team cue: a random one) */
-    if (n < 0 || !K.pcm[n]) return;
-    SDL_LockMutex(S.lock);
-    K.cue = n; K.at = 0; K.playing = 1;
-    SDL_UnlockMutex(S.lock);
-    if (getenv("PCSONG_LOG")) fprintf(stderr, "pcsong: whistle %d: cue %d\n", pen, n);
 }
 
 static int load(const char *dir, ob_cd *cd)

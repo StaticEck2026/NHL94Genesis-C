@@ -89,6 +89,10 @@ const uint8_t *spa_table(uint16_t spa)
         return fight_spa_tab[(spa - FIGHT_SPA) / SPA_STRIDE];
     }
     if (spa >= MOD_SPA) return mod_spa_table(spa);       /* (NHL 95's moves and the PC goalie, mods/anims.c) */
+    if (RULE(RULE_PCTIMING)) {                            /* (NHL 95 PC's timing of a cartridge animation, mods/anims.c) */
+        const uint8_t *t = pc_timing_table(spa);
+        if (t) return t;
+    }
     return rom_ptr(SYM_SPAlist + spa);
 }
 
@@ -195,6 +199,7 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
     uint16_t d0 = randomd0(0x3C);
     if ((int8_t)d0 > (int8_t)puncher->checking) {         /* no injury: he falls, the crowd cheers a visitor's fall and boos a home player's */
         SetSPA(victim, SPAffall_);
+        if (pccrowd_hook) pccrowd_hook(PCC_FIGHTCROWD, 0);              /* (no fights in 95 PC: the cartridge's cheer or boo) */
         song((int16_t)((victim->pflags & (1 << pfteam)) ? SFXcrowdcheer : SFXcrowdboo));
         return;
     }

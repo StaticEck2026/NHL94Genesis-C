@@ -100,6 +100,7 @@
 #include "pcled.h"
 #include "fight93.h"
 #include "pcsong.h"
+#include "pccrowd.h"
 #include "cardcolor.h"
 #include "wide.h"
 #include "rules.h"
@@ -875,6 +876,7 @@ static int pclogo_cli;                                   /* --pc-logos: NHL 95 P
 static int pcref_cli;                                    /* --pc-ref: the referee on the ice (needs the PC files as --pc-sprites does) */
 static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
 static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock, --pc-popups: NHL 95 PC's overlays (pcled.c) */
+static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
 static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
  */
 static const char *hats_rom;                              /* --hats FILE: the hat trick hats, from this NHL 94 SNES ROM */
@@ -977,6 +979,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-ref")) pcref_cli = 1;
         else if (!strcmp(argv[i], "--pc-ref-bumps")) pcref_cli = 2;
         else if (!strcmp(argv[i], "--pc-crowd")) pccrowd_cli = 1;
+        else if (!strcmp(argv[i], "--pc-crowd-react")) pcreact_cli = 1;
         else if (!strcmp(argv[i], "--pc-logos")) pclogo_cli = 1;
         else if (!strcmp(argv[i], "--pc-logos94")) pclogo_cli = 2;
         else if (!strcmp(argv[i], "--pc-anthems")) { pcsong_cli = 1; rules_arg("anthems=1"); }      /* (RULE_ANTHEM: the game's wait for it) */
@@ -1170,7 +1173,7 @@ int main(int argc, char **argv)
         if (pcsong_wav) { int ok = pcsong_write_wav(pcsong_wav); return ok ? 0 : 2; }
         if (pcsong_cli == 2 && !pcsong_found96()) fprintf(stderr, "--pc-anthems-96: no NHL 96 PC disc image found: NHL 95 PC's anthems\n");
     }
-    if (pccrowd_cli) { pcsong_start(); pcsong_wait(); pcsong_rock_set(1); }   /* (the PC crowd's organ and rock cues at the whistles) */
+    if (pccrowd_cli) { pcsong_start(); pcsong_wait(); pcsong_rock_set(1); if (!netopt.on) pcsong_rock_sync(1); }   /* (a run alone: its cues rendered when needed, so the sound is the same each run) */   /* (the PC crowd's organ and rock cues at the whistles) */
     if (pclogo_cli) { if (!pcspr_cli && !pcref_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-logos: no NHL 95 PC files found\n"); return 2; } } pcspr_logo_set(pclogo_cli); }
     if (pcref_cli) { if (!pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-ref: no NHL 95 PC sprite files found\n"); return 2; } } pcspr_ref_set(1); pcspr_ref_phys_set(pcref_cli == 2); }
     if (headless && getenv("NHL94_TEST_REPLAYCAM")) native_replay_pass_hook = testcam_pass;   /* (test aid: the replay's right drag) */
@@ -1196,11 +1199,13 @@ int main(int argc, char **argv)
         pcsfx_set_goal(1);
         pcsfx_set_horn(1);
         if (pccrowd_cli) pcsfx_set_crowd(1);
+        if (pcreact_cli) pccrowd_set_reactions(1);
         pcsfx_on = 1;
-    } else if (pcsong_cli || pccrowd_cli || pcsiren_cli) {   /* (the anthem's cheer, the crowd bed, the siren: PCFF001.DIG from the disc image, as the Game page finds it) */
+    } else if (pcsong_cli || pccrowd_cli || pcsiren_cli || pcreact_cli) {   /* (the anthem's cheer, the crowd bed, the siren: PCFF001.DIG from the disc image, as the Game page finds it) */
         wav_rate = c.audio_rate ? c.audio_rate : 48000;
         pcsfx_start(); pcsfx_wait();
         if (pccrowd_cli) pcsfx_set_crowd(1);
+        if (pcreact_cli) pccrowd_set_reactions(1);
         if (pcsiren_cli) { pcsfx_set_goal(1); pcsfx_set_horn(1); fprintf(stderr, "--pc-siren: %s\n", pcsfx_found() ? "the PC siren and horn" : "no PC files found: the cartridge's"); }
         pcsfx_on = pcsfx_found();
     }

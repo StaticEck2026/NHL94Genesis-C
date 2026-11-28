@@ -60,6 +60,9 @@ enum {
                                  * 0-2, so the pregame's UpdateScores can send a close game to overtime and DoHiLights plays it there */
     RULE_PENCALL,               /* 1: with RULE_REFEREE, NHL 95 PC's penalty call (mods/referee.c): no fade at the whistle; the referee skates to
                                  * the timekeeper's side and signals the call, then a cut to the penalty screen, and a cut back from it */
+    RULE_PCTIMING,              /* 1: NHL 95 PC's timing for animations the cartridge also has (mods/anims.c pc_timing_table, which spa_table
+                                 * asks): the hold and the held player's flail 30 not 40, the goal pump's raised arm 16 not 8, the goalie's
+                                 * ready stance by direction (180 and 240, 130 and 300 ...) with the PC's two ready pictures */
     RULE_COUNT
 };
 /* the original's values */
@@ -252,6 +255,7 @@ uint16_t ticker_init_periods(void);
 uint16_t mod_frame(uint16_t fr);
 int mod_frame_pc(uint16_t fr);
 const uint8_t *mod_spa_table(uint16_t spa);
+const uint8_t *pc_timing_table(uint16_t spa);   /* (RULE_PCTIMING: the PC-timed copy of a cartridge animation, NULL for one the PC times the same) */
 
 /* RULE_CD_COLOURS: a uniform's 16 colours (c) as the Sega CD has them, for the cartridge team art
  * (rosters_art) on the side away (0 home, 1 away); a colour changed only where it is the cartridge's */

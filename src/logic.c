@@ -624,6 +624,7 @@ noswitch:
     o->pflags2 |= 2;
     o->pflags |= 1 << pfalock;
     g.Crowdlevel += 0x96;
+    if (pccrowd_hook) pccrowd_hook(PCC_SAVE, 0);
 }
 
 /* logic94.asm:doinput_cbut. C button (bit 5) for the goalie: a press reads the shot and
@@ -2100,6 +2101,7 @@ void checkanim(struct Team *tm, struct SortObj *o)
     SetSPA(o, SPAgdive);
     o->pflags2 |= 2;
     g.Crowdlevel += 0x96;
+    if (pccrowd_hook) pccrowd_hook(PCC_SAVE, 0);
     return;
 de1:
     pc = &g.puckcross[0];                                 /* x / frames to the goal line, top then bottom */
@@ -2266,6 +2268,7 @@ void goaliesave(const struct PuckCross *pcross, int16_t goalline, struct SortObj
     SetSPA(gk, (uint16_t)d1);
     g.Crowdlevel += 0x96;
     g.CwdExciteLvl += 0xA;
+    if (pccrowd_hook) pccrowd_hook(PCC_SAVE, 0);
     gk->Xvel = (int16_t)(gk->Xvel >> 2);
     gk->Yvel = (int16_t)(gk->Yvel >> 2);
 }
@@ -2980,6 +2983,7 @@ void puckpenshot(struct Team *tm, struct SortObj *o)
         g.Crowdlevel = 0x258;
         g.CwdExciteLvl += 0x14;
     }
+    if (pccrowd_hook) pccrowd_hook(PCC_PENSHOT, 0);                     /* (95 PC's SetupPenaltyShot) */
     DecompressGraphicsPlain(ART(RefsMap) + 8, g.ExtraChars);
     g.disflags |= HI(dfclock);
     g.sflags &= (uint16_t)~HI(sfpz);

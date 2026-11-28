@@ -46,7 +46,7 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            anthem), the pause's state in every rollback's; the host alone draws the PC referee (--pc-ref: the guest
            does not), which must not move the puck
   siren    host and join, 25 ms +-15, 5% lost, delay 1: RULE_ANNOUNCE 2 (the speech after the goal's siren and song), RULE_SIREN
-           (the PC siren's fixed length) and RULE_HOLD; the host alone has NHL 95 PC's files (--pc-siren --pc-crowd: its siren,
+           (the PC siren's fixed length) and RULE_HOLD; the host alone has NHL 95 PC's files (--pc-siren --pc-crowd --pc-crowd-react: its siren,
            horn and crowd bed from build/NHL95.iso; the guest plays the cartridge's), which must change only the sound. A goal
            in the away net is forced at vblank 200 on every machine (HOLDTEST, the game's own test aid)
   ticker   host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_TICKER_HL (the other games' 0-3 periods before the
@@ -96,7 +96,7 @@ SCENARIOS = [
     ('referee', 7000, ['--rule', 'referee_in_play=on'], 'join', 1, '25,15,5,1', 6, [1, 1]),
     ('hold', 9000, ['--rule', 'hold_play=on', '--rule', 'referee_in_play=on', '--rule', 'anthems=1', '--pc-ref'], 'join', 1,
      '25,15,5,1', 7, [1, 1]),
-    ('siren', 7000, ['--rule', 'announce_timing=2', '--rule', 'goal_siren=1', '--rule', 'hold_play=on', '--pc-siren', '--pc-crowd'],
+    ('siren', 7000, ['--rule', 'announce_timing=2', '--rule', 'goal_siren=1', '--rule', 'hold_play=on', '--pc-siren', '--pc-crowd', '--pc-crowd-react'],
      'join', 1, '25,15,5,1', 8, [1, 1]),
     ('ticker', 6000, ['--rule', 'ticker_highlights=1'], 'join', 1, '25,15,5,1', 9, [1, 1]),
     ('pencall', 7000, ['--rule', 'penalty_call=1', '--rule', 'referee_in_play=on', '--rule', 'hold_play=on', '--pc-ref'], 'join', 1,

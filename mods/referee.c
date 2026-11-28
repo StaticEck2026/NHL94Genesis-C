@@ -93,6 +93,7 @@ static void fall(void)
         if (g.Crowdlevel > 0x3E8) g.Crowdlevel = 0x3E8;
     }
     g.CwdExciteLvl = (uint16_t)(g.CwdExciteLvl + 0xF);
+    if (pccrowd_hook) pccrowd_hook(PCC_REFFALL, 0);
     newcheck();
     if (logging()) fprintf(stderr, "referee: knocked down at %d,%d (vblank %u)\n", ref.Xpos, ref.Ypos, (unsigned)g.Vcount);
 }
