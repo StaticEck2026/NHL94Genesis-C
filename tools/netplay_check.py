@@ -60,6 +60,9 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            play and the pause: his assrefpenshot sequence and its whistle in every rollback's
   moves    host and join, 25 ms +-15, 5% lost, delay 1: NHL 95 PC's shot blocks and drop passes (RULE_SHOTBLOCK 1,
            RULE_DROPPASS 1, mods/moves.c) with the referee in play
+  faceoff  host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): the host's RULE_FACEOFF (NHL 95 PC's face off,
+           mods/faceoff.c: the stance's wait, the ready, the locked swing and the poke, the PC's draw); a goal forced at
+           vblank 1500 (HOLDTEST) for a second face off; the host alone draws the PC players (--pc-sprites)
   wide     host and join, 25 ms +-15, 5% lost, delay 1: a 4:3 host and a 16:9 guest (--widescreen). The session draws the wide
            picture (RULE_VIEW 1) on both, as a 16:9 solo run does; and the play (--play-hashes: the objects, the teams, the
            clock, the game's camera) of each machine and of that solo run is a 4:3 solo run's, frame for frame
@@ -106,11 +109,12 @@ SCENARIOS = [
     ('penshot', 7000, ['--rule', 'referee_in_play=on', '--rule', 'hold_play=on', '--pc-ref'], 'join', 1, '45,30,15,1', 15, [1, 1]),
     ('moves', 7000, ['--rule', 'shot_block=1', '--rule', 'drop_pass=1', '--rule', 'referee_in_play=on'], 'join', 1, '25,15,5,1', 14,
      [1, 1]),
+    ('faceoff', 7000, ['--rule', 'faceoffs=1', '--pc-sprites'], 'join', 1, '45,30,15,1', 16, [1, 1]),
     ('wide', 6000, [], 'join', 1, '25,15,5,1', 11, [1, 1]),
     ('widehost', 6000, ['--widescreen'], 'join', 1, '25,15,5,1', 12, [1, 1]),
 ]
 NEEDS = {'rosters': 'out/rosters/thirty-two', 'siren': 'build/NHL95.iso'}
-ENVS = {'siren': {'HOLDTEST': 'goal:200,away'}, 'pencall': {'HOLDTEST': 'pen:300', 'HOLDPEN': '30'},
+ENVS = {'siren': {'HOLDTEST': 'goal:200,away'}, 'faceoff': {'HOLDTEST': 'goal:1500'}, 'pencall': {'HOLDTEST': 'pen:300', 'HOLDPEN': '30'},
         'refroll': {'HOLDTEST': 'pen:300,goal:1500', 'HOLDPEN': '30'}, 'penshot': {'HOLDTEST': 'ps:300'}}           # (every machine's, and the solo run's: the same forced goal)
 RESETS = {'reset': 3600}                                  # (the host's pad 1 resets the console at this frame)
 LOADS = {'load': (4000, 3000)}                            # (the host loads from this frame a state the solo run saved at that)

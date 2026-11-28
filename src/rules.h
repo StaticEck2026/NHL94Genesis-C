@@ -63,6 +63,8 @@ enum {
     RULE_PCTIMING,              /* 1: NHL 95 PC's timing for animations the cartridge also has (mods/anims.c pc_timing_table, which spa_table
                                  * asks): the hold and the held player's flail 30 not 40, the goal pump's raised arm 16 not 8, the goalie's
                                  * ready stance by direction (180 and 240, 130 and 300 ...) with the PC's two ready pictures */
+    RULE_FACEOFF,               /* 1: NHL 95 PC's face off (mods/faceoff.c): the centres' stance, wait, ready, swing and poke (assfaceoffpl,
+                                 * faceoffinput), a full swing that locks his stick where it was, and the PC's draw (Endfaceoff) */
     RULE_COUNT
 };
 /* the original's values */
@@ -209,6 +211,13 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
  * moves_scatter (1: the pass was dropped to rcv, dopass ends); moves_block_hold in Holdplayer with no impact (1: a block started),
  * moves_block_cpu at check4check's start and moves_block_try at its end; moves_blocking in puckstick (1: his stick deflects the puck,
  * no steal, no catch). The state's bytes: MOVES_STATE_SIZE (moves_state_load(NULL): none, a state from before them) */
+/* RULE_FACEOFF (mods/faceoff.c), NHL 95 PC's face off: faceoff_pc_pl at assfaceoffpl's start, faceoff_pc_input in faceoffinput once
+ * the pull's direction is taken (d1 the new presses), faceoff_pc_drop in Endfaceoff once the face off is over (the winner and the
+ * puck's way). Each 1 when it did the PC's (the cartridge's then does nothing), 0 the cartridge's */
+int faceoff_pc_pl(struct SortObj *o);
+int faceoff_pc_input(uint16_t d1, struct SortObj *o);
+int faceoff_pc_drop(struct SortObj *puck);
+
 void moves_frame(void);
 int moves_fake_pc(uint16_t d1, struct SortObj *o);
 int moves_fake_g(struct SortObj *o);
@@ -251,6 +260,8 @@ uint16_t ticker_init_periods(void);
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
  * picture (-1: none). Their animations are MOD_SPA and up (mod_spa_table, which spa_table asks) */
 #define MODF_BASE 0x360
+#define MODF_BASE2 0x34E                    /* (and once those are all given, the numbers after the cartridge's last frame, 845, up to MODF_BASE) */
+static inline int is_mod_frame(unsigned fr) { return (fr >= MODF_BASE && fr < 0x400) || (fr >= MODF_BASE2 && fr < MODF_BASE); }
 #define MOD_SPA 0x5000u
 uint16_t mod_frame(uint16_t fr);
 int mod_frame_pc(uint16_t fr);

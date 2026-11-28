@@ -794,10 +794,10 @@ static void moves(void)
             int k = 0;
             for (; k < 12; k++) {
                 uint16_t fr = rd16(l + 4 * k);
-                if (fr >= MODF_BASE) {
+                if (is_mod_frame(fr)) {
                     modf++;
-                    if (mod_frame(fr) >= MODF_BASE || mod_frame(fr) < 1 || mod_frame_pc(fr) < 0 || mod_frame_pc(fr) >= 1150) bad++;
-                    if (n >= MA_GFALLB && (mod_frame(fr) < SPFGoalie || mod_frame(fr) >= SPFSiren)) bad++;   /* (puckgoalie's save odds) */
+                    if (is_mod_frame(mod_frame(fr)) || mod_frame(fr) < 1 || mod_frame_pc(fr) < 0 || mod_frame_pc(fr) >= 1150) bad++;
+                    if (n >= MA_GFALLB && n <= MA_GKNEEHOLD && (mod_frame(fr) < SPFGoalie || mod_frame(fr) >= SPFSiren)) bad++;   /* (puckgoalie's save odds) */
                 } else if (fr < 1 || fr >= 0x2D0) bad++;
                 if ((int16_t)rd16(l + 4 * k + 2) < 0) break;
             }
@@ -805,7 +805,8 @@ static void moves(void)
         }
     }
     CHECK(!bad && modf > 0);
-    CHECK(mod_frame_pc(MODF_BASE + 156) >= 0 && mod_frame_pc(MODF_BASE + 157) < 0 && mod_frame(SPFGoalie) == SPFGoalie);
+    CHECK(mod_frame_pc(0x3FF) >= 0 && mod_frame_pc(MODF_BASE2 + 6) >= 0 && mod_frame_pc(MODF_BASE2 + 7) < 0 && mod_frame(SPFGoalie) == SPFGoalie);   /* (167: 160 from MODF_BASE, then 7 from MODF_BASE2) */
+    CHECK(mod_frame(MODF_BASE2 - 1) == MODF_BASE2 - 1 && mod_frame_pc(MODF_BASE2 - 1) < 0);   /* (the cartridge's last frame, 845, is its own) */
     CHECK(spa_table(SPAshotf) == rom_ptr(SYM_SPAlist + SPAshotf));
     struct SortObj *o = sortobj(1), *c = sortobj(8);
     for (int i = 0; i < 12; i++) { struct SortObj *q = sortobj(i); memset(q, 0, sizeof *q); q->SCnum = (int16_t)i; q->position = 3; q->Xpos = 0x60; q->Ypos = 0x200; }
@@ -1112,6 +1113,63 @@ static void wide_view(void)
     classic_rules();
 }
 
+/* RULE_FACEOFF (mods/faceoff.c): NHL 95 PC's face off. assfaceoffpl: the stance (364 facing 0, else 359; SPA 0) and the wait (28h, or
+ * 14h + randomd0(0Ah) for team 1) on taking it; the record's stick from his frame (361: 2, 362: 3, 3 more with handed 0); temp5 counted
+ * down to SPAfaceoffr; then a swing, locked under 11h on the drop's countdown, a poke from 11h; locked, nothing changes. faceoffinput:
+ * B swings the same way, else the wait. Endfaceoff: the puck goes off on dirtab * 20h + -800h / 800h by the winner's side, a random
+ * direction turned around when the push is negative, and takes pucknorm. Off: the cartridge's (0) */
+static void faceoff(void)
+{
+    classic_rules();
+    struct SortObj *pk = sortobj(puckscnum), *o = sortobj(2);
+    memset(pk, 0, sizeof *pk); memset(o, 0, sizeof *o);
+    pk->SCnum = puckscnum; pk->asslist[0] = pfaceoff2; pk->temp1 = 0x80;
+    o->SCnum = 2; o->asslist[0] = afaceoffpl; o->pflags = 1 << pfna; o->handed[0] = 1; o->facedir = 0; o->temp5 = 0x55;
+    g.sflags2 = HI(sf2faceoff); g.sflags5 = 0; memset(g.fomen, 0, sizeof g.fomen);
+    CHECK(!faceoff_pc_pl(o) && !faceoff_pc_input(0, o) && !faceoff_pc_drop(pk));   /* (off) */
+    rules[RULE_FACEOFF] = 1;
+    CHECK(faceoff_pc_pl(o) && mod_frame_pc(o->frame) == 364 && o->SPA == 0 && o->temp5 == 0x27 && !(o->pflags & (1 << pfna)) && g.fomen[0].frame == 1);
+    int k = 0;
+    for (; k < 0x40 && o->SPA == 0; k++) { o->pflags2 = 0; faceoff_pc_pl(o); }
+    CHECK(k == 0x28 && o->SPA == MA_SPA(MA_FOR) && o->temp5 == -1);          /* (the wait, then the ready) */
+    o->SPA = 0; o->frame = ma_fo_frame(362); o->pflags2 = 0; pk->temp1 = 0x10;
+    CHECK(faceoff_pc_pl(o) && g.fomen[0].frame == 3 && o->SPA == MA_SPA(MA_FO) && (o->pflags & (1 << pfalock)) && o->temp5 == -1);
+    o->frame = ma_fo_frame(361);
+    CHECK(faceoff_pc_pl(o) && g.fomen[0].frame == 3);                         /* (locked: his stick where it was) */
+    o->pflags = (uint8_t)(1 << pfteam); o->SPA = 0; o->pflags2 = 0; o->handed[0] = 0; o->frame = ma_fo_frame(361); pk->temp1 = 0x30;
+    for (k = 0; k < 400 && o->SPA != MA_SPA(MA_FOPOKE); k++) { o->SPA = 0; o->pflags2 = 0; faceoff_pc_pl(o); }
+    CHECK(o->SPA == MA_SPA(MA_FOPOKE) && !(o->pflags & (1 << pfalock)) && g.fomen[1].frame == 5);   /* (1 in 8 early: the poke) */
+    o->pflags = 1 << pfna; o->facedir = 4; o->pflags2 = 0;
+    faceoff_pc_pl(o);
+    CHECK(mod_frame_pc(o->frame) == 359 && o->SPA == 0 && o->temp5 == 0x27);     /* (facing 4: 359; team 0's wait) */
+    o->pflags = (1 << pfna) | (1 << pfteam); o->pflags2 = 0;
+    faceoff_pc_pl(o);
+    CHECK(o->temp5 >= 0x13 && o->temp5 <= 0x1C);                                  /* (team 1's: 14h + randomd0(0Ah), less one) */
+    o->pflags = 1 << pfjoycon; o->temp1 = 1; o->SPA = 0; o->pflags2 = 0; o->temp5 = 3; pk->temp1 = 5;
+    CHECK(faceoff_pc_input(0, o) && o->temp5 == 2 && o->SPA == 0);
+    CHECK(faceoff_pc_input(0x10, o) && o->SPA == MA_SPA(MA_FO) && (o->pflags & (1 << pfalock)) && o->temp5 == -1);
+    int okv = 1;
+    const uint8_t *dt = rom_ptr(SYM_dirtab);
+    for (int n = 0; n < 200; n++) {
+        g.fomen[0].frame = 1; g.fomen[1].frame = 3; g.fomen[0].attribute = 0x8000; g.fomen[1].attribute = 0xA800;
+        g.fodir1 = (uint16_t)(n & 1 ? 2 : 0xFFFF); g.fodir2 = 0xFFFF;
+        memset(pk, 0, sizeof *pk); pk->SCnum = puckscnum; pk->asslist[0] = pfaceoff2;
+        CHECK(faceoff_pc_drop(pk));
+        int found = 0;
+        for (int d = 0; d < 8; d++) {
+            int x = (int16_t)rd16(dt + 4 * d) << 5, y = (int16_t)rd16(dt + 4 * d + 2) << 5;
+            if (pk->Xvel != x) continue;
+            if (pk->Yvel == y + 0x800 && (d == 2 || d == 6 || d == 7 || d == 0 || d == 1)) found = 1;   /* (home: pushed 2, or around 0) */
+            if (pk->Yvel == y - 0x800 && (d == 2 || d == 3 || d == 4 || d == 5 || d == 6)) found = 1;   /* (away: around 4) */
+        }
+        okv &= found && pk->asslist[pk->assnum & 7] == pnorm;
+    }
+    CHECK(okv);
+    g.sflags2 = 0;
+    memset(o, 0, sizeof *o); memset(pk, 0, sizeof *pk);
+    classic_rules();
+}
+
 int main(void)
 {
     const char *rom = getenv("NHL94_ROM");
@@ -1134,6 +1192,7 @@ int main(void)
     fight_ratings();
     penalties();
     moves();
+    faceoff();
     ticker();
     defaults();
     wide_view();

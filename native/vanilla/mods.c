@@ -18,6 +18,11 @@ uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart) { (void)team; (
 int (*fight_rating_hook)(const char *name, int cart);
 const uint8_t *spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }              /* (updateanim: SPAlist's entry) */
 
+/* mods/faceoff.c: NHL 95 PC's face off. The cartridge's own assfaceoffpl, faceoffinput and Endfaceoff. */
+int faceoff_pc_pl(struct SortObj *o) { (void)o; return 0; }
+int faceoff_pc_input(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
+int faceoff_pc_drop(struct SortObj *puck) { (void)puck; return 0; }
+
 /* mods/referee.c: NHL 95 PC's referee in play. The cartridge has no referee on the ice. */
 void referee_update(void) {}
 int pencall_ready(void) { return 0; }

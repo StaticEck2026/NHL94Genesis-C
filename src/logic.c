@@ -771,6 +771,7 @@ void faceoffinput(uint16_t d0, uint16_t d1, struct SortObj *o)
     if (o->asslist[o->assnum] != afaceoffpl) return;      /* not a faceoff player */
     if (hold_skating()) return;                           /* (RULE_HOLD: still skating to the dot) */
     if (PFLAG(o, pfgoal)) g.fodir2 = d0; else g.fodir1 = d0;
+    if (faceoff_pc_input(d1, o)) return;                  /* (RULE_FACEOFF: NHL 95 PC's, mods/faceoff.c) */
     if (o->pflags2 & (1 << pf2aip)) return;
     if (d1 & BUT_B) {
         o->pflags2 |= 2;
@@ -1631,6 +1632,7 @@ void assfaceoff(struct Team *tm, struct SortObj *o)
  * swinging, sometimes early. */
 void assfaceoffpl(struct Team *tm, struct SortObj *o)
 {
+    if (faceoff_pc_pl(o)) return;                         /* (RULE_FACEOFF: NHL 95 PC's, mods/faceoff.c) */
     if (PFLAG(o, pfalock)) return;
     if (!(g.sflags2 & HI(sf2faceoff))) {
         o->nopuck[0] = 0x14;
@@ -3630,6 +3632,7 @@ void Endfaceoff(struct SortObj *puck)
     puck->pflags2 &= (uint8_t)~(1 << pf2fight);
     g.crowdnoisedelay = 0;
     g.sflags3 |= 0x10;
+    if (faceoff_pc_drop(puck)) return;                    /* (RULE_FACEOFF: NHL 95 PC's winner and the puck's way, mods/faceoff.c) */
     int16_t d3 = (int16_t)g.fodir1;
     int16_t d4 = 0x800;
     const struct FoMan *a1 = &g.fomen[0];
