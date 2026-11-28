@@ -282,8 +282,10 @@ extern void (*hat_hook)(int ev, int arg);
 extern void (*test_frame_hook)(void);
 /* the host's way to draw a skater's sprite itself (native/pcspr.c; NULL = the cartridge's). SPR_DRAW: object sc's frame is
  * about to be written to the sprite table at screen x, y (as the table has it); a non-zero return says the host draws it over
- * the picture too, and SPR_MARK then says which table entries (sc = the first, x = how many) the frame's sprites took. */
-enum { SPR_BEGIN, SPR_DRAW, SPR_MARK, SPR_END };
+ * the picture too, and SPR_MARK then says which table entries (sc = the first, x = how many) the frame's sprites took. SPR_BOX
+ * (after SPR_END, from showcrowd): crowd frame sc (1Ah-1Fh: a man in a penalty box) is about to be written; the same return
+ * and SPR_MARK. */
+enum { SPR_BEGIN, SPR_DRAW, SPR_MARK, SPR_END, SPR_BOX };
 extern int (*spr_hook)(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o);
 /* (a host) a frame's sprites from other art than the cartridge's (native/fight93.c: NHL 93's fight frames, which the 94 cartridge
  * dropped): 1 with *pieces (the frame's 8 byte sprite entries, *n of them) and *tiles (the 68k bus address their tile numbers
