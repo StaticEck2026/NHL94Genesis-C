@@ -743,7 +743,7 @@ static ob_host host;
  * (rules.cd_...). A change plays from the next frame (the rules are in every state); in an online
  * session the host's rules hold, so a change there waits for the session's end. */
 static const char *const cd_off_on[2] = { "off", "on" };
-static const char *game_help[64];                /* the Game page's description lines (ob_game_set_help) */
+static const char *game_help[128];              /* the Game page's description lines (ob_game_set_help) */
 static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_CD_SKATING, "cd_skating", 1 }, { RULE_CD_CORNERS, "cd_corners", 1 }, { RULE_CD_PSBOX, "cd_penalty_shot_box", 1 },
     { RULE_CD_PASSWORD, "cd_password", 1 }, { RULE_CD_CLEARSHOT, "cd_clear_shots", 1 }, { RULE_CD_COLOURS, "cd_colours", 1 },
