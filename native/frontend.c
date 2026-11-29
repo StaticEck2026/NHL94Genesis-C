@@ -1712,7 +1712,7 @@ static void game_starting(void)
     }
 }
 /* the select-sides screen's skater in each team's chosen jersey (Abdul 2026-11-29): NHL 95 PC's with the Game page's PC sprites on,
- * else the cartridge's anthem frame SIDES_FRAME, from the cartridge's sprite pieces (video94.asm's addframe2) in the jersey's 16 colours */
+ * else the anthem skater backported from the PC to Genesis colours (sides_anthem.h), else the cartridge's anthem frame SIDES_FRAME, from the cartridge's sprite pieces (video94.asm's addframe2) in the jersey's 16 colours */
 #define SIDES_FRAME 21                                  /* (the anthem's: SPAglide facing the viewer, as mods/hold.c lines them up) */
 static void jersey_palette(int team, int away, int k, uint16_t c[16])
 {
@@ -1724,6 +1724,21 @@ static void jersey_palette(int team, int away, int k, uint16_t c[16])
 }
 static unsigned be16(const uint8_t *p) { return (unsigned)(p[0] << 8 | p[1]); }
 static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+#include "sides_anthem.h"
+/* the anthem skater backported from NHL 95 PC (sides_anthem.h) in the jersey's 16 colours, centred, his feet on the bottom row */
+static int anthem_skater(const uint16_t c[16], uint32_t *out, int ow, int oh)
+{
+    if (SIDES_ANTHEM_W > ow || SIDES_ANTHEM_H > oh) return -1;
+    memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
+    int bx = (ow - SIDES_ANTHEM_W) / 2, by = oh - SIDES_ANTHEM_H;
+    for (int y = 0; y < SIDES_ANTHEM_H; y++)
+        for (int x = 0; x < SIDES_ANTHEM_W; x++) {
+            char ch = sides_anthem[y][x];
+            int v = ch <= '9' ? ch - '0' : ch - 'a' + 10;
+            if (v) out[(by + y) * ow + bx + x] = 0xFF000000u | mdrt_vdp_rgb(c[v], MDRT_RGB_GPGX);
+        }
+    return 0;
+}
 static int cart_skater(const uint16_t c[16], uint32_t *out, int ow, int oh)
 {
     const uint8_t *tab = rom_ptr(ART(Sprites) + be32(rom_ptr(ART(Sprites)) + 4));
@@ -1766,7 +1781,7 @@ static void sides_jersey(void *ud, uint32_t *px, int w, int h, int pitch, int x,
     uint16_t c[16];
     jersey_palette(team, away, k, c);
     int alts = rosters_jerseys((uint16_t)team), which = k >= 1 && k <= alts ? 1 + k : k > alts ? !away : away;
-    if (pcspr_skater(team, which, away, pic, sw, sh) < 0 && cart_skater(c, pic, sw, sh) < 0) return;
+    if (pcspr_skater(team, which, away, pic, sw, sh) < 0 && anthem_skater(c, pic, sw, sh) < 0 && cart_skater(c, pic, sw, sh) < 0) return;
     for (int j = 0; j < sh * scale; j++)
         for (int i = 0; i < sw * scale; i++) {
             uint32_t v = pic[(j / scale) * sw + i / scale];

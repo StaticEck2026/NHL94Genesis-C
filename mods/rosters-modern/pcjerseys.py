@@ -88,6 +88,7 @@ def fixed(side, recs):
 class PC:
     def __init__(self, src):
         h, a, banks = pc_files(src)
+        self.disc = [[B[t * 448:(t + 1) * 448] for t in range(28)] for B in (h, a)]
         h, a = fixed(0, h), fixed(1, a)                  # (Abdul's fixes over the disc's: native/pcpalfix.c)
         self.recs = [[B[t * 448:(t + 1) * 448] for t in range(28)] for B in (h, a)]
         self.n = counts(banks)
@@ -204,6 +205,34 @@ def crest(folder, team, name, body):
             out[r, k] = cell.reshape(-1, 3).mean(0)
     return out
 
+# Abdul's modern-era jerseys (2026-11-29), each made in one of the PC's slots (pcmodern.txt): which modern jersey each is.
+# (team, jersey, PC slot team, side): jersey 'home' or 'away', or 'alt' for the team's alternate (special or not) whose body is
+# nearest the slot's
+MODERN = [('CAR', 'home', 'HFD', 0), ('LAK', 'home', 'LA', 0), ('LAK', 'away', 'LA', 1), ('DAL', 'alt', 'DAL', 0),
+          ('NSH', 'home', 'MTL', 0), ('MIN', 'away', 'NJ', 0), ('NYI', 'home', 'NYI', 0), ('NYI', 'away', 'NYI', 1),
+          ('NYR', 'alt', 'NYR', 0), ('NYR', 'alt', 'NYR', 1), ('GER', 'home', 'OTW', 0), ('UTA', 'home', 'QUE', 0),
+          ('UTA', 'away', 'QUE', 1), ('SEA', 'home', 'STL', 0), ('SEA', 'away', 'STL', 1), ('TOR', 'home', 'TOR', 0),
+          ('TOR', 'away', 'TOR', 1), ('VAN', 'alt', 'VAN', 0), ('VGK', 'home', 'WSH', 0), ('WPG', 'alt', 'WPG', 0)]
+
+def modern_records(pc):
+    """{(side, PC team): Abdul's record} from pcmodern.txt over the disc's"""
+    out = {}
+    for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pcmodern.txt')):
+        if line.startswith('#') or not line.strip(): continue
+        f = line.split(); side, t = int(f[0]), PCN.index(f[1]); rec = bytearray(pc.disc[side][t])
+        for kv in f[2:]:
+            k, v = kv.split(':'); rec[int(k, 16)] = int(v, 16)
+        out[(side, t)] = bytes(rec)
+    return out
+
+def rec_colours(rec):
+    """the 112 colours (0x90 ...) a record gives"""
+    out = []
+    for v in range(FIRST, 256):
+        s = rec[192 + v]
+        out.append([int(min(255, (x & 63) * 255 / 63)) for x in rec[(s - 128) * 3:(s - 128) * 3 + 3]] if s >= 128 else [0, 0, 0])
+    return out
+
 def own(pc, art, side):
     t = PCN.index(art)
     return [[int(x) for x in (pc.colour(side, t, v) if pc.colour(side, t, v) is not None else (0, 0, 0))] for v in range(FIRST, 256)]
@@ -228,6 +257,23 @@ def rows(pc, season, team, art, folder=None):
             for r in range(4):
                 for k in range(5): cs[CREST[r][k] - FIRST] = [int(round(x)) for x in c[r, k]]
         out.append((name, side, cs))
+    return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)})
+
+def modern(pc, team, out, pals):
+    """the rows with Abdul's modern jerseys (MODERN) in place of those built"""
+    recs = getattr(pc, 'modern', None)
+    if recs is None: recs = pc.modern = modern_records(pc)
+    out = list(out); taken = set()
+    for t, which, slot, side in MODERN:
+        if t != team: continue
+        rec = recs[(side, PCN.index(slot))]; cs = rec_colours(rec); body = cs[0xA5 - FIRST]
+        if which in ('home', 'away'): k = next((i for i, r in enumerate(out) if r[0] == which), None)
+        else:
+            alts = [i for i, r in enumerate(out) if r[0].startswith('alt') and i not in taken]
+            k = min(alts, key=lambda i: sum((a - b) ** 2 for a, b in zip(g2rgb(pals[out[i][0]][12]), body)), default=None)
+        if k is None: continue
+        taken.add(k); out[k] = (out[k][0], side, cs)
+        if os.environ.get('PCJ_LOG'): print('modern:', team, out[k][0], 'from', slot, 'home' if side == 0 else 'away', file=sys.stderr)
     return out
 
 if __name__ == '__main__':
