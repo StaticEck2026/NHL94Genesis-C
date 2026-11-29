@@ -160,6 +160,12 @@ int rosters_check(const char *dir, int describe);   /* it builds (described on s
 uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0);   /* clear0: colour 0 of each line is clear */
 /* the roster set's extras for the picture alone: a team's alternate jerseys (colours.csv alt1 ...: how many, and alternate k's
  * 16 colours: 0, -1), and a photo's colour face (art/photos/colour/NAME.png) by the picture's address: 48 x 48 RGB, NULL none */
+/* New Olympic Tournament (olympics.c): the Game page's row (0 off, 1 + a nation), the tournament's draw put
+ * into a roster set as it is used, a nation's abbreviation */
+#define OLYMPICS_NATIONS 12
+void olympics_set(int value);
+void olympics_apply(void);
+const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);

@@ -991,6 +991,7 @@ void VBlank_SetOptions(void)
 }
 
 void (*setup_options_hook)(int when);
+void (*new_playoffs_hook)(void);
 
 /* setup94.asm:DefaultMenus. The options at power on (defmenuoptions: regular season, one
  * player, Montreal at Los Angeles, 10 minute periods ...); no demo has run yet. */
@@ -1054,6 +1055,7 @@ void NewPO(void)
         }
     }
     MakeTree();
+    if (new_playoffs_hook) new_playoffs_hook();           /* (the host's: another tournament, its own tree) */
 }
 
 /* setup94.asm:MakeTree. The playoff tree (potree): the first round's 16 teams from playoffseats

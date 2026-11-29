@@ -824,7 +824,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCBOARD (CD_ROWS + 37)                         /* (NHL 95 PC's LED message board, its own files: group 4, pcled.c) */
 #define CD_PCCLOCK (CD_ROWS + 38)                         /* (its scoreboard's clock and score) */
 #define CD_PCPOPUP (CD_ROWS + 39)                         /* (its call banners: OFFSIDE, ICING ...) */
-#define CD_OPTS (CD_ROWS + 40)
+#define CD_OLYMPICS (CD_ROWS + 40)                        /* (New Playoffs as the Olympic tournament, a nation's: olympics.c) */
+#define CD_MUSIC_TIMING (CD_ROWS + 41)                    /* (when an in-game organ cue plays: the cartridge's moments or NHL 95 PC's: pcsong.c) */
+#define CD_OPTS (CD_ROWS + 42)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -836,6 +838,7 @@ static void crowd_apply(void)
     pcsong_rock_set(ob_game_get(&host, CD_CROWD_PC) != 0);              /* (and its organ and rock cues at the whistles) */
     pcsfx_set_crowd_vol(crowd_vol_of(CD_CROWD_PCVOL));
     pccrowd_set_reactions(ob_game_get(&host, CD_CROWD_REACT) != 0);
+    pcsong_set_music_timing(ob_game_get(&host, CD_MUSIC_TIMING) != 0);
 }
 static ob_game_opt cd_opts[CD_OPTS];
 static int page_setting_up;                               /* (1 while ob_game_set_ops tells cd_changed each row's first value) */
@@ -919,7 +922,7 @@ static void cd_changed(void *ctx, int index, int value)
 {
     (void)ctx;
     if (index == CD_MUSIC) { segacd_set_music(value); return; }
-    if (index == CD_CROWD || index == CD_CROWD_CARTVOL || index == CD_CROWD_CD || index == CD_CROWD_CDVOL || index == CD_CROWD_PC || index == CD_CROWD_PCVOL || index == CD_CROWD_REACT) { crowd_apply(); return; }
+    if (index == CD_CROWD || index == CD_CROWD_CARTVOL || index == CD_CROWD_CD || index == CD_CROWD_CDVOL || index == CD_CROWD_PC || index == CD_CROWD_PCVOL || index == CD_CROWD_REACT || index == CD_MUSIC_TIMING) { crowd_apply(); return; }
     if (index == CD_VOICE) { segacd_set_voice(value); return; }
     if (index == CD_SCREENS) { segacd_set_screens(value); return; }
     if (index == CD_TITLE) { segacd_set_title(value); return; }
@@ -933,6 +936,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_CAREER) { segacd_set_career(value, ending); return; }
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
     if (index == CD_ALTJERSEY) { SDL_AtomicSet(&alt_jerseys, value); return; }
+    if (index == CD_OLYMPICS) { olympics_set(value); return; }
     if (index == CD_SFX) { segacd_set_sfx(value); return; }
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_ANNOUNCER) {                          /* (turned on by the player while the timing says "talks over the face off": the PC's, right
@@ -1228,7 +1232,9 @@ static void game_page_init(void)
     cd_opts[CD_CROWD_PC] = (ob_game_opt){ "crowd_pc", "PC crowd bed", cd_off_on, 2, 0, 0, 4 };         /* (NHL 95 PC's two crowd voices, on the same crowd meter) */
     cd_opts[CD_CROWD_PCVOL] = (ob_game_opt){ "crowd_pc_vol", "PC crowd volume", (const char *const *)vols, CROWD_VOLS, CROWD_VOL_100, 0, 4 };
     static const char *const react[2] = { "Cartridge", "NHL 95 PC" };
-    cd_opts[CD_CROWD_REACT] = (ob_game_opt){ "crowd_react", "Crowd reactions", react, 2, 0, 0, 4 };   /* (when the crowd rises and its cheers, boos and groans) */
+    cd_opts[CD_CROWD_REACT] = (ob_game_opt){ "crowd_react", "Crowd reactions", react, 2, 0, 0, 4 };
+    static const char *const timing[2] = { "Genesis", "NHL 95 PC" };
+    cd_opts[CD_MUSIC_TIMING] = (ob_game_opt){ "music_timing", "In-game music timing", timing, 2, 0, 0, 3 };   /* (when the organ plays: the source stays the Music and PC crowd bed rows')*/   /* (when the crowd rises and its cheers, boos and groans) */
     static const char *const voice[3] = { "off", "speech only", "speech and music" };   /* (speech only: Ron Barr alone as on the disc) */
     cd_opts[CD_VOICE] = (ob_game_opt){ "cd_voice", "Ron Barr scouting voice", voice, 3, 0, 0, 3 };
     cd_opts[CD_SCREENS] = (ob_game_opt){ "cd_screens", "Opening screens", music, 2, 0, 0, 3 };
@@ -1282,7 +1288,8 @@ static void game_page_init(void)
         game_help[CD_CROWD_CARTVOL] = "How loud the cartridge's crowd is.";
         game_help[CD_CROWD_CD] = "The Sega CD disc's crowd bed (track 2).";
         game_help[CD_CROWD_CDVOL] = "How loud the Sega CD crowd is.";
-        game_help[CD_CROWD_PC] = "NHL 95 PC's crowd, from your NHL 95 PC files: its two crowd voices played as the PC game plays them from the crowd level (Crowd reactions says whose level), and the rink organ plays the home team's cues when the PC game does.";
+        game_help[CD_CROWD_PC] = "NHL 95 PC's crowd, from your NHL 95 PC files: its two crowd voices played as the PC game plays them from the crowd level (Crowd reactions says whose level), and the rink organ plays the home team's cues (In-game music timing says when).";
+        game_help[CD_MUSIC_TIMING] = "When the rink organ plays during a game. Genesis: the cartridge's moments (each period's start, a power play at the face off, late in a period, two seconds after a home goal, late in the third). NHL 95 PC: the PC game's (at the whistle for an offside, icing or a frozen puck, at a home goal, a power play, each period after the first; it stops at the drop). The organ is the PC crowd bed's NHL 95 PC cues, else the Sega CD's songs; the cartridge's own songs keep the Genesis timing.";
         game_help[CD_CROWD_PCVOL] = "How loud NHL 95 PC's crowd is.";
         game_help[CD_CROWD_REACT] = "When the crowd gets loud, and its cheers, boos and groans: the cartridge's, or NHL 95 PC's (its own crowd level for each hit, shot, save, post, goal and penalty, its boo and groan from your NHL 95 PC files, the cartridge's cheers and boos kept quiet). The PC crowd bed follows whichever is chosen.";
         game_help[CD_VOICE] = "Ron Barr's scouting lines from the disc; speech and music plays them over the scouting song.";
@@ -1333,6 +1340,9 @@ static void game_page_init(void)
         game_help[CD_PCCLOCK] = "The clock box and the score box. NHL 95 PC: its scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box. LED: the cartridge's own two boxes, where they are and with what they show (the period and clock over the EA logo, each team and its score), drawn in the style of NHL 95 PC's LED message board: its black frame, dotted face and yellow lettering.";
         game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window, and where the cartridge puts that text: under the referee, or on its line on the penalty screen.";
     cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
+    static const char *const nations[1 + OLYMPICS_NATIONS] = { "off", "Canada", "United States", "Sweden", "Finland", "Czechia", "Switzerland",
+                                                               "Germany", "Slovakia", "Latvia", "Denmark", "Italy", "France" };
+    cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", nations, 1 + OLYMPICS_NATIONS, 0, 0, 2 };   /* (New Playoffs: olympics.c) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
@@ -1346,6 +1356,7 @@ static void game_page_init(void)
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
         game_help[CD_ALTJERSEY] = "Choose each team's jersey on the select-sides screen (Up / Down): its usual one, the other team's colours of it (home or away), or a roster set's alternate jerseys.";
+        game_help[CD_OLYMPICS] = "New Playoffs as the 2026 Olympic men's tournament, as this country, with a roster set that has the Olympic teams (2025-26 Opening Night or Trade Deadline): qualification, quarterfinals, semifinals and the gold medal game, seeded by team rating. Off: the NHL playoffs.";
     segacd_start();
     sfxall_start();                                       /* (after segacd_start: it follows the game's sound events after it) */
     cardcolor_start();
@@ -1413,6 +1424,7 @@ static void game_page_init(void)
     pv[0][CD_PCPOPUP] = pv[1][CD_PCPOPUP] = 0; pv[2][CD_PCPOPUP] = 1;
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
+    pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;
     pv[0][CD_ROSTERS] = pv[2][CD_ROSTERS] = 0; pv[1][CD_ROSTERS] = 1;          /* (the cartridge's rosters but in Sega CD, the disc's) */
@@ -1421,7 +1433,7 @@ static void game_page_init(void)
     for (size_t k = 0; k < sizeof disc_look / sizeof *disc_look; k++) pv[2][disc_look[k]] = 1;
     pv[0][CD_CROWD] = pv[2][CD_CROWD] = 1; pv[1][CD_CROWD] = 0;                 /* (the cartridge's bed: on in Cartridge and Recommended, off on the Sega CD) */
     pv[0][CD_CROWD_CD] = 0; pv[1][CD_CROWD_CD] = 1; pv[2][CD_CROWD_CD] = 1;     /* (the disc's: on in Sega CD and Recommended) */
-    for (int p = 0; p < 3; p++) { pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = pv[p][CD_CROWD_PCVOL] = CROWD_VOL_100; pv[p][CD_CROWD_PC] = 0; pv[p][CD_CROWD_REACT] = 0; }   /* (100%; the PC's off in all, and its reactions: the cartridge's) */
+    for (int p = 0; p < 3; p++) { pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = pv[p][CD_CROWD_PCVOL] = CROWD_VOL_100; pv[p][CD_CROWD_PC] = 0; pv[p][CD_CROWD_REACT] = 0; pv[p][CD_MUSIC_TIMING] = 0; }   /* (100%; the PC's off in all, its reactions the cartridge's, the organ at the cartridge's moments) */
     pv[2][CD_DEDITHER] = OB_POSTFX_LIVE;                                       /* (the movie without the dither) */
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
     for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */

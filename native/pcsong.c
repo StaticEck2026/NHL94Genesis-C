@@ -22,6 +22,9 @@
 #include "overbar/cdimage.h"
 #include "pccrowd.h"
 #include "announcer.h"
+#include "segacd.h"
+#include "rom.h"
+#include "symbols_gen.h"
 
 #define RATE 49716
 #define TIMER_HZ 100
@@ -480,10 +483,72 @@ static int rock_ready(void)
     return 0;
 }
 
+/* ---- the Game page's "In-game music timing": when an in-game organ cue plays --------------------------------------------
+ * Genesis: the cartridge's six moments (ChooseSong's SongIndex, src/arena.c), each played with song():
+ *   0 StartPer (hockey94.asm, src/hockey.c): every period's start, the first's too;
+ *   1 / 4 LeadSong (logos94.asm, src/logos.c), from puckfaceoff2's face off: the strength (tmap) uneven and changed, the home or the
+ *     away team the stronger, played at that face off;
+ *   2 puckfaceoff (logic94.asm, src/logic.c): late in the first or second period (sflags3 bit 7, the clock under half, a minute or
+ *     more left, the clock stopped), queued (sflags8 bit 4) and played at the next face off; and puckshootout's penalty shot;
+ *   3 checkgoal (collide94.asm, src/collide.c): a home goal, played 78h frames on (songdelay, from DoGameFrame);
+ *   5 CheckLateGameSong (hockey94.asm, src/hockey.c): once a second in the third, the clock at periodendtime, played then.
+ * The cartridge's songs end on their own; stop_current_song lets the organ play out.
+ * NHL 95 PC: its own moments, PlayCrowdSample's callers (traced above): CrowdOnStoppage at the whistle (2 late, 5 at the third's
+ * periodendtime, 4 / 1, 9 6-8 11), Goal (3, the home goal, the announcer off), UpdatePowerPlayFlags (1 / 4, a power play begun
+ * with the clock stopped, the announcer off), Gameloop (0, each period after the first); Endfaceoff's StopDigiSample ends it at
+ * the drop. (PreGameIntro's and FadeOutPalCycle's cue 10, the team's tune before the anthem and after the game, is not an
+ * in-game cue.)
+ * The row only says when; the source sounds it: with the PC crowd bed (its files found) NHL 95 PC's own cue n (PlayCrowdSample: the
+ * team's row, a random cue for its FFh); else with the Sega CD's music the disc's track of the cartridge's song for cue n
+ * (cd_song); else the cartridge's own FM song, which cannot be moved: its song is the game's sound RAM (the game's state, the
+ * same on every machine of a netplay session), so its moments stay the cartridge's. At a moment of the other timing nothing is
+ * heard (the cartridge's song goes on in the game, its notes dropped: segacd_mute_song). */
+static SDL_atomic_t timing;                                          /* 1 NHL 95 PC's */
+void pcsong_set_music_timing(int pc) { SDL_AtomicSet(&timing, pc ? 1 : 0); }
+static int pc_src(void) { return SDL_AtomicGet(&K.on) && SDL_AtomicGet(&S.found) && S.lock; }
+static int cd_src(void) { return !pc_src() && segacd_music(); }
+static int pc_timing(void) { return SDL_AtomicGet(&timing) && (pc_src() || cd_src()); }
+static int log_on(void) { static int l = -1; if (l < 0) l = getenv("PCSONG_LOG") != NULL; return l; }
+
+/* the Sega CD's songs for the PC's cues: 0-5 the home team's six (TeamSongs, ChooseSong's: a 0 one of RandomSongs), 6-8 three
+ * of RandomSongs not among them and not twice (LoadRockMusic's rockrandcues, from the cartridge's own random songs), picked as
+ * LoadRockMusic picks its own, once for the home team; 9 and 11 (the rock tune, ROCKDITI) have no cartridge song */
+static int cd_team = -1, cd_rand[3];
+static int cd_song(int n)
+{
+    const uint8_t *rs = rom_ptr(SYM_RandomSongs);
+    const uint8_t *ts = rosters_team(g.HomeTeam)->songs;
+    if (cd_team != (int)g.HomeTeam) {
+        cd_team = (int)g.HomeTeam;
+        for (int i = 0; i < 3; i++) {
+            cd_rand[i] = rs[pccrowd_rand(8)];
+            for (int guard = 0; guard < 200; guard++) {
+                int c = rs[pccrowd_rand(8)], ok = 1;
+                for (int j = 0; j < 6; j++) if (ts[j] == c) ok = 0;
+                for (int j = 0; j < i; j++) if (cd_rand[j] == c) ok = 0;
+                if (ok) { cd_rand[i] = c; break; }
+            }
+        }
+    }
+    if (n < 6) return ts[n] ? ts[n] : rs[pccrowd_rand(8)];
+    if (n < 9) return cd_rand[n - 6];
+    return -1;
+}
+
+static void play_cue_cd(int n)
+{
+    int s = cd_song(n);
+    int ok = s > 0 && segacd_cue((uint16_t)s);
+    if (log_on()) fprintf(stderr, "pcsong: frame %ld cue %d on the Sega CD: song %02X%s (gsp %d clock %d)\n", native_frames(), n, s < 0 ? 0 : s,
+                          s < 0 ? " (none: no cartridge song)" : ok ? "" : " (not on the disc)", (int16_t)g.gsp, (int16_t)g.gameclock);
+}
+
 /* PlayCrowdSample (59A11) */
 static void play_cue(int n)
 {
-    if (!SDL_AtomicGet(&K.on) || !S.lock || !rock_ready()) return;
+    if (n == 10) return;                                             /* (the team's tune: the anthems are the Game page's own) */
+    if (!pc_src()) { if (cd_src()) play_cue_cd(n); return; }
+    if (!rock_ready()) return;
     if (n < 6) {
         if (K.pcm[n]) goto play;
         n = 6 + (int)pccrowd_rand(3);
@@ -494,7 +559,7 @@ play:
     SDL_LockMutex(S.lock);
     K.cue = n; K.at = 0; K.playing = 1;
     SDL_UnlockMutex(S.lock);
-    if (getenv("PCSONG_LOG")) fprintf(stderr, "pcsong: frame %ld cue %d (gsp %d clock %d)\n", native_frames(), n, (int16_t)g.gsp, (int16_t)g.gameclock);
+    if (log_on()) fprintf(stderr, "pcsong: frame %ld cue %d (gsp %d clock %d)\n", native_frames(), n, (int16_t)g.gsp, (int16_t)g.gameclock);
 }
 
 /* CrowdOnStoppage (4E71A) for the cartridge's stoppage pen */
@@ -519,28 +584,45 @@ static void crowd_on_stoppage(int pen)
  * ends the cue as the PC's Endfaceoff does */
 static void stoppage(int pen)
 {
-    if (pen < 0 && K.playing && S.lock) { SDL_LockMutex(S.lock); K.playing = 0; SDL_UnlockMutex(S.lock); }   /* (the drop: Endfaceoff's StopDigiSample) */
-    if (!SDL_AtomicGet(&K.on) || !SDL_AtomicGet(&S.found) || !g.demoflag || !S.lock || !pccrowd_new_frame()) return;
-    if (pen < 0) { rock_ready(); return; }
-    crowd_on_stoppage(pen);
+    if (pen < 0 && SDL_AtomicGet(&timing)) {                         /* (the drop: Endfaceoff's StopDigiSample, NHL 95 PC's timing) */
+        if (K.playing && S.lock) { SDL_LockMutex(S.lock); K.playing = 0; SDL_UnlockMutex(S.lock); }
+        segacd_cue_stop();
+    }
+    if (!g.demoflag || !S.lock || !pccrowd_new_frame()) return;
+    if (pen < 0) { if (pc_src()) rock_ready(); return; }
+    if (pc_timing()) crowd_on_stoppage(pen);
+}
+
+/* the cartridge's in-game song about to start (pccrowd_hook PCC_SONG, before its song()): its SongIndex; fresh 0 while a rollback
+ * plays frames again. Whether it is heard, and the PC's cue in its place at the Genesis timing */
+void pcsong_song_moment(int index, int fresh)
+{
+    uint16_t n = g.SongNum;
+    if (n == 0xFFFF || !S.lock) return;                              /* (ChooseSong's none: a highlight) */
+    int pc = pc_src(), at_pc = SDL_AtomicGet(&timing);
+    if (pc_timing() || (pc && !at_pc)) segacd_mute_song(n);          /* (not the cartridge's song: another moment, or the PC's own cue) */
+    if (!fresh || !pc || at_pc) return;
+    if (log_on()) fprintf(stderr, "pcsong: frame %ld the cartridge's song %d (SongIndex %d): the PC's cue\n", native_frames(), n, index);
+    play_cue(index);
 }
 
 /* the game's crowd moments (native/pccrowd.c): the cues of StartPer, Goal and UpdatePowerPlayFlags */
 void pcsong_crowd_event(int ev, int arg)
 {
-    if (!SDL_AtomicGet(&K.on) || !SDL_AtomicGet(&S.found) || !S.lock) return;
+    if (!S.lock) return;
+    int on = pc_timing();
     switch (ev) {
     case PCC_PERIOD:
         K.late = g.gsp < 2;                                          /* (StartPer: sflags3 bit 7) */
         K.endset = 0;
-        rock_ready();
-        if (g.gsp > 0) play_cue(0);                                  /* (Gameloop: the next period) */
+        if (pc_src()) rock_ready();
+        if (on && g.gsp > 0) play_cue(0);                            /* (Gameloop: the next period) */
         break;
     case PCC_SECOND:
         if (!K.endset && !(g.gmode & 1)) { K.endtime = (int16_t)g.periodendtime; K.endset = 1; }   /* (ResetClock's, before the cartridge's late song clears it) */
         break;
-    case PCC_GOAL: if (arg == 0 && !announcer_active()) play_cue(3); break;
-    case PCC_POWERPLAY: if ((g.gmode & 1) && !announcer_active()) play_cue(arg ? 4 : 1); break;
+    case PCC_GOAL: if (on && arg == 0 && !announcer_active()) play_cue(3); break;
+    case PCC_POWERPLAY: if (on && (g.gmode & 1) && !announcer_active()) play_cue(arg ? 4 : 1); break;
     default: break;
     }
 }

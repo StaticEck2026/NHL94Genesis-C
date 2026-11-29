@@ -85,6 +85,7 @@
 #define ROSTER 26               /* players a team: the game's roster's room (and its save RAM's) */
 #define CART_TEAMS 28
 #define PICTURES 32
+#define PLAYOFF_TILES 1098      /* the playoff screen's room for the team blocks' tiles (put_banners) */
 #define PLAYOFF_MAX 32          /* teams for the cup: the playoff screen's room for their banners */
 #define ROWS_MAX 32             /* playoff draws: the password keeps 5 bits */
 #define LEN_PHOTO 40
@@ -1346,7 +1347,21 @@ static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8
     uint32_t tb = rs->table[RS_Teamblocksmap] = at(b);
     put32(b, SYM_Teamblocksmap + c32(c, SYM_Teamblocksmap) - tb);   /* (its palette: the cartridge's) */
     put32(b, 0);
-    for (int t = 0; t < L->teams; t++) { own += t < L->playoff_teams && own_px[t]; own_all += own_px[t] != NULL; }   /* (the playoff screen's: the rest's tiles follow, DMA'd one team at a time) */
+    int need = 0;                                         /* (the cartridge's tiles the teams without banners of their own show) */
+    for (int t = 0; t < L->teams; t++) own_all += own_px[t] != NULL;
+    {
+        static uint8_t seen[2048];
+        memset(seen, 0, sizeof seen);
+        for (int t = 0; t < L->teams; t++)
+            for (int i = 0; !own_px[t] && i < 22; i++) {
+                unsigned k = c16(c, map + 4 + 2u * (uint32_t)(L->t[t].art * 22 + i)) & 0x7FF;
+                need += !seen[k]; seen[k] = 1;
+            }
+    }
+    /* the playoff screen loads them all from tile 2 (AddTeamBlock), its font, arrows, picture and sprite after
+     * them (308 tiles), its map at $B000 (tile $580): room for 1098. More teams than that: the playoff teams'
+     * only (the others never in its tree then: an Olympic tournament needs the room) */
+    for (int t = 0; t < L->teams; t++) own += own_px[t] && (need + 22 * own_all <= PLAYOFF_TILES || t < L->playoff_teams);   /* (the playoff screen's: the rest's tiles follow, DMA'd one team at a time) */
     /* of the cartridge's set, the tiles the teams without banners of their own show (their art
      * teams' rows'), in order: its whole 501 beside 22 a team of their own run past the room the
      * playoff screen loads them all into (into its background's map: the hacks' 32 take 704) */
@@ -1658,6 +1673,7 @@ static void use_cartridge(void)
     now.dir[0] = now.name[0] = 0;
     now.hash = 0;
     art_map_make();
+    olympics_apply();                                     /* (its draws: the Olympic tournament's none) */
 }
 
 static void use_built(struct built *B, const char *dir, const char *name)
@@ -1685,6 +1701,7 @@ static void use_built(struct built *B, const char *dir, const char *name)
     free(B->tables);
     B->tables = NULL;
     art_map_make();
+    olympics_apply();                                     /* (the Olympic tournament's draw, when it is on) */
 }
 
 static atomic_flag reading = ATOMIC_FLAG_INIT;   /* (one roster set read at a time: below) */

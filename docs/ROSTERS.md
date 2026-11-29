@@ -211,6 +211,15 @@ bracket, the last 8 the other. Give a power of two rows (1, 2, 4 ... 32); the ga
 Without the file, draws are made from the playoff teams' conferences (two of them, 8 or more
 teams each; else from all of them).
 
+### The Olympic tournament
+
+A roster set with the 2026 Olympic men's teams after its playoff teams (abbreviations `CAN`, `USA`, `SWE`, `FIN`,
+`CZE`, `SUI`, `GER`, `SVK`, `LAT`, `DEN`, `ITA`, `FRA`) can play their tournament: pick a country on the Game page's
+**Olympic tournament** row, then New Playoffs. The twelve are seeded by `rating`; seeds 5 to 12 play a qualification
+round (5 v 12, 6 v 11, 7 v 10, 8 v 9) while the top four wait, then the quarterfinals, semifinals and the gold medal
+game. A top-four country starts at the quarterfinals. Off, New Playoffs is the NHL's (native/olympics.c). The playoff
+screen has room for 49 teams' banners of their own; past that, only the playoff teams' are loaded there.
+
 ## The art
 
 Everything under `art/` is optional: a team with no picture shows its art team's. The pictures are
