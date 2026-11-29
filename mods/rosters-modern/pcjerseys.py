@@ -310,7 +310,7 @@ def rows(pc, season, team, art, folder=None):
         rec, rs, cmap = tp; base = own(pc, rec, rs); new = [list(c) for c in cs]
         for v in PARTS:
             c = base[v - FIRST]; src = min(cmap, key=lambda a: sum(abs(int(x) - int(y)) for x, y in zip(a, c)))
-            k = min(1, (lum(c) + 1) / (lum(src) + 1)); new[v - FIRST] = [int(round(x * k)) for x in cmap[src]]   # (its shading kept)
+            new[v - FIRST] = shade(cmap[src], PARTS[v][1]) if lum(cmap[src]) >= 60 else [int(round(x * (.6 + .4 * PARTS[v][1]))) for x in cmap[src]]   # (shaded as the PC's own jerseys are: Abdul, the inaugural record has none)
         out[k] = (name, rs, new)
     return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season)
 
@@ -353,7 +353,7 @@ def modern(pc, team, out, pals, names={}, season=''):
         if os.environ.get('PCJ_LOG'): print('mockup:', team, f[1], file=sys.stderr)
     for k, r in enumerate(out):                         # (an alternate wearing the crest of a jersey he made: his crest, its
         src = CREST_FROM.get(team)                      #  ground the alternate's body; Abdul 2026-11-29, Vegas's black)
-        if not src or not r[0].startswith('alt') or names.get(r[0]): continue
+        if not src or not r[0].startswith('alt'): continue                  # (Vegas: every alternate wears the V)
         h = next((x for x in out if x[0] == src), None)
         if h is None: continue
         hb, ab = h[2][0xA5 - FIRST], r[2][0xA5 - FIRST]; cs = [list(c) for c in r[2]]
