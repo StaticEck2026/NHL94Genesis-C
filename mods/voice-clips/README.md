@@ -68,5 +68,7 @@ count and sample count. A player or a port that decodes a file therefore gets ex
 voices changed. `pcm_sha256.csv` lists, for every file, the SHA-256 of that PCM (little-endian `int16`, no header): a loader's decode
 must reproduce it.
 
-The port's loader (`native/voiceclips.c`, PR #288) reads WAV only. Until it also decodes FLAC (`CLAUDE_FLAC_PROMPT.md` is the brief)
-it refuses every row of this folder, so **do not merge this folder's FLAC change before that loader change**, or merge them together.
+The port's loader (`native/voiceclips.c`) reads these FLAC files with dr_flac (`ext/dr_flac`), and WAV files as before: a file is
+read by its first bytes, and a row's file that is not there is tried with the other extension, so an old folder of WAVs still plays.
+`nhl94 --voice-clips mods/voice-clips --voice-verify mods/voice-clips/pcm_sha256.csv` decodes all 1,779 files and checks every one
+against its SHA-256 (it exits 0 when all match; about 13 s); `make voicetest` checks the loader on made-up WAV and FLAC files.
