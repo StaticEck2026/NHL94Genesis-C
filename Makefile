@@ -111,7 +111,7 @@ NATIVE := $(wildcard native/*.c)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c flacdec.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
 SRC    := $(wildcard src/*.c) mods/pascript.c                    # (the announcer's lines: native/announcer.c says them)
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
@@ -160,6 +160,10 @@ $(OBJ)/native/%.o: native/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(H
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) -c $< -o $@
 $(OBJ)/native/clock.o: native/costs.inc
+# dr_flac (ext/dr_flac, third-party, unmodified): its own object, its header a system one so -Werror and the warnings stay off it
+$(OBJ)/native/flacdec.o: native/flacdec.c native/flacdec.h ext/dr_flac/dr_flac.h
+	@mkdir -p $(dir $@)
+	$(CC) $(NFLAGS) -isystem ext/dr_flac -c $< -o $@
 $(OBJ)/native/net.o: build/build_id.h
 NFLAGS += -Ibuild $(OVERBAR_DEFS)
 # the build's identity, which netplay's peers compare (the same code on both): the commit, "-dirty"
