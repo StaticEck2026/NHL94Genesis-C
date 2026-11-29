@@ -303,9 +303,9 @@ static int scout_load(void)
 }
 static const uint8_t *scout_text(int n)
 {
-    if (S.vc_cur >= 0 && (n == S.vc_cur_n || (S.vc_cur_n == 0x1A && n >= 0xEA))) {   /* (its new clip's words) */
+    if (S.vc_cur != -1 && (n == S.vc_cur_n || (S.vc_cur_n == 0x1A && n >= 0xEA))) {   /* (its new clip's words; VC_SILENT none) */
         const uint8_t *t = voiceclips_scout_text(S.vc_cur);
-        if (t && !S.vc_typed) { S.vc_typed = 1; voiceclips_log("scouting-host text %.*s", (int)strcspn((const char *)t, "\r"), (const char *)t); }
+        if (t && !S.vc_typed && S.vc_cur >= 0) { S.vc_typed = 1; voiceclips_log("scouting-host text %.*s", (int)strcspn((const char *)t, "\r"), (const char *)t); }
         return t;
     }
     return scout_load() && n >= 0 && n < ST.n ? ST.text + ST.at[n] : NULL;
@@ -318,7 +318,7 @@ static int scout_hook(int what)
     if (what >= CD_SCOUT_FRAMES) {
         char name[24];
         long size;
-        if (S.vc_cur >= 0 && what - CD_SCOUT_FRAMES == S.vc_cur_n) return voiceclips_scout_frames(S.vc_cur);   /* (a new clip's length) */
+        if (S.vc_cur != -1 && what - CD_SCOUT_FRAMES == S.vc_cur_n) return voiceclips_scout_frames(S.vc_cur);   /* (a new clip's length; VC_SILENT a short hold) */
         if (!SDL_AtomicGet(&S.voice) || !segacd_disc() || !clip_name(what - CD_SCOUT_FRAMES, name, sizeof name)) return 0;
         size = ob_cd_file_size(S.cd, name);
         return size > 0 ? (int)((size * 60 + VOICE_RATE - 1) / VOICE_RATE) : 0;
@@ -455,7 +455,7 @@ void segacd_event(int ev, uint16_t n)
         S.vc_cur = voiceclips_scout_paragraph(n);         /* (the New voice clips row: this paragraph's new clip, words and length; -1 the disc's) */
         S.vc_cur_n = n;
         S.vc_typed = 0;
-        paragraph(n, S.vc_cur);
+        if (S.vc_cur != VC_SILENT) paragraph(n, S.vc_cur);   /* (VC_SILENT: nothing said) */
         break;
     case CD_EV_SCOUT_END:                     /* Start on the scouting report: his voice ends now, as the page fades out */
         voice_stop();

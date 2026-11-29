@@ -31,7 +31,9 @@ const int16_t *voiceclips_short(int role, const char *clip, const char *set, lon
  * scout_begin: the MATCHUPS screen opened with the disc's report (cd_scout_hook CD_SCOUT_ON): the paragraphs that take new
  * clips (the home team's welcome, the teams' write-ups, the matchups' players) are worked out from the game's teams and read
  * on a thread. scout_paragraph: paragraph n of the disc's numbering starts (CD_EV_PARAGRAPH): its new clip when one is ready
- * (its index), else -1 (the disc's own). The rest by that index. */
+ * (its index), VC_SILENT for a modern set's with none, else -1 (the disc's own). The rest by that index. */
+enum { VC_SILENT = -2, VC_SILENT_FRAMES = 120 };            /* scout_paragraph: a modern set's paragraph with no clip: no voice, no words,
+                                                             * its matchup on screen two seconds */
 void voiceclips_scout_begin(int disc);                     /* disc 0: not the disc's report (nothing new is said) */
 int voiceclips_scout_paragraph(int n);
 int16_t *voiceclips_scout_copy(int idx, long *len);        /* a copy of its samples (16276 Hz mono, SDL_free it); NULL not ready */

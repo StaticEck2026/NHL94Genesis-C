@@ -56,7 +56,7 @@ static struct {
     char dir[PATHMAX];
     long scout_bytes;
     /* the report on screen: the paragraphs that take a new clip, in the order the screen says them */
-    struct { int n, idx, used; } want[16];
+    struct { int n, idx, used, silent; } want[16];   /* (silent: a modern set's paragraph with no clip says nothing) */
     int nwant, gen;
 } V;
 
@@ -623,16 +623,19 @@ void voiceclips_scout_begin(int disc)
     if (set[0] || set[1]) {                                 /* (the cartridge's own teams: the disc's report, as it is) */
         static const uint8_t pos[6] = { 1, 5, 6, 3, 2, 4 };   /* (src/scout.c's: the disc's paragraph of each matchup's player) */
         int p[2] = { art[0] * 7 + 0x26, art[1] * 7 + 0x26 };
-        #define WANT(nn, ix) do { V.want[V.nwant].n = (nn); V.want[V.nwant].idx = (ix); V.want[V.nwant].used = 0; V.nwant++; } while (0)
-        WANT(0x1A, set[0] ? scout_row(set[0], abbr[0], K_WELCOME) : -1);
-        WANT(p[0], set[0] ? scout_row(set[0], abbr[0], K_TEAM) : -1);
-        WANT(p[1], set[1] ? scout_row(set[1], abbr[1], K_TEAM) : -1);
+        /* (a set of today's teams: the disc's paragraph would be about a 1993-94 player, so with no clip nothing is said, Abdul;
+         *  the 1993-94 sets' own players are the disc's, so theirs stays) */
+        int modern[2] = { set[0] && strncmp(set[0], "1993-94", 7), set[1] && strncmp(set[1], "1993-94", 7) };
+        #define WANT(nn, ix, sl) do { V.want[V.nwant].n = (nn); V.want[V.nwant].idx = (ix); V.want[V.nwant].used = 0; V.want[V.nwant].silent = (sl); V.nwant++; } while (0)
+        WANT(0x1A, set[0] ? scout_row(set[0], abbr[0], K_WELCOME) : -1, modern[0]);
+        WANT(p[0], set[0] ? scout_row(set[0], abbr[0], K_TEAM) : -1, modern[0]);
+        WANT(p[1], set[1] ? scout_row(set[1], abbr[1], K_TEAM) : -1, modern[1]);
         for (int i = 0; i < 6; i++)
             for (int s = 0; s < 2; s++) {
                 const struct RosterPlayer *pl = set[s] ? matchup_player(side[s], i + 1) : NULL;
                 char name[RS_TEXT];
                 if (pl) plain(&pl->name, name, sizeof name);
-                WANT(p[s] + pos[i], pl ? scout_player(set[s], abbr[s], name) : -1);
+                WANT(p[s] + pos[i], pl ? scout_player(set[s], abbr[s], name) : -1, modern[s]);
             }
         #undef WANT
     }
@@ -658,7 +661,11 @@ int voiceclips_scout_paragraph(int n)
         V.want[at].used = 1;
         int k = V.want[at].idx;
         if (k >= 0 && SDL_AtomicGet(&V.rows[k].ready)) idx = k;
-        else if (k >= 0) voiceclips_log("MISSING scouting-host %s (not read yet: the disc's)", V.rows[k].clip);
+        else if (k >= 0) voiceclips_log("MISSING scouting-host %s (not read yet: %s)", V.rows[k].clip, V.want[at].silent ? "nothing said" : "the disc's");
+        if (idx < 0 && V.want[at].silent) {
+            idx = VC_SILENT;
+            voiceclips_log("scouting-host paragraph %02X: no clip, nothing said", n);
+        }
     }
     SDL_UnlockMutex(V.lock);
     if (idx >= 0) voiceclips_log("scouting-host %s %s %.2f s", V.rows[idx].clip, V.rows[idx].path, (double)V.rows[idx].samples / SCOUT_RATE);
@@ -680,7 +687,8 @@ int16_t *voiceclips_scout_copy(int idx, long *len)
 
 int voiceclips_scout_frames(int idx)
 {
+    if (idx == VC_SILENT) return VC_SILENT_FRAMES;
     return idx < 0 || idx >= V.n ? 0 : (int)((V.rows[idx].samples * 60 + SCOUT_RATE - 1) / SCOUT_RATE);
 }
 
-const uint8_t *voiceclips_scout_text(int idx) { return idx < 0 || idx >= V.n ? NULL : (const uint8_t *)V.rows[idx].text; }
+const uint8_t *voiceclips_scout_text(int idx) { if (idx == VC_SILENT) return (const uint8_t *)"\r\n"; return idx < 0 || idx >= V.n ? NULL : (const uint8_t *)V.rows[idx].text; }
