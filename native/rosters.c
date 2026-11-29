@@ -64,6 +64,7 @@
 #include <sys/stat.h>
 #include "native.h"
 #include "rosters.h"
+#include "rules.h"
 #include "rom.h"
 #include "symbols_gen.h"
 #include "mdrt/zip.h"
@@ -130,6 +131,7 @@ struct team {
     struct player pl[ROSTER];
     int players, goalies, forwards;
     uint8_t line[8][7];         /* roster slots from 1, 0 nobody */
+    uint8_t f4[3];              /* the fourth forward line's LW C RW (lines.csv F4: NHL 95 PC's lines, mods/pclines.c), 0 none */
     int has_lines;
     struct { uint32_t pic; uint8_t slot; int16_t photo; } pic[PICTURES];   /* the cartridge's picture, or photo (>= 0) one of the folder's */
     int pics;
@@ -155,6 +157,7 @@ struct tables {
     uint8_t seats[ROWS_MAX][16];
     uint16_t alt[ROSTERS_MAX][ALTS][16];    /* each team's alternate jerseys, alts of them (the picture's only: not in the checksum) */
     uint8_t alts[ROSTERS_MAX];
+    uint8_t f4[ROSTERS_MAX][3];             /* each team's fourth forward line (lines.csv F4), 0 none */
     uint32_t *colour_pic;                   /* the photos in colour (art/photos/colour/NAME.png): each one's picture, its 48 x 48 RGB */
     uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3];
     int colours;
@@ -617,9 +620,19 @@ static int read_lines(char *t, struct folder *L)
         int tm, line = -1;
         if (find_team(L, get(&c, 0), &tm) < 0) return -1;
         struct team *T = &L->t[tm];
+        if (same_word(get(&c, 1), "F4")) {                 /* (the fourth forward line: NHL 95 PC's lines) */
+            for (int k = 0; k < 3; k++) {
+                int i;
+                const char *s = get(&c, 5 + k);
+                if (!*s || !strcmp(s, "#")) { T->f4[k] = 0; continue; }
+                if (find_player(T, s, slot_names[3 + k], &i) < 0) return -1;
+                T->f4[k] = (uint8_t)(i + 1);
+            }
+            continue;
+        }
         for (int k = 0; k < 8; k++)
             if (same_word(get(&c, 1), line_names[k]) || (get(&c, 1)[0] == '1' + k && !get(&c, 1)[1])) line = k;
-        if (line < 0) return fail("line: SC1 SC2 CHK PP1 PP2 PK1 PK2 L8 (or 1-8), not \"%s\"", get(&c, 1));
+        if (line < 0) return fail("line: SC1 SC2 CHK PP1 PP2 PK1 PK2 L8 (or 1-8) or F4, not \"%s\"", get(&c, 1));
         if (T->has_lines & 1 << line) return fail("%s: line %s twice", T->abbr, line_names[line]);
         T->has_lines |= 1 << line;
         for (int k = 0; k < 7; k++) {
@@ -1597,6 +1610,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     for (int t = 0; t < L->teams; t++) {                 /* (its alternate jerseys: the select-sides screen's) */
         memcpy(B->tables->alt[t], L->t[t].alt, sizeof B->tables->alt[t]);
         B->tables->alts[t] = (uint8_t)L->t[t].alts;
+        memcpy(B->tables->f4[t], L->t[t].f4, 3);
     }
     if (L->dir[0] && L->dir[0] != '@') colour_photos(L, photo_at, B->tables);   /* (a folder's or a package's: the built-in sets have none) */
     memcpy(B->tables->seats, L->seats, 16u * (uint32_t)L->rows);
@@ -1627,6 +1641,8 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
                           (uint8_t)(rs->playoff_rows >> 8), (uint8_t)rs->playoff_rows };
     h = fnv64(fnv64(fnv64(h, counts, sizeof counts), rs->art, sizeof rs->art), rs->block, sizeof rs->block);
     h = tables_hash(h, B->tables->team, L->teams, B->tables->seats, L->rows);
+    for (int t = 0; t < L->teams; t++)                    /* (a fourth line plays: NHL 95 PC's lines) */
+        if (B->tables->f4[t][0] | B->tables->f4[t][1] | B->tables->f4[t][2]) h = fnv64(fnv64(h, &t, sizeof t), B->tables->f4[t], 3);
     if (memcmp(rs->hiscore_at, rosters_cartridge.hiscore_at, sizeof rs->hiscore_at))   /* (a roster set with the cartridge's keeps its checksum) */
         h = fnv64(h, rs->hiscore_at, sizeof rs->hiscore_at);
     B->hash = h ? h : 1;                                  /* (0 is the cartridge's) */
@@ -1640,13 +1656,21 @@ static int pack_files(const char *dir, mdrt_zip_writer *w, int *count);
 static char next_dir[512];
 
 /* the roster set's in play: its teams' alternate jerseys, its photos in colour (use_built) */
-static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; uint8_t alts[ROSTERS_MAX]; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours; } extra;
+static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours; } extra;
 
 static void extra_free(void)
 {
     free(extra.colour_pic);
     free(extra.colour_rgb);
     memset(&extra, 0, sizeof extra);
+}
+
+/* pclines_f4_hook: the roster set's fourth line of team (mods/pclines.c), 1 when it has a whole one */
+static int f4_of(uint16_t team, uint8_t f4[3])
+{
+    if (team >= ROSTERS_MAX || !extra.f4[team][0] || !extra.f4[team][1] || !extra.f4[team][2]) return 0;
+    memcpy(f4, extra.f4[team], 3);
+    return 1;
 }
 
 int rosters_jerseys(uint16_t team) { return team < ROSTERS_MAX ? extra.alts[team] : 0; }
@@ -1694,6 +1718,8 @@ static void use_built(struct built *B, const char *dir, const char *name)
     memcpy(roster_seats, B->tables->seats, sizeof roster_seats);
     extra_free();
     memcpy(extra.alt, B->tables->alt, sizeof extra.alt);
+    memcpy(extra.f4, B->tables->f4, sizeof extra.f4);
+    pclines_f4_hook = f4_of;
     memcpy(extra.alts, B->tables->alts, sizeof extra.alts);
     extra.colour_pic = B->tables->colour_pic;
     extra.colour_rgb = B->tables->colour_rgb;

@@ -8,6 +8,7 @@ as balanced as the cartridge does)."""
 import json, os, sys, csv, unicodedata, math, collections
 import numpy as np
 from fetch import get, API
+import lines
 
 M = W + '/'
 CART = M + 'cart/'
@@ -207,42 +208,6 @@ def team_ratings(key, abbr):
     return dict(rating=rating, offense=int(round(7 * gf)), defense=int(round(7 * (1 - ga))), pp=int(round(1 + 3 * pp)),
                 pk=int(round(1 + 3 * (1 - pk))), home=2, away=2)
 
-# ---- lines -------------------------------------------------------------------------------------------
-def make_lines(G, F, D, key):
-    def ti(p, k): return (pick(key, 'skater/timeonice', p['id']) or {}).get(k) or 0
-    pos = {p['id']: (landing(p['id']).get('position') or 'C') for p in F}
-    Fs = sorted(F, key=lambda p: -p['toi']); Ds = sorted(D, key=lambda p: -p['toi'])
-    shootsL = {p['id']: (landing(p['id']).get('shootsCatches') or 'L') == 'L' for p in D}
-    def trio(fw):
-        fw = list(fw); out = {}
-        for slot, want in (('C', 'C'), ('LW', 'L'), ('RW', 'R')):
-            c = [p for p in fw if pos[p['id']] == want] or fw
-            if c: out[slot] = c[0]; fw.remove(c[0])
-        return out
-    def pair(ds):
-        ds = list(ds)
-        if len(ds) < 2: return {'LD': ds[0] if ds else None, 'RD': None}
-        a, b = ds[0], ds[1]
-        if not shootsL[a['id']] and shootsL[b['id']]: a, b = b, a
-        return {'LD': a, 'RD': b}
-    fl = [Fs[i:i + 3] for i in range(0, 12, 3)]
-    dp = [Ds[i:i + 2] for i in range(0, 6, 2)]
-    def extra(used, pool):
-        for p in pool:
-            if p not in used: return p
-    rows = {}
-    def line(name, ds, fs, xpool):
-        L = dict(pair(ds)); L.update(trio(fs)); used = [v for v in L.values() if v]
-        L['X'] = extra(used, xpool); rows[name] = L
-    line('SC1', dp[0], fl[0], Fs); line('SC2', dp[1], fl[1], Fs)
-    line('CHK', dp[2] if len(dp) > 2 and len(dp[2]) == 2 else dp[1], fl[2], Fs[6:] + Fs)
-    ppF = sorted(F, key=lambda p: -ti(p, 'ppTimeOnIcePerGame')); ppD = sorted(D, key=lambda p: -ti(p, 'ppTimeOnIcePerGame'))
-    line('PP1', ppD[0:2], ppF[0:3], ppF); line('PP2', ppD[1:3] if len(ppD) > 2 else ppD[0:2], ppF[3:6], ppF[3:] + ppF)
-    pkF = sorted(F, key=lambda p: -ti(p, 'shTimeOnIcePerGame')); pkD = sorted(D, key=lambda p: -ti(p, 'shTimeOnIcePerGame'))
-    line('PK1', pkD[0:2], pkF[0:3], pkF); line('PK2', pkD[2:4] if len(pkD) > 3 else pkD[0:2], pkF[3:6], pkF[3:] + pkF)
-    line('L8', dp[1], fl[3] if len(fl) > 3 and len(fl[3]) == 3 else fl[2], Fs)
-    return rows
-
 # ---- writing a set -----------------------------------------------------------------------------------
 def team_info():
     st = json.load(open(M + 'cur_stand.json'))['standings']
@@ -304,14 +269,19 @@ def build(key, out):
         allp = G + F + D
         nums = collections.Counter(num(p) for p in allp)
         def ref(p): return nm(p) if nums[num(p)] > 1 else num(p)
-        lines = make_lines(G, F, D, key)
-        g0 = G[0]
-        for ln, L in lines.items():
-            Ls.append([t, ln, ref(g0)] + [ref(L[s]) if L.get(s) else '' for s in ('LD', 'RD', 'LW', 'C', 'RW', 'X')])
+        posF = {p['id']: (landing(p['id']).get('position') or 'C') for p in F}
+        src = (lines.from_dfo(t, G, F, D, nm, num) if key == 'current' else
+               lines.from_shifts(key, t, dressed[key][t], F, D))
+        if src.get('missing'): report.setdefault('missing', []).extend(f'{t} {n}' for n in src['missing'])
+        rows, g0 = lines.rows(src, G, F, D, lambda p: posF.get(p['id'], 'C'),
+                              lambda p: (landing(p['id']).get('shootsCatches') or 'L') == 'L', lambda p: p['toi'])
+        for ln, L in rows.items():
+            Ls.append([t, ln, ref(g0) if ln != 'F4' else ''] + [ref(L[s]) if L.get(s) else '' for s in ('LD', 'RD', 'LW', 'C', 'RW', 'X')])
         for i, p in enumerate(allp):                        # (no photo of him: the cartridge's stock picture)
             have = os.path.exists(os.path.join(out, 'art', 'photos', f"P{p['id']}.png"))
             Pics.append([t, ref(p), f"P{p['id']}" if have else ('NoPicGoalie1' if p in G else 'NoPicSkater1')])
         report[t] = dict(G=len(G), F=len(F), D=len(D))
+    for m in report.pop('missing', []): print('  not on the roster, replaced:', m)
     def w(fn, head, rows):
         with open(os.path.join(out, fn), 'w', newline='') as fh:
             c = csv.writer(fh); c.writerow(head); c.writerows(rows)

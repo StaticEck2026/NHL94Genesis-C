@@ -25,6 +25,7 @@ static const char *const stars_names[2] = { "cartridge", "NHL 95 PC" };   /* (RU
 static const char *const passing_names[2] = { "NHL 94 Genesis", "NHL 95 PC" };   /* (RULE_PASSING: mods/pass.c) */
 static const char *const benchfall_names[3] = { "cartridge", "NHL 95 PC", "random" };   /* (RULE_BENCHFALL: mods/benchfall.c) */
 static const char *const cup_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_CUP: mods/cup.c) */
+static const char *const pclines_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_PCLINES: mods/pclines.c) */
 static const char *const goalie_names[5] = { "NHL 94 Genesis", "NHL 95 PC", "NHL 96 Genesis", "NHL 95 Genesis", "NHL 96 PC" };   /* (mods/goalie.c; the numbers kept from the first two) */
 
 /* the rules */
@@ -62,6 +63,7 @@ const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_ONETIMER] = { "rules.one_timers", "One-timers", 2, passing_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_BENCHFALL] = { "rules.bench_fall", "Bench fall", 3, benchfall_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CUP] = { "rules.cup_celebration", "Stanley Cup celebration", 2, cup_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_PCLINES] = { "rules.pc_lines", "Lines", 2, pclines_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* a choice's value: its number, or (a list's) its index */
@@ -242,7 +244,7 @@ const char *rules_arg(const char *arg)
  * none in a netplay session, whose states stay in memory and whose hash the peers compare), then
  * (version 6) the referee's REFEREE_STATE_SIZE bytes (RULE_REFEREE: mods/referee.c), then (version 7) the
  * pause's HOLD_STATE_SIZE (RULE_HOLD, the anthems: mods/hold.c), then (version 8) the goal siren's
- * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c), then (version 18) the one-timer's PASS_STATE_SIZE (RULE_ONETIMER: mods/pass.c). The
+ * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c), then (version 18) the one-timer's PASS_STATE_SIZE (RULE_ONETIMER: mods/pass.c), then (version 19) the PC lines' PCLINES_STATE_SIZE (RULE_PCLINES: mods/pclines.c). The
  * roster set's tables are in the ROM the state's RAM points into, so a state loads with its own
  * roster set or not at all. Version 18 is this layout; version 17 is it without the one-timer's part (none then, none armed); version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (now 2,
  * "wide play": a state from before loads as it was played; 1 is now the wide picture alone); version 12 is it without the referee's walk (none then); version 11 is it with the referee's part before his penalty call (REFEREE_STATE_SIZE_11 bytes); version 10 is it with the referee's part before his fight watch (REFEREE_STATE_SIZE_10 bytes); version 9 is it with the referee's part before his skating (REFEREE_STATE_SIZE_9 bytes); version 8 is it without the moves (none then); version 7 is it without the siren (none then); version 6 without the pause (none then),
@@ -266,7 +268,7 @@ size_t rules_state_save(void *user, uint8_t *out)
     size_t n = strlen(dir) > 255 ? 255 : strlen(dir), at = 2 + RULE_COUNT;
     if (out) {
         uint64_t h = rosters_hash();
-        out[0] = 18;
+        out[0] = 19;
         out[1] = RULE_COUNT;
         memcpy(out + 2, rules, RULE_COUNT);
         for (int k = 0; k < 8; k++) out[at + k] = (uint8_t)(h >> (56 - 8 * k));
@@ -279,8 +281,9 @@ size_t rules_state_save(void *user, uint8_t *out)
         hold_walk_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE);
         goalie_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE);
         pass_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE);
+        pclines_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE);
     }
-    return at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE;
+    return at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE + PCLINES_STATE_SIZE;
 }
 
 /* the referee's part of a version's state (6 to 9: before his skating; 10: before his fight watch; 11: before his penalty call; 12 to 16: before his
@@ -293,12 +296,12 @@ static size_t ref_size(int v) { return v >= 17 ? REFEREE_STATE_SIZE : v >= 12 ? 
 /* where the roster set's part starts in a state's part, or 0 when it is not this build's */
 static size_t roster_part(const uint8_t *in, size_t size)
 {
-    if (size < 2 || in[0] < 4 || in[0] > 18) return 0;
+    if (size < 2 || in[0] < 4 || in[0] > 19) return 0;
     if (in[0] == 4 ? in[1] > OLD4_COUNT : in[1] > RULE_COUNT) return 0;
     size_t at = 2u + in[1] + (in[0] == 4 ? 64u : 0u);       /* (version 4: the plus/minus stats) */
     size_t tail = ref_size(in[0]) + (in[0] >= 7 ? HOLD_STATE_SIZE : 0) + (in[0] >= 8 ? HOLD_SIREN_SIZE : 0)
                   + (in[0] >= 9 ? MOVES_STATE_SIZE : 0) + walk_size(in[0])
-                  + (in[0] >= 15 ? GOALIE_STATE_SIZE : 0) + (in[0] >= 18 ? PASS_STATE_SIZE : 0);   /* (version 6: the referee; 7: the pause; 8: the siren; 9: NHL 95's moves; 13: the referee's walk; 15: the goalie's poke wait; 16: the announcer's; 18: the one-timer's) */
+                  + (in[0] >= 15 ? GOALIE_STATE_SIZE : 0) + (in[0] >= 18 ? PASS_STATE_SIZE : 0) + (in[0] >= 19 ? PCLINES_STATE_SIZE : 0);   /* (version 6: the referee; 7: the pause; 8: the siren; 9: NHL 95's moves; 13: the referee's walk; 15: the goalie's poke wait; 16: the announcer's; 18: the one-timer's) */
     return size >= at + 9 && size - tail >= at + 9 && size == at + 9 + in[at + 8] + tail ? at : 0;
 }
 
@@ -344,6 +347,8 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     const uint8_t *walk = in[0] >= 13 ? moves + MOVES_STATE_SIZE : NULL;   /* (before version 13: none, he walks from the puck) */
     const uint8_t *goalie = in[0] >= 15 ? walk + walk_size(in[0]) : NULL;   /* (before version 15: none, no poke waited on) */
     const uint8_t *onetimer = in[0] >= 18 ? goalie + GOALIE_STATE_SIZE : NULL;   /* (before version 18: none, none armed) */
+    const uint8_t *lines = in[0] >= 19 ? onetimer + PASS_STATE_SIZE : NULL;   /* (before version 19: none, the PC's lines start afresh) */
+    if (lines && pclines_state_check(lines) < 0) { fprintf(stderr, "the state: the lines' part is not one of this game's\n"); return -1; }
     if (onetimer && onetimer[0] > 1) { fprintf(stderr, "the state: the one-timer's part is not one of this game's\n"); return -1; }
     if (hold_walk_check(walk, walk_size(in[0])) < 0) { fprintf(stderr, "the state: the referee's walk's part is not one of this game's\n"); return -1; }
     if (referee && referee_state_load(referee, ref_size(in[0])) < 0) { fprintf(stderr, "the state: the referee's part is not one of this game's\n"); return -1; }
@@ -358,5 +363,6 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     hold_walk_load(walk, walk_size(in[0]));                /* (checked above; before version 13: from the puck) */
     goalie_state_load(goalie);                             /* (before version 15: no poke waited on) */
     pass_state_load(onetimer);                             /* (checked above; before version 18: none armed) */
+    pclines_state_load(lines);                             /* (checked above; before version 19: afresh) */
     return 0;
 }

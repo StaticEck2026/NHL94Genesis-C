@@ -231,6 +231,7 @@ void linebar(uint16_t line, struct Team *tm)
  * that line's skaters. */
 uint16_t getlinee(uint16_t line, struct Team *tm)
 {
+    if (RULE(RULE_PCLINES) && line >= 8) return pclines_energy(line, tm);   /* (rules: NHL 95 PC's forward line, mods/pclines.c) */
     const uint8_t *a1 = tm->tmlines[line];                    /* the line set */
     const uint8_t *prio = rom_ptr(SYM_priolist);
     uint32_t d0 = 0;

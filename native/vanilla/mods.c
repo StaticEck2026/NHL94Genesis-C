@@ -138,3 +138,11 @@ uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa) { (void)o; retur
 uint16_t mod_frame(uint16_t fr) { return fr; }
 int mod_frame_pc(uint16_t fr) { (void)fr; return -1; }
 const uint8_t *mod_spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }
+
+/* mods/pclines.c: NHL 95 PC's lines. The cartridge's own line sets, box and CompLine. */
+const uint8_t *pclines_line(struct Team *tm) { return tm->tmlines[tm->tmline]; }
+uint16_t pclines_energy(uint16_t line, struct Team *tm) { (void)line; (void)tm; return 0; }
+int16_t pclines_choice(int16_t choice, int16_t d2, struct Team *tm, const uint8_t *tab) { (void)choice; (void)d2; (void)tm; (void)tab; return -1; }
+void pclines_name(uint16_t line) { Fprintsmall(SYM_linelist, line); }
+uint16_t pclines_edit(const struct Team *tm) { return tm->tmline; }
+void pclines_compline(struct Team *team, struct Team *o) { (void)team; (void)o; }
