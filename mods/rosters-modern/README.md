@@ -1,17 +1,18 @@
 # Modern roster sets (2025-26 and current)
 
-Scripts that make three roster folders for the game from the NHL's own data:
+Scripts that make four roster folders for the game from the NHL's own data:
 
 | Set | Folder | Teams and players | Stats behind the ratings |
 | --- | --- | --- | --- |
 | 2025-26 Opening Night | `sets/opening` | each team's dressed players in its first 3 games of 2025-26 | 2024-25 (early 2025-26 for players new to the league) |
 | 2025-26 Trade Deadline | `sets/deadline` | the first 3 games on or after March 7, 2026 | 2025-26 to the deadline |
-| Current | `sets/current` | the last 3 games before the day it is run | the last 12 months |
+| 26-27 Opening Night | `sets/opening27` | each team's dressed players in its first 3 games of 2026-27 | 2025-26 (early 2026-27 for players new to the league) |
+| 26-27 Current | `sets/current` | the last 3 games before the day it is run | the last 12 months |
 
-32 teams each, no All-Star teams. The folders are the game's roster format (docs/ROSTERS.md): copy one into `rosters/`
+32 NHL teams each; the two 2026-27 sets also hold the 2027 All-Star teams (below). The folders are the game's roster format (docs/ROSTERS.md): copy one into `rosters/`
 beside the game and choose it on the Rosters page, the Game page's Rosters row, or the setup menu's Rosters line.
 
-The built sets are here, ready to use: `sets/opening`, `sets/deadline` and `sets/current` (Abdul 2026-11-28: "Put
+The built sets are here, ready to use: `sets/opening`, `sets/deadline`, `sets/opening27` and `sets/current` (Abdul 2026-11-28: "Put
 everything in the mod folder in the c port repo for now"). Opening and Deadline also hold the 12 Olympic men's teams
 (below). The logos, photos and jersey colours in them are the NHL's and nhluniforms.com's, so this folder stays in
 this private repository and is never copied to a public one. The game's vanilla code (`src/`) does not read any of it:
@@ -24,6 +25,8 @@ Run them in this order from the repository's folder. Each one caches what it dow
 1. `fetch.py`: the schedules and box scores; writes `dressed.json` (who dressed for each team in each set's games).
 2. `stats.py`: the NHL stats reports (summary, real time, time on ice, penalties, percentages, per game; goalies'
    summary and advanced) for each set's window; writes `stats.json`.
+2b. `teamstats.py`: each set's team stats (the team ratings) as `teamstats.json`, and the standings (cities, nicknames,
+   conferences) as `cur_stand.json`.
 3. `edge.py`: NHL EDGE skating speed, bursts over 20 mph and hardest shot; writes `edge.json`.
 4. `logos.py`: each team's logo from nhl.com's SVG: the game's own 16-colour logo (`<season>/`), and the same logo in
    full colour at the game's 48 x 48, clear round it: `rgba/` from the light SVG (the main menu, on white) and
@@ -55,7 +58,11 @@ Run them in this order from the repository's folder. Each one caches what it dow
 8b. `pcjerseys.py <NHL95.iso or a folder with HOMEPALS.BIN, AWAYPALS.BIN and the .PPV banks> <set folder> <season>`:
    `pcjerseys.csv`, every `colours.csv` jersey for NHL 95 PC's sprites (see below).
 9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
-10. `allstar.py <NHL95.iso> sets/current`: adds the 2027 All-Star teams to the 2026-27 sets (again after a rebuild: it replaces its own).
+   26-27 Opening Night (`build.py opening27`) is the same season as Current, so it takes Current's jerseys, logos,
+   centre ice and head shots from `sets/current` (then Deadline's and Opening's; the 25 players in none of them got
+   theirs from `photos.py`); run it after Current. `stats.py`, `edge.py` and `teamstats.py` take window or set names to
+   fetch only those.
+10. `allstar.py <NHL95.iso> sets/opening27 sets/current`: adds the 2027 All-Star teams to the 2026-27 sets (again after a rebuild: it replaces its own).
 
 ## Where the lines come from
 

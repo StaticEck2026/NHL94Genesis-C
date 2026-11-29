@@ -14,9 +14,10 @@ M = W + '/'
 CART = M + 'cart/'
 SETS = {'opening': ('2025-26 Opening Night', 'opening', '2025-26', 20252026),
         'deadline': ('2025-26 Trade Deadline', 'deadline', '2025-26', 20252026),
+        'opening27': ('26-27 Opening Night', 'opening27', '2026-27', 20262027),
         'current': ('26-27 Current', 'current', '2026-27', 20262027)}
 ORDER = {'opening': 1, 'deadline': 2, 'opening27': 3, 'current': 4}   # (rosters.ini's order: the game's list by season, Abdul 2026-11-29)
-EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'current': (20262027, 20252026)}
+EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'opening27': (20252026, 20262027), 'current': (20262027, 20252026)}
 # the cartridge team whose songs, matchup colours and banner art a team borrows
 ART = {'ANA': 'ANH', 'BOS': 'BOS', 'BUF': 'BUF', 'CAR': 'HFD', 'CBJ': 'NYR', 'CGY': 'CGY', 'CHI': 'CHI', 'COL': 'QUE',
        'DAL': 'DAL', 'DET': 'DET', 'EDM': 'EDM', 'FLA': 'FLA', 'LAK': 'LA', 'MIN': 'DAL', 'MTL': 'MTL', 'NJD': 'NJ',
@@ -65,7 +66,7 @@ def st(win, rep, pid):
     return stats[win][rep].get(str(pid))
 
 def stat_windows(key):
-    return ('opening', 'opening_fb') if key == 'opening' else (key,)
+    return (key, key + '_fb') if key in ('opening', 'opening27') else (key,)
 
 def pick(key, rep, pid):
     """the window's row of a report; for opening, last season's, else the first months of this one"""
@@ -197,8 +198,8 @@ def goalie_ratings(key, G, team_starts):
 
 # ---- the team's ratings ------------------------------------------------------------------------------
 def team_ratings(key, abbr):
-    ts = (teamstats['opening'] if key == 'opening' else teamstats[key])[abbr]
-    allt = list((teamstats['opening'] if key == 'opening' else teamstats[key]).values())
+    ts = teamstats[key][abbr]
+    allt = list(teamstats[key].values())
     def pct(v, arr): arr = sorted(arr); return sum(1 for a in arr if a <= v) / len(arr)
     gf = pct(ts['goalsForPerGame'], [t['goalsForPerGame'] for t in allt])
     ga = pct(-ts['goalsAgainstPerGame'], [-t['goalsAgainstPerGame'] for t in allt])
@@ -229,6 +230,24 @@ def unique_numbers(rows):
     """a number two wear: lines name them"""
     c = collections.Counter(r['num'] for r in rows); return c
 
+REPO_SETS = os.path.dirname(os.path.abspath(__file__)) + '/sets/'
+SAME_ART = {'opening27': ('current', 'deadline', 'opening')}   # (a set of the same season as one already made: its jerseys, logos, centre ice, photos)
+def same_art(src, out, teams):
+    """the jerseys (colours.csv, pcjerseys.csv), logos and centre ice of the set src (in the repo), for these teams"""
+    import shutil
+    src = REPO_SETS + src
+    for fn in ('colours.csv', 'pcjerseys.csv'):
+        if not os.path.exists(os.path.join(src, fn)): continue
+        rows = list(csv.reader(open(os.path.join(src, fn))))
+        with open(os.path.join(out, fn), 'w', newline='') as fh:
+            csv.writer(fh).writerows([rows[0]] + [r for r in rows[1:] if r and r[0] in teams])
+    for sub in ('logos', 'logos/rgba', 'logos/dark', 'ice', 'ice/rgba', 'ice/text', 'ice/line'):
+        d = os.path.join(src, 'art', sub)
+        if not os.path.isdir(d): continue
+        os.makedirs(os.path.join(out, 'art', sub), exist_ok=True)
+        for f in sorted(os.listdir(d)):
+            if f.endswith('.png') and f.split('.')[0].split('_')[0] in teams: shutil.copy(os.path.join(d, f), os.path.join(out, 'art', sub, f))
+
 def build(key, out):
     title, _, uni_season, season = SETS[key]
     os.makedirs(out, exist_ok=True)
@@ -241,6 +260,17 @@ def build(key, out):
     allG = [(t, p) for t in teams for p in R[t][0]]
     allF = [(t, p) for t in teams for p in R[t][1]]
     allD = [(t, p) for t in teams for p in R[t][2]]
+    if key in SAME_ART:                                   # (photos: the head shots of the set this one shares a season with, else another's)
+        import shutil
+        for p in allG + allF + allD:
+            f = f"P{p[1]['id']}.png"
+            for d in SAME_ART[key]:
+                src = os.path.join(REPO_SETS, d, 'art', 'photos')
+                if not os.path.exists(os.path.join(src, f)): continue
+                for sub in ('', 'colour'):
+                    if os.path.exists(os.path.join(src, sub, f)):
+                        os.makedirs(os.path.join(out, 'art', 'photos', sub), exist_ok=True); shutil.copy(os.path.join(src, sub, f), os.path.join(out, 'art', 'photos', sub, f))
+                break
     rat = {}
     for grp, pos in ((allF, 'F'), (allD, 'D')):
         rr = skater_ratings(key, [p for _, p in grp], pos)
@@ -292,6 +322,9 @@ def build(key, out):
     w('goalies.csv', ['team', 'number', 'name'] + GK + ['start'], Gs)
     w('lines.csv', 'team,line,G,LD,RD,LW,C,RW,X'.split(','), Ls)
     w('pictures.csv', ['team', 'number', 'picture'], Pics)
+    if key in SAME_ART:
+        same_art(SAME_ART[key][0], out, teams); open(os.path.join(out, 'rosters.ini'), 'w').write(f"# {title}: the NHL's own rosters and stats (api-web.nhle.com), made by mods/rosters-modern\nname = {title}\norder = {ORDER[key]}\nplayoff_teams = 32\n")
+        return report
     import uniforms, shutil                               # (the jerseys, nhluniforms.com's; the logos, nhl.com's)
     w('colours.csv', ['team', 'palette', 'colours', 'name'], [[t, n, ' '.join('%04X' % c for c in pal), uniforms.names(uni_season, t, ART[t]).get(n, '')]
                                                        for t in teams for (_, n, pal) in uniforms.rows(uni_season, t, ART[t])])
