@@ -24,6 +24,10 @@ int segacd_present(uint32_t *frame, int w, int h);   /* a w x h ARGB frame in a 
 void segacd_event(int ev, uint16_t n);   /* (cd_event_hook) */
 int segacd_song_on_cd(void);             /* (sfxall.c) the song plays from the disc now */
 int segacd_sfx_taken(int id);            /* (sfxall.c) the disc plays effect id in place of the cartridge's */
+int segacd_music(void);                  /* the disc's songs are on (the Music row, a disc found) */
+void segacd_mute_song(uint16_t n);       /* (the in-game music timing) the next song started, when it is n, is not heard */
+int segacd_cue(uint16_t n);              /* (the in-game music timing) song n's track now; 0 when the disc has none */
+void segacd_cue_stop(void);              /* that track stopped (NHL 95 PC's drop) */
 uint8_t segacd_ym(int port, uint8_t v);  /* a YM2612 port write on its way to the chip: v, or the song's notes dropped */
 uint8_t segacd_psg(uint8_t v);           /* a PSG write on its way to the chip */
 void segacd_mix(int16_t *out, int frames, unsigned rate);   /* the disc's track into a frame of sound */

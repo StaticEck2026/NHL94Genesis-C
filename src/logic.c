@@ -2920,6 +2920,7 @@ void puckshootout(struct Team *tm, struct SortObj *o)
             g.HmTeam = g.HomeTeam;
             g.SongIndex = 2;
             ChooseSong();
+            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 2);   /* (the host's in-game music timing: native/pcsong.c) */
             song((int16_t)g.SongNum);
         }
         g.gmode |= 1 << gmclock;
@@ -3177,6 +3178,7 @@ void puckfaceoff(struct Team *tm, struct SortObj *o)
                 ChooseSong();
                 if (RULE(RULE_CD_SONGS)) {              /* (rules: the Sega CD clears the flag only here and plays the song now) */
                     g.sflags3 &= (uint8_t)~0x80;
+                    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 2);   /* (the host's in-game music timing: native/pcsong.c) */
                     song((int16_t)g.SongNum);
                 } else
                     g.sflags8 |= 0x10;
@@ -3587,6 +3589,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     else if (g.sflags8 & 0x10) play = 1;
     if (play) {
         g.sflags8 &= (uint8_t)~0x10;
+        if (pccrowd_hook) pccrowd_hook(PCC_SONG, g.SongIndex);   /* (the host's in-game music timing: native/pcsong.c) */
         song((int16_t)g.SongNum);
     }
     g.palcount = 0x18;

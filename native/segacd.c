@@ -47,6 +47,8 @@ static struct {
     double at;                              /* its frame, at 44.1 kHz */
     long frames;                            /* its length */
     int song_on_cd;                         /* the game's song is the disc's now: its FM notes are dropped */
+    int mute_song;                          /* (the in-game music timing, native/pcsong.c) song n + 1 about to start is not heard; 0 none */
+    int cue_track;                          /* the track a cue of NHL 95 PC's timing started (pcsong: segacd_cue), 0 none */
     uint8_t fx_slot[8];                     /* a track slot's effect is the disc's: its FM notes and samples are dropped */
     int crowd_live;                         /* frames left of the game's crowd (updatesound) */
     float duck;                             /* the song's level under the rink announcer, 1 none (the mixer's) */
@@ -390,6 +392,12 @@ void segacd_event(int ev, uint16_t n)
     switch (ev) {
     case CD_EV_SONG: {
         S.song_on_cd = 0;
+        if (S.mute_song) {                    /* (another source sounds it, or another moment: its FM notes dropped, no track) */
+            int m = S.mute_song - 1;
+            S.mute_song = 0;
+            if (m == n) { S.song_on_cd = 1; if (cd_log()) fprintf(stderr, "segacd: frame %ld song %02X not heard (the in-game music timing)\n", native_frames(), n); break; }
+        }
+        S.cue_track = 0;
         if (n == 0x7A && SDL_AtomicGet(&S.voice) == 1 && segacd_disc()) {   /* Ron Barr alone, as on the disc: no song */
             if (S.track && !S.bed) stop_why("Ron Barr");
             S.song_on_cd = 1;
@@ -458,6 +466,25 @@ void segacd_event(int ev, uint16_t n)
 int segacd_song_on_cd(void) { return S.song_on_cd; }
 /* (native/sfxall.c) sound effect id plays from the disc in place of the cartridge's (as CD_EV_SFX decides) */
 int segacd_sfx_taken(int id) { return !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id); }
+/* the in-game music timing (native/pcsong.c): the disc can play the game's songs; the next song n started is not heard (its
+ * notes dropped, no track); song n's track played now as a cue of NHL 95 PC's timing; that cue stopped (the PC's drop) */
+int segacd_music(void) { return music_on(); }
+void segacd_mute_song(uint16_t n) { S.mute_song = n + 1; }
+static int song_track_of(uint16_t n) { return n >= 0x30 && n <= 0x77 ? n - 0x29 : 0; }
+int segacd_cue(uint16_t n)
+{
+    int track = song_track_of(n);
+    if (!music_on() || !track || ob_cd_track_frames(S.cd, track) <= 0) return 0;
+    S.track = 0;                              /* (a cue again from its start, as PlayDigiSample's) */
+    play_why(track, 0, 0, "NHL 95 PC's timing");
+    S.cue_track = track;
+    return 1;
+}
+void segacd_cue_stop(void)
+{
+    if (S.cue_track && S.track == S.cue_track && !S.bed) stop_why("the drop: NHL 95 PC's timing");
+    S.cue_track = 0;
+}
 
 /* the slot of the game's song (its stream at or past the first song's), its track, or -1 */
 static int song_track(void)
