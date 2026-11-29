@@ -93,6 +93,16 @@ banners (9 + 8 = 17 pixels: the line of text and its frame), centred across the 
 **Score box** (shown with any LED style): **Two-line** is the cartridge's score box as above; **One-line** draws it as one short box,
 "AWY 1 HOM 2", the away team then the home team, at the box's right edge and bottom.
 
+**Score box: NHL 92** (with any Clock and score but NHL 95 PC, whose scoreboard has the scores; it needs no PC files) is not the
+PC's either: the cartridge's own score box, where it is and in its own frame, laid out as NHL 92's (penalty.asm printscores1: the box
+8 x 5 at column 24, row 23, DoSmallLogo's 2 x 2 cell logos at columns 25 and 29 of rows 24-25, the scores under them). Its inside is
+cleared to its own colour, the away team's crest drawn in columns 1-2 and the home team's in 5-6 of rows 1-2, and each score moved
+under its crest, in the cartridge's own big digits (the score's two cells from rows 1 and 3). The crests are NHL 92's look, not its
+art: each team's logo as the game has it (the roster set's or the cartridge's, `crest.c`: the logo box behind it taken out), or, when
+the team wears an alternate jersey picked on the select-sides screen and the roster set has its crest (`art/logos/ABBR_alt1.png` ...),
+that crest; shrunk to 16 x 16 in full colour, not the Genesis's: fitted by its outline, an area average in linear light of its alpha
+premultiplied over the box's black, a light rim (0.75 pixel) where its edge is too dark to see on black, then a light unsharp mask.
+
 The PC's routines run on the cartridge's events, read once a game frame from its RAM (setvideo's sprite pass): PostGoalEvent at the
 referee's goal call (RefPen 0Eh, with a new ScoreSum entry), PostPenaltyEvent at a new PenSum entry (InProgress), the penalty shot when the
 penalty shot box opens (gmode2 bit 7), PostInjuryEvent when the injury box opens (InjCntDown 1 to 0), AddPenalty2's banners at each new PenBuf

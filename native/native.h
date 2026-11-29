@@ -169,6 +169,16 @@ const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);
+const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/ABBR_alt<k+1>.png): 48 x 48 0xAARRGGBB, NULL none */
+/* a team's logo for the jersey it wears (crest.c): on side (0 home, 1 visitors), its alternate jersey's crest when it wears one the
+ * roster set has a crest for, else its logo; 48 x 48 0xAARRGGBB, what is not the logo clear (the logo box behind it too). A key
+ * that changes with what it is: 0, -1 */
+int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key);
+int native_jersey_alt(int team, int side);
+void native_jerseys_cli(int home, int away);   /* --jerseys H,V: each side's jersey (0 its usual, 1 ... its alternates, then its other one) */  /* frontend.c: the alternate jersey (1 ...) team wears on side as picked on the select-sides screen, 0 none */
+/* a logo shrunk to n x n (crest.c): full colour, anti-aliased (an area average in linear light, its alpha premultiplied), over black,
+ * fitted by its outline, with a light rim where its edge is too dark to see on black, then sharpened a little; 0xFFRRGGBB */
+void crest_shrink(const uint32_t *argb, int w, int h, int n, uint32_t *out);
 int rosters_banner(int team, uint32_t out[88 * 16]);          /* a team's setup-screen banner: 0, -1 */   /* a shared picture of the cartridge as ARGB, malloc'd; NULL: none */
 int rosters_export(const char *dir);     /* the cartridge's roster set as a folder: 0, -1 */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */

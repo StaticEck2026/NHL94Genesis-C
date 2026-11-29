@@ -44,6 +44,9 @@ int rosters_banner(int team, uint32_t out[88 * 16]) { (void)team; (void)out; ret
 int rosters_jerseys(uint16_t team) { (void)team; return 0; }
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]) { (void)team; (void)k; (void)c; return -1; }
 const uint8_t *rosters_colour_photo(uint32_t pic) { (void)pic; return NULL; }
+const uint32_t *rosters_alt_logo(uint16_t team, int k) { (void)team; (void)k; return NULL; }
+int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key) { (void)team; (void)side; (void)out; (void)key; return -1; }   /* (crest.c: no roster sets' art) */
+void crest_shrink(const uint32_t *argb, int w, int h, int n, uint32_t *out) { (void)argb; (void)w; (void)h; for (int i = 0; i < n * n; i++) out[i] = 0xFF000000u; }
 void romsrc_game(struct romsrc *s) { memset(s, 0, sizeof *s); }
 
 /* the art map (texture packs): none */
