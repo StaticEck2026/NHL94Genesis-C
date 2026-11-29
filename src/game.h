@@ -923,6 +923,12 @@ extern uint8_t setup_no_players;                          /* 1 (the host's): the
 extern uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
 extern struct Text (*setup_rosters_text)(void);
 extern void (*setup_rosters_hook)(int16_t d2);
+/* The host's play mode (optsetup.c): setup_extra_mode 1 adds a sixth Play Mode value, 5 (after Shootout), playing as the new
+ * playoffs do (NewPO and new_playoffs_hook), its name setup_extra_mode_text; Team 1 in it steps by setup_extra_team (the team
+ * after team by d2; d2 0: team itself if it may be chosen, else the first that may). 0 / NULL: the cartridge's five. */
+extern uint8_t setup_extra_mode;
+extern struct Text (*setup_extra_mode_text)(void);
+extern uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 void PrintOptionNames(void);
 void setoptions(void);
 uint16_t ReadSetupPads(void);                           /* -> d1 */

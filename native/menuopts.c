@@ -85,11 +85,13 @@ static void power_on(void)
 {
     uint16_t v[9];
     if (!menuopts_read(v)) return;
+    if (v[0] == 5 && !setup_extra_mode) v[0] = 0;          /* (New Tournament kept with its option off since: the regular season) */
     const uint8_t *lim = rom_ptr(g.FourWayPlay ? SYM_OptionLimits4Way : SYM_OptionLimits);
     for (int i = 0; i < 9; i++) {                         /* each in its range (the menu keeps them there from then on) */
         uint16_t hi = rd16(lim + 2 * i);
         if (i == 1) hi += 2;                                /* (Players: ChangeOption's widest; the menu's own pass keeps it in its mode's range) */
         if (i == 2 || i == 3) hi = rosters.teams;          /* (this roster set's teams) */
+        if (i == 0 && setup_extra_mode) hi++;              /* (the host's sixth play mode: New Tournament, olympics.c) */
         if (v[i] >= hi) return;
     }
     if (v[0] == 1 && !playoffs_saved()) v[0] = 2;        /* (Continue Playoffs with none saved: new playoffs, as the menu goes on) */
