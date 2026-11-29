@@ -31,6 +31,33 @@ def layout(h):
 
 def is_bg(a, x, y): return sum(abs(int(p) - int(q)) for p, q in zip(a[y, x], a[y, 1])) < 20
 
+def row_top(a, row, rh):
+    """where row's jerseys start in a main picture: today's pictures set them about 213 apart in rows of 225 (Abdul 2026-11-29:
+    the later rows' lines fell on the wrong parts), so each row is found by the front jersey's collar (y 20 in the first row)"""
+    if rh != 225: return row * rh
+    for y in range(max(0, row * 225 - 45), min(a.shape[0], row * 225 + 80)):
+        if sum(not is_bg(a, x, y) for x in range(120, 151, 3)) >= 8: return max(0, y - 20)
+    return row * rh
+
+def helmet_of(a, y0, y1):
+    """the helmet of the rows y0 ... y1 (a main picture's: at the right, at the top or, where the pants are, lower down): the
+    blob of its size (30 to 70 across) there; its colour the commonest of its top part (the shell, above the cage and strap)"""
+    from scipy.ndimage import label, find_objects
+    x0 = 330; sub = a[y0:y1, x0:]
+    if not sub.size: return None
+    fg = np.abs(sub.astype(int) - sub[:, :1].astype(int) * 0 - a[y0:y1, 1:2].astype(int)).sum(2) >= 20
+    lab, n = label(fg); best = None
+    for i, sl in enumerate(find_objects(lab)):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if sl[0].start == 0 or sl[0].stop >= sub.shape[0]: continue      # (cut off by the row's edge: another row's pants)
+        if 28 <= h <= 72 and 28 <= w <= 80 and (best is None or (lab[sl] == i + 1).sum() > best[1]): best = (sl, (lab[sl] == i + 1).sum(), i + 1)
+    if best is None: return None
+    sl, _, k = best; top = sl[0].start + (sl[0].stop - sl[0].start) * 2 // 5
+    px = sub[sl[0].start:top, sl[1]][lab[sl[0].start:top, sl[1]] == k].astype(int)
+    if len(px) < 8: return None
+    q = px // 32; key = q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]; u, c = np.unique(key, return_counts=True)
+    return tuple(int(v) for v in px[key == u[c.argmax()]].mean(0).round())
+
 def runs(a, line, minrun):
     """the colours along the line, as [colour, pixels]: like neighbours merged, the picture's outlines and edges (shorter than
     minrun) left out; it starts at the first pixel off the backdrop and ends at the next on it"""
@@ -100,13 +127,28 @@ def pants_of(a, kind, row, m):
         y0 = y
         while y < a.shape[0] and not all(is_bg(a, x, y + k) for k in range(3) if y + k < a.shape[0]): y += 1
         if y - y0 >= 70: spans.append((y0, y))
-    mine = [s for s in spans if s[0] // layout(a.shape[0])[1] == row]
+    rh = layout(a.shape[0])[1]; tops = [row_top(a, r, rh) for r in range(a.shape[0] // rh)] + [a.shape[0]]
+    mine = [s for s in spans if tops[row] <= s[0] + 10 < tops[row + 1]]
     if not mine: return None, []
     y0, y1 = mine[0]
     p = mode(a, (400, y0, 475, y1), 150)
     yl = min(y1 - 4, y0 + (y1 - y0) * 3 // 4)
     pl = runs(a, (378, yl, 470, yl), m)
     return p, [c for c, _ in pl if far(c, p)][:2]
+
+def palette_of(a, minpx=150):
+    """the picture's own colours: those that fill a good part of it (each a step of 32 apart, 150 pixels or more off the backdrop)"""
+    bg = np.abs(a.astype(int) - a[:, 1:2].astype(int)).sum(2) < 20
+    px = a[~bg].astype(int); k = px // 32; key = k[:, 0] * 64 + k[:, 1] * 8 + k[:, 2]
+    u, n = np.unique(key, return_counts=True)
+    return [tuple(int(v) for v in px[key == x].mean(0).round()) for x, c in zip(u, n) if c >= minpx]
+
+def snap(c, pal, t=170):
+    """a thin stripe's colour (soft at its edges, so blended with what is round it) as the nearest of the picture's own (Abdul
+    2026-11-29: the Rangers' sleeves read grey and dark red, not white and red)"""
+    if not pal: return tuple(c)
+    best = min(pal, key=lambda p: sum(abs(int(x) - int(y)) for x, y in zip(p, c)))
+    return best if sum(abs(int(x) - int(y)) for x, y in zip(best, c)) < t else tuple(c)
 
 def pattern(bands, ground):
     """a stripe pattern as the PC's sprites draw it (trained on NHL 95 PC's own jerseys and Abdul's handcrafted ones): the bands
@@ -120,15 +162,17 @@ def read(img, kind='main', row=0, body=None):
     read round the crest)"""
     a = full = np.asarray(img.convert('RGB')); m = MINRUN[kind]
     L, rh = layout(a.shape[0]) if kind == 'main' else (SPECIAL, 0)
-    if kind == 'main': a = a[row * rh:(row + 1) * rh]
+    if kind == 'main': y0 = row_top(full, row, rh); a = a[y0:y0 + rh]
     body = tuple(body) if body is not None else mode(a, L['torso'])
     yoke = mode(a, L['yoke'], 4)
     if yoke is None or not far(yoke, body, 90): yoke = None
-    hem = runs(a, L['hem'], m)
+    pal = palette_of(a)
+    sn = lambda rs: [[snap(c, pal), k] if k <= 4 else [c, k] for c, k in rs]
+    hem = sn(runs(a, L['hem'], m))
     while hem and not far(hem[0][0], body): hem.pop(0)            # (the body above the bands)
     o, mid = pattern([c for c, _ in hem], body)
     waist = [o, mid, o]
-    sl = runs(a, L['sleeve'], m)
+    sl = sn(runs(a, L['sleeve'], m))
     u = max(range(max(1, len(sl) // 2)), key=lambda i: sl[i][1]) if sl else 0     # (the upper sleeve: the most of its first half)
     upper = sl[u][0] if sl else body
     rest = sl[u + 1:]
@@ -136,14 +180,14 @@ def read(img, kind='main', row=0, body=None):
     cuff = rest.pop()[0] if rest and rest[-1][1] >= total * 0.25 else upper
     o, mid = pattern([c for c, _ in rest], upper)
     sleeve = [o, mid, o]
-    so = runs(a, L['sock'], m)
+    so = sn(runs(a, L['sock'], m))
     if so and so[0][1] < 4 and len(so) > 1: so.pop(0)              # (its top's edge)
     base = max(so[:max(1, len(so) // 2)], key=lambda r: r[1])[0] if so else body
     i = next((j for j, r in enumerate(so) if r[0] == base), 0)
     sock = list(pattern([r[0] for r in so[i + 1:]], base))
     pants, pstripes = pants_of(full, kind, row, m)
     if pants is None and kind == 'main': pants, pstripes = pants_of(full, kind, 0, m)   # (the home pants, worn with it)
-    helmet = mode(a, L['helmet'])
+    helmet = (helmet_of(full, y0, y0 + rh) if kind == 'main' and rh == 225 else None) or mode(a, L['helmet'])
     return dict(body=body, yoke=yoke, sleeve=sleeve, upper=upper, cuff=cuff, waist=waist, pants=pants,
                 pstripes=pstripes, sock_base=base, sock=sock, helmet=helmet)
 
