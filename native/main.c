@@ -935,6 +935,7 @@ static int pcsfx_on;                                      /* the PC sounds join 
 static const char *pcsfx_file;                             /* --pc-sfx FILE: the PC siren and horn from this PCFF001.DIG (their sound joins the --wav) */
 static int pcsiren_cli;                                   /* --pc-siren: the PC siren and horn from the files beside the program, as the Game page's rows (none found: the cartridge's; the announcer's wait is --rule goal_siren's) */
 static const char *announcer_file;                        /* --announcer FILE: the rink announcer, from this XBRUCE2.VIV (its voice joins the --wav) */
+static const char *voice_verify;                          /* --voice-verify FILE.csv (headless, with --voice-clips): every file decoded, against its SHA-256; then exits */
 static const char *voice_dir;                             /* --voice-clips DIR: the new voice clips from this folder, the row on (they join the announcer's and the disc's voices) */
 static int sfxall_cli;                                    /* --all-sounds: the Sound limit row's all sounds (sfxall.c: no sound cut or refused); SFXALL_CHECK / SFXALL_LOG (tests) run its copy too */
 static int segacd_sfx_flag;                               /* --segacd-sfx: the disc's sound effects (rendered before the run starts) */
@@ -1054,6 +1055,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-anthem-wav") && i + 1 < argc) pcsong_wav = argv[++i];
         else if (!strcmp(argv[i], "--announcer") && i + 1 < argc) announcer_file = argv[++i];
         else if (!strcmp(argv[i], "--voice-clips") && i + 1 < argc) voice_dir = argv[++i];
+        else if (!strcmp(argv[i], "--voice-verify") && i + 1 < argc) voice_verify = argv[++i];
         else if (!strcmp(argv[i], "--voice-log")) voiceclips_set_log(1);   /* (VOICE_LOG=1 too: a line a clip said, or MISSING and what) */
         else if (!strcmp(argv[i], "--pc-sfx") && i + 1 < argc) { pcsfx_file = argv[++i]; rules_arg("goal_siren=1"); }   /* (RULE_SIREN: the announcer's wait for it) */
         else if (!strcmp(argv[i], "--pc-siren")) pcsiren_cli = 1;
@@ -1265,6 +1267,7 @@ int main(int argc, char **argv)
     if (voice_dir) {
         if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
         voiceclips_set(1);
+        if (voice_verify) return voiceclips_verify(voice_verify);
         if (SDL_getenv("VOICE_COVERAGE") && !test_frame_hook) test_frame_hook = coverage_frame;   /* (at the first frame of a game in play: the roster set is in play by then) */
     }
     if (announcer_file) {

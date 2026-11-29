@@ -57,6 +57,7 @@ static struct {
     struct row *rows;
     int n;
     int log;
+    int refused;                            /* (the last folder read: its rows refused) */
     char dir[PATHMAX];
     long scout_bytes;
     /* the report on screen: the paragraphs that take a new clip, in the order the screen says them */
@@ -208,6 +209,15 @@ static int16_t *flac_read(const struct row *r)
     return pcm;
 }
 
+/* dir/name into out; 0 when it would not fit */
+static int join_path(char *out, size_t cap, const char *dir, const char *name)
+{
+    size_t a = strlen(dir), b = strlen(name);
+    if (a + 1 + b + 1 > cap) return 0;
+    memcpy(out, dir, a); out[a] = '/'; memcpy(out + a + 1, name, b + 1);
+    return 1;
+}
+
 /* a clip's file, by its first bytes (never its name): FLAC ("fLaC") or WAV ("RIFF" ... "WAVE"); its header checked as above. A
  * name that is not there is tried with the other extension (.flac for .wav, .wav for .flac): an old folder of WAVs with the new
  * clips.csv, or the reverse, still plays (path then names the file used; was: the name it was given, else empty) */
@@ -221,9 +231,10 @@ static int clip_check(struct row *r, unsigned rate, char *was, size_t wcap, cons
         if (other) {
             char alt[PATHMAX];
             size_t stem = len - (other[1] == 'w' ? 5 : 4);
-            if (stem + strlen(other) < sizeof alt) {
-                snprintf(alt, sizeof alt, "%.*s%s", (int)stem, r->path, other);
-                if ((f = fopen(alt, "rb"))) { snprintf(was, wcap, "%s", r->path); snprintf(r->path, sizeof r->path, "%s", alt); }
+            size_t olen = strlen(other);
+            if (stem + olen < sizeof alt && stem + olen < sizeof r->path && len < wcap) {
+                memcpy(alt, r->path, stem); memcpy(alt + stem, other, olen + 1);
+                if ((f = fopen(alt, "rb"))) { memcpy(was, r->path, len + 1); memcpy(r->path, alt, stem + olen + 1); }
             }
         }
         if (!f) { *why = "no file"; return 0; }
@@ -399,8 +410,8 @@ static int load(const char *dir)
         if (!why && role == VC_SCOUT) r->text = fold_text(fl[8], &why);
         if (!why && r->text && SDL_getenv("VOICE_TEXTS")) printf("voice text %s: %.*s\n", r->clip, (int)strcspn(r->text, "\r"), r->text);   /* (a test: the words as typed) */
         if (!why) {
-            snprintf(r->path, sizeof r->path, "%s/%s", dir, fl[10]);
-            if (clip_check(r, role == VC_SCOUT ? SCOUT_RATE : SHORT_RATE, was, sizeof was, &why)) why = NULL;
+            if (!join_path(r->path, sizeof r->path, dir, fl[10])) why = "a path too long";
+            else if (clip_check(r, role == VC_SCOUT ? SCOUT_RATE : SHORT_RATE, was, sizeof was, &why)) why = NULL;
         }
         if (!why && role != VC_SCOUT && !(r->pcm = clip_read(r))) why = "unreadable";
         if (!why) voiceclips_log("LOADED line %d %s: %s %s%s%s", lineno, r->clip, r->flac ? "flac" : "wav", r->path, was[0] ? " for " : "", was);
@@ -414,6 +425,7 @@ static int load(const char *dir)
         n++;
     }
     fclose(f);
+    V.refused = refused;
     if (!n) { free(rows); return 0; }
     SDL_LockMutex(V.lock);
     free_rows();
@@ -768,3 +780,100 @@ int voiceclips_scout_frames(int idx)
 }
 
 const uint8_t *voiceclips_scout_text(int idx) { if (idx == VC_SILENT) return (const uint8_t *)"\r\n"; return idx < 0 || idx >= V.n ? NULL : (const uint8_t *)V.rows[idx].text; }
+
+/* ---- --voice-verify (headless): every file of the folder's pcm_sha256.csv decoded in full, its samples' SHA-256 compared ---- */
+struct sha256 { uint32_t h[8]; uint8_t b[64]; uint64_t len; };
+static const uint32_t sha_k[64] = {
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be,
+    0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa,
+    0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85,
+    0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+    0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
+    0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2 };
+#define ROR(x, n) ((x) >> (n) | (x) << (32 - (n)))
+static void sha_block(struct sha256 *c, const uint8_t *p)
+{
+    uint32_t w[64], a[8];
+    for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 | (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
+    for (int i = 16; i < 64; i++) {
+        uint32_t s0 = ROR(w[i - 15], 7) ^ ROR(w[i - 15], 18) ^ w[i - 15] >> 3, s1 = ROR(w[i - 2], 17) ^ ROR(w[i - 2], 19) ^ w[i - 2] >> 10;
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    memcpy(a, c->h, sizeof a);
+    for (int i = 0; i < 64; i++) {
+        uint32_t t1 = a[7] + (ROR(a[4], 6) ^ ROR(a[4], 11) ^ ROR(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + sha_k[i] + w[i];
+        uint32_t t2 = (ROR(a[0], 2) ^ ROR(a[0], 13) ^ ROR(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]));
+        memmove(a + 1, a, 7 * sizeof a[0]);
+        a[4] += t1;
+        a[0] = t1 + t2;
+    }
+    for (int i = 0; i < 8; i++) c->h[i] += a[i];
+}
+static void sha_init(struct sha256 *c)
+{
+    static const uint32_t h0[8] = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 };
+    memcpy(c->h, h0, sizeof h0);
+    c->len = 0;
+}
+static void sha_add(struct sha256 *c, const uint8_t *p, size_t n)
+{
+    while (n--) {
+        c->b[c->len++ % 64] = *p++;
+        if (c->len % 64 == 0) sha_block(c, c->b);
+    }
+}
+static void sha_hex(struct sha256 *c, char out[65])
+{
+    uint64_t bits = c->len * 8;
+    uint8_t pad = 0x80, z = 0, l[8];
+    sha_add(c, &pad, 1);
+    while (c->len % 64 != 56) sha_add(c, &z, 1);
+    for (int i = 0; i < 8; i++) l[i] = (uint8_t)(bits >> (56 - 8 * i));
+    sha_add(c, l, 8);
+    for (int i = 0; i < 8; i++) snprintf(out + 8 * i, 9, "%08x", (unsigned)c->h[i]);
+}
+
+int voiceclips_verify(const char *csv)
+{
+    FILE *f = fopen(csv, "rb");
+    if (!f) { fprintf(stderr, "--voice-verify: %s: no file\n", csv); return 2; }
+    if (!V.n) { fprintf(stderr, "--voice-verify: no clips read (--voice-clips DIR first)\n"); fclose(f); return 2; }
+    static char line[LINE_MAX + 2];
+    static char fl[12][LINE_MAX / 4];
+    int nf = 0, lineno = 0, files = 0, bad = 0;
+    while (fgets(line, sizeof line, f)) {
+        if (++lineno == 1) continue;                        /* (file,rate,frames,pcm sha256,wav bytes,flac bytes) */
+        line[strcspn(line, "\r\n")] = 0;
+        if (!line[0]) continue;
+        const char *why = NULL;
+        long rate = 0, frames = 0;
+        if (!csv_fields(line, fl, &nf) || nf != 6) why = "a bad line";
+        else if (!safe_path(fl[0])) why = "a path outside the folder";
+        else if ((rate = strtol(fl[1], NULL, 10)) <= 0 || (frames = strtol(fl[2], NULL, 10)) <= 0 || strlen(fl[3]) != 64) why = "a bad line";
+        static struct row r;
+        memset(&r, 0, sizeof r);
+        static char was[PATHMAX];
+        char hex[65] = "";
+        if (!why) {
+            if (!join_path(r.path, sizeof r.path, V.dir, fl[0])) why = "a path too long";
+            else if (clip_check(&r, (unsigned)rate, was, sizeof was, &why)) why = NULL;
+        }
+        int16_t *pcm = why ? NULL : clip_read(&r);
+        if (!why && !pcm) why = "unreadable";
+        if (pcm) {
+            struct sha256 c;
+            sha_init(&c);
+            for (long i = 0; i < r.samples; i++) { uint8_t b[2] = { (uint8_t)pcm[i], (uint8_t)((uint16_t)pcm[i] >> 8) }; sha_add(&c, b, 2); }
+            sha_hex(&c, hex);
+            free(pcm);
+            printf("VOICE VERIFY %s %ld %ld %s %s\n", fl[0], rate, r.samples, hex, r.flac ? "flac" : "wav");
+            if (r.samples != frames) why = "a different length";
+            else if (strcmp(hex, fl[3])) why = "different samples";
+        }
+        files++;
+        if (why) { bad++; printf("VOICE VERIFY MISMATCH line %d %s: %s\n", lineno, nf > 0 ? fl[0] : "?", why); }
+    }
+    fclose(f);
+    printf("voice verify: %d files, %d mismatched; %d rows read, %d refused\n", files, bad, V.n, V.refused);
+    return bad || V.refused || !files ? 1 : 0;
+}
