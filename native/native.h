@@ -292,6 +292,8 @@ int rosters_unread(void);                /* the roster sets in rosters/ the list
  * says them ("rosters/x.zip, 1652 KB"); a roster set the player found at path made an entry of the
  * list: its index (an entry already, by any name: that one's), or -1 and why */
 const char *rosters_list_dir(int i, char *out, size_t size);
+void rosters_set_base(const char *base);   /* (the program's folder, with its separator: rosters/ there when the working folder has none) */
+const char *rosters_root(void);
 void rosters_files(int i, char *text, size_t size);
 int rosters_add(const char *path, char *why, size_t why_size);
 /* a player's overall rating as his card shows it, from his 14 ratings and number (ratings.c);
