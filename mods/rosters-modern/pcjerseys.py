@@ -165,6 +165,7 @@ def painted(pc, art, side, d):
                  sock=d['sock_base'], kA=d['sock'][0], kB=d['sock'][1], helmet=d['helmet'] or d['body'])
     out = own(pc, art, side)
     for v, (part, k) in PARTS.items(): out[v - FIRST] = shade(parts[part], k)
+    if d.get('piping'): out[0xA0 - FIRST] = shade(d['piping'], .9)       # (the yoke's line, as Abdul's own jerseys draw it)
     return out
 
 def design_of(season, team, src, pants):

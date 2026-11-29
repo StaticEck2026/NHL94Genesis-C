@@ -43,7 +43,7 @@ def helmet_of(a, y0, y1):
     """the helmet of the rows y0 ... y1 (a main picture's: at the right, at the top or, where the pants are, lower down): the
     blob of its size (30 to 70 across) there; its colour the commonest of its top part (the shell, above the cage and strap)"""
     from scipy.ndimage import label, find_objects
-    x0 = 330; sub = a[y0:y1, x0:]
+    x0 = 250; sub = a[y0:y1, x0:]
     if not sub.size: return None
     fg = np.abs(sub.astype(int) - sub[:, :1].astype(int) * 0 - a[y0:y1, 1:2].astype(int)).sum(2) >= 20
     lab, n = label(fg); best = None
@@ -79,7 +79,14 @@ def runs(a, line, minrun):
             if m and not far(m[-1][0], c): m[-1][1] += k
             else: m.append([c, k])
         return m
-    keep = merge([r for r in out if r[1] >= minrun])
+    longs = [i for i, r in enumerate(out) if r[1] >= minrun]
+    def gap(i):                                                  # (a line a pixel thin between two bands of one colour, of a
+        c = out[i][0]                                            #  colour the line has elsewhere: Nashville's gold, navy, gold)
+        before = [j for j in longs if j < i]; after = [j for j in longs if j > i]
+        if not before or not after: return False
+        p, q = out[before[-1]][0], out[after[0]][0]
+        return not far(p, q, 40) and far(c, p) and any(not far(c, out[j][0], 30) for j in longs)
+    keep = merge([r for i, r in enumerate(out) if r[1] >= minrun or gap(i)])
     def between(c, p, q):                                        # (a blend of its neighbours: an edge drawn soft)
         d = np.array(q, float) - np.array(p, float); dd = float(d @ d)
         if dd < 1: return False
@@ -150,10 +157,13 @@ def snap(c, pal, t=170):
     best = min(pal, key=lambda p: sum(abs(int(x) - int(y)) for x, y in zip(p, c)))
     return best if sum(abs(int(x) - int(y)) for x, y in zip(best, c)) < t else tuple(c)
 
-def pattern(bands, ground):
+def pattern(bands, ground, parted=False):
     """a stripe pattern as the PC's sprites draw it (trained on NHL 95 PC's own jerseys and Abdul's handcrafted ones): the bands
     less those of the ground colour between them (the jersey's body, the sock's), then its outer colour and its middle one"""
-    g = [c for c in bands if far(c, ground)]
+    g = []
+    for i, c in enumerate(bands):
+        if far(c, ground): g.append(c)
+        elif parted and g and i + 1 < len(bands) and not far(bands[i + 1], g[-1]): g.append(c)   # (the waist's: it parts two bands of one colour, kept)
     if not g: return tuple(ground), tuple(ground)
     return tuple(g[0]), tuple(g[len(g) // 2])
 
@@ -170,7 +180,7 @@ def read(img, kind='main', row=0, body=None):
     sn = lambda rs: [[snap(c, pal), k] if k <= 4 else [c, k] for c, k in rs]
     hem = sn(runs(a, L['hem'], m))
     while hem and not far(hem[0][0], body): hem.pop(0)            # (the body above the bands)
-    o, mid = pattern([c for c, _ in hem], body)
+    o, mid = pattern([c for c, _ in hem], body, True)
     waist = [o, mid, o]
     sl = sn(runs(a, L['sleeve'], m))
     u = max(range(max(1, len(sl) // 2)), key=lambda i: sl[i][1]) if sl else 0     # (the upper sleeve: the most of its first half)
@@ -187,8 +197,17 @@ def read(img, kind='main', row=0, body=None):
     sock = list(pattern([r[0] for r in so[i + 1:]], base))
     pants, pstripes = pants_of(full, kind, row, m)
     if pants is None and kind == 'main': pants, pstripes = pants_of(full, kind, 0, m)   # (the home pants, worn with it)
+    piping = None                                                 # (a line round the shoulder yoke: Nashville's gold on navy)
+    if kind == 'main':
+        pr = runs(a, (120, 8, 120, 75), 1); seen = False
+        for c, k in pr:
+            if not far(c, body, 40) and k >= 3: seen = True
+            elif seen and k <= 3 and far(c, body, 120):
+                q = snap(c, pal, 120)
+                if q in pal and max(q) - min(q) >= 80 and abs(lum(q) - lum(body)) > 60: piping = q   # (not a drawn seam)
+                break
     helmet = (helmet_of(full, y0, y0 + rh) if kind == 'main' and rh == 225 else None) or mode(a, L['helmet'])
-    return dict(body=body, yoke=yoke, sleeve=sleeve, upper=upper, cuff=cuff, waist=waist, pants=pants,
+    return dict(piping=piping, body=body, yoke=yoke, sleeve=sleeve, upper=upper, cuff=cuff, waist=waist, pants=pants,
                 pstripes=pstripes, sock_base=base, sock=sock, helmet=helmet)
 
 if __name__ == '__main__':
