@@ -360,13 +360,13 @@ static const char *rosters_folder(const char *arg)
     if (!strcmp(arg, "sega-cd") || !strcmp(arg, "@sega-cd")) return "@sega-cd";   /* (built in: rosters.c) */
     if (n > 4 && !strcmp(arg + n - 4, ".zip")) {          /* (a package: the file, or one of rosters/) */
         if ((f = fopen(arg, "rb"))) { fclose(f); return arg; }
-        snprintf(dir, sizeof dir, "rosters/%s", arg);
+        snprintf(dir, sizeof dir, "%s/%s", rosters_root(), arg);
         if ((f = fopen(dir, "rb"))) { fclose(f); return dir; }
         return arg;
     }
     snprintf(probe, sizeof probe, "%s/teams.csv", arg);
     if ((f = fopen(probe, "rb"))) { fclose(f); return arg; }
-    snprintf(dir, sizeof dir, "rosters/%s", arg);
+    snprintf(dir, sizeof dir, "%s/%s", rosters_root(), arg);
     snprintf(probe, sizeof probe, "%s/teams.csv", dir);
     if ((f = fopen(probe, "rb"))) { fclose(f); return dir; }
     return arg;
@@ -972,6 +972,7 @@ static void make_parent(const char *path)
 int main(int argc, char **argv)
 {
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
+    { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;
     const char *fight_report = NULL;                     /* (--fight-ratings [@sega-cd | DIR]: native/fightrate.c's table, and nothing else) */
     const char *export_dir = NULL, *check_dir = NULL, *extract_rom = NULL, *extract_dir = NULL, *pack_dir = NULL, *pack_zip = NULL;
