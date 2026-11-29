@@ -815,6 +815,16 @@ static void write_ppm(const char *path)
     mdrt_vdp *v = mdrt_get_vdp(native_m);
     int w = mdrt_vdp_width(v), h = mdrt_vdp_height(v);
     if (live_shots && live_have) { v = &live_vdp; w = live_w; h = live_h; memcpy(px, live_px, sizeof px); }
+    else if (getenv("NHL94_SHOT_SPRITELESS")) {           /* (a test's: the planes alone, every sprite off the top, tools/logocolortest.py) */
+        static mdrt_vdp hv;
+        hv = *v;
+        unsigned sat = (unsigned)(mdrt_vdp_reg(&hv, 5) & (mdrt_vdp_width(&hv) == 320 ? 0x7E : 0x7F)) << 9;
+        for (unsigned e = 0; e < 80; e++) {
+            hv.s.vram[(sat + e * 8) & 0xFFFF] = hv.s.vram[(sat + e * 8 + 1) & 0xFFFF] = 0;
+            hv.sat[e * 8] = hv.sat[e * 8 + 1] = 0;
+        }
+        mdrt_vdp_render(&hv, px, 320);
+    }
     else mdrt_vdp_render(v, px, 320);
     if (screen_frame) { w = 320; h = 224; }
     if (shots_wide && !screen_frame) {                    /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
@@ -825,9 +835,9 @@ static void write_ppm(const char *path)
     for (int i = 0; i < h; i++)
         for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_frame ? screen_px[i * 320 + x] : 0xFF000000u | mdrt_vdp_rgb(px[i * 320 + x], 1);
     if (!screen_frame) pclayers_present(v, px, 320, pic, w, h, 320);   /* (the PC's sprites and white ice) */
+    if (!screen_frame) logocolor_present(v, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters and the hats) */
     if (!screen_frame) hats_present(pic, w, h, 320);
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
-    if (!screen_frame) logocolor_present(v, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour) */
     if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
     int pitch = 320;
     const uint32_t *src = pic;

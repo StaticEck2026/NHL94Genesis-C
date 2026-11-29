@@ -565,6 +565,11 @@ static uint32_t fade_level(uint32_t c)
     return o;
 }
 static uint32_t fadec(uint32_t c) { return fade_on ? fade_level(c) : c; }
+uint32_t pclayers_faded(uint32_t c) { return fadec(c); }
+uint32_t pclayers_unfaded(const mdrt_vdp *vdp, int i)
+{
+    return whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(fade_on ? fade_u[i & 63] : vdp->s.cram[i & 63], MDRT_RGB_GPGX));
+}
 static int lvl(unsigned c, int k) { return (int)(c >> (4 * k + 1) & 7); }   /* (component k, 0 red, of a bus format colour: 0..7) */
 static void fade_update(const mdrt_vdp *vdp)
 {
@@ -2158,6 +2163,13 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
  * front: the logo, the skaters in the sprite table's order from its last (the first is on top), the referee among them by his depth,
  * the anthem's flag. Nothing is drawn while the display is off or the colours are faded to black (the switch to and from the penalty
  * screen: the PC's pictures follow the cartridge's fade). */
+/* this frame's (pclayers_present): the VDP the picture shows (the cartridge sprites the PC's replace hidden), the colour put back
+ * where a cartridge sprite was hidden (0 none), and the pixels the layers drew (pclayers_drawn) */
+static const mdrt_vdp *layers_vdp;
+static uint32_t layers_restored[320 * 240];
+static uint8_t layers_mask[320 * 240];
+static int layers_masked;
+static uint32_t layers_before[320 * 240];
 void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     if ((!SDL_AtomicGet(&P.on) && !ref_on() && !SDL_AtomicGet(&LGO.on) && hold_anthem_time() < 0) || !SDL_AtomicGet(&P.found) || !in_game()) return;
@@ -2206,11 +2218,12 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
             hidden.sat[e * 8] = hidden.sat[e * 8 + 1] = 0;
         }
     mdrt_vdp_render(&hidden, clean, 320);
+    layers_vdp = &hidden;
     static uint8_t vis[320 * 240];                               /* (the cartridge sprite's own pixels: the fallback when no mask can be had) */
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             vis[y * 320 + x] = px[y * pitch_px + x] != clean[y * 320 + x];
-            if (vis[y * 320 + x]) pic[(long)y * pitch + x] = 0xFF000000u | mdrt_vdp_rgb(clean[y * 320 + x], MDRT_RGB_GPGX);
+            if (vis[y * 320 + x]) pic[(long)y * pitch + x] = layers_restored[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(clean[y * 320 + x], MDRT_RGB_GPGX);
         }
     logo_draw(&hidden, clean, 320, pic, w, h, pitch, drop);
     pres_draw(pres, pic, w, h, pitch, drop);
@@ -2240,6 +2253,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
                 if (list[i].flip) v = crest_flip(v);
                 int r = rec[192 + v];
                 pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
+                if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;   /* (his, whatever its colour: pclayers_drawn) */
             }
         if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before);
     }
@@ -2253,19 +2267,41 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
  * component less by the steps taken, from it at most the level reached. Where the picture drawn again is not the one shown (a raster
  * effect), that pixel is left as it is. Nothing is drawn on the black between screens (#215). */
 static uint16_t idx_colour(int i) { return (uint16_t)((i & 7) << 1 | (i >> 3 & 7) << 5); }   /* (64 distinct bus format colours) */
+/* the pixels a layer draws (pclayers_drawn): the picture before it, then what it changed, but for the rink a hidden cartridge sprite uncovered */
+static void mark_begin(const uint32_t *pic, int w, int h, int pitch)
+{
+    for (int y = 0; y < h; y++) memcpy(layers_before + y * 320, pic + (long)y * pitch, (size_t)w * sizeof *pic);
+}
+static void mark_end(const uint32_t *pic, int w, int h, int pitch)
+{
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            uint32_t c = pic[(long)y * pitch + x];
+            if (c != layers_before[y * 320 + x] && c != layers_restored[y * 320 + x]) layers_mask[y * 320 + x] = 1, layers_masked = 1;
+        }
+}
+const mdrt_vdp *pclayers_vdp(void) { return layers_vdp; }
+const uint8_t *pclayers_drawn(void) { return layers_masked ? layers_mask : NULL; }
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
+    layers_vdp = NULL;
+    if (layers_masked) memset(layers_mask, 0, sizeof layers_mask);
+    layers_masked = 0;
+    memset(layers_restored, 0, sizeof layers_restored);
     fade_update(vdp);
     whiteice_fade_rink(fade_rink);
     int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
     if (led) vdp = pcled_hide(vdp, &px, &pitch_px, pic, w, h, pitch);   /* (the cartridge's boxes the PC's overlays replace: pcled.c) */
     int layers = led || whiteice_on() || benchfloor_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
     if (!fade_on || !layers || w > 320 || h > 240) {
+        int mark = w <= 320 && h <= 240;
+        if (mark) mark_begin(pic, w, h, pitch);
         pcspr_present(vdp, px, pitch_px, pic, w, h, pitch);
         bench_draw(vdp, pic, w, h, pitch);
+        if (mark) mark_end(pic, w, h, pitch);
         if (w <= 320 && h <= 240) benchfloor_present(vdp, pic, w, h, pitch);
         whiteice_present(pic, w, h, pitch);
-        if (led) pcled_draw(pic, w, h, pitch);
+        if (led) { mark_begin(pic, w, h, pitch); pcled_draw(pic, w, h, pitch); mark_end(pic, w, h, pitch); }
         return;
     }
     if (fade_black || !(vdp->s.reg[1] & 0x40)) return;
@@ -2284,11 +2320,13 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         }
     memcpy(u.s.cram, fade_u, sizeof fade_u);
     fade_on = 0;                                                 /* (the layers as without the fade) */
+    mark_begin(upic, w, h, 320);
     pcspr_present(&u, upx, 320, upic, w, h, 320);
     bench_draw(&u, upic, w, h, 320);
+    mark_end(upic, w, h, 320);
     benchfloor_present(&u, upic, w, h, 320);
     whiteice_present(upic, w, h, 320);
-    if (led) pcled_draw(upic, w, h, 320);
+    if (led) { mark_begin(upic, w, h, 320); pcled_draw(upic, w, h, 320); mark_end(upic, w, h, 320); }
     fade_on = 1;
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)

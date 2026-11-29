@@ -18,4 +18,13 @@ void pcspr_present(const struct mdrt_vdp *vdp, const uint16_t *px, int pitch_px,
 void pclayers_present(const struct mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch);
 void pclayers_sides(const struct mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w, int h);   /* the 16:9 sides' bench players and floors (wide.c) */
 uint32_t pclayers_rgb(const struct mdrt_vdp *vdp, int i);   /* colour RAM entry i as the picture shows it (white ice, the fade): the 16:9 sides */
+/* after pclayers_present, for the layers drawn over the picture after it (logocolor.c: the centre ice under the players): the VDP
+ * as the picture shows it (without the cartridge sprites the PC's skaters replaced; NULL: the VDP given), and the pixels (320 a
+ * row) the PC's skaters, referee, presenter, bench players and LED boxes drew (NULL: none) */
+const struct mdrt_vdp *pclayers_vdp(void);
+const uint8_t *pclayers_drawn(void);
+/* the game's fade as pclayers_present found it this frame: colour RAM entry i as it is without the fade (white ice too), and a colour
+ * without the fade as the fade shows it now (logocolor.c: its pictures blended over the colours the fade comes from, then faded alike) */
+uint32_t pclayers_unfaded(const struct mdrt_vdp *vdp, int i);
+uint32_t pclayers_faded(uint32_t c);
 #endif

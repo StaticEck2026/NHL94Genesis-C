@@ -14,6 +14,7 @@
 #   make rosterstest     roster sets: the cartridge's exported and built again, a 32-team one, broken ones,
 #                       hacks on the 32-team template (../roms or HACKS=) extracted
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
+#   make logocolortest  full-colour logos and centre ice: only where the game draws them, under the players, through fades
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
@@ -68,6 +69,9 @@ rosterstest: build/rosterstest build/nhl94$(EXE)
 # the Sega CD's scouting report: Ron Barr's paragraphs paced by his clips on a made-up disc (tools/scouttest.py)
 scouttest: build/nhl94$(EXE)
 	$(PY) tools/scouttest.py
+# full-colour logos and the Realistic centre ice (native/logocolor.c) against the game as the cartridge draws it (tools/logocolortest.py)
+logocolortest: build/nhl94$(EXE)
+	$(PY) tools/logocolortest.py
 
 # the window's save RAM between runs started from other working folders (tools/sramtest.py: SDL's dummy drivers)
 sramtest: build/nhl94$(EXE)
@@ -314,5 +318,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

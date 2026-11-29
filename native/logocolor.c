@@ -3,8 +3,12 @@
  *
  * The game draws the roster set's 16-colour logo and centre ice as it always has (the vanilla game is untouched). Each frame,
  * the characters in video RAM are matched against the tiles of every team's logo and centre ice the roster set has in full
- * colour (each of the 4 ways a tile can be flipped: the rink's map flips some of its centre ice tiles). Where a plane shows one
- * of those characters, the pixel the full-colour picture has at that place goes on the screen instead of the game's: when the
+ * colour (each of the 4 ways a tile can be flipped: the rink's map flips some of its centre ice tiles). A picture counts as on
+ * a plane only where the plane's map lays out the game's own 16-colour picture whole (placed()): three quarters of its cells,
+ * and of those no other team's picture has, each at its place and the way it is flipped. A tile alike somewhere else (a
+ * faceoff circle's, the rink's corner, a menu's) is never a picture (#290: another team's centre ice on the setup screen, in
+ * the rink's corners, over the players). Where a plane shows a picture so placed, the pixel the full-colour picture has at
+ * that place goes on the screen instead of the game's: when the
  * game's own pixel there is the colour index the tile has (so the picture is really there, in its own palette line), blended
  * over what is behind the picture (its clear pixels' colour as this frame shows it: white on the setup screen, the ice, white
  * ice too) and darkened as the background is darkened (the game's fades). */
@@ -13,6 +17,7 @@
 #include "native.h"
 #include "logocolor.h"
 #include "wide.h"
+#include "pcspr.h"
 #include "game.h"
 #include "symbols_gen.h"
 
@@ -24,6 +29,10 @@ static int ntiles;
 static uint64_t known_gen = ~0ull;
 static int known_any;
 static int on;                       /* (the options: 1 the logos, logocolor_set; 2 the centre ice, logocolor_ice) */
+/* each picture's cells (kind, team): its size in cells, those not of one colour (which the game's own picture shows), and of
+ * those the ones no other team's picture of its kind has (the cells that tell one team's picture from another's) */
+#define CELLS 256                            /* (ROSTERS_FULL_ICE: 16 x 16 cells) */
+static struct shape { uint8_t cols, rows; uint16_t used, own; uint8_t cell[CELLS]; } shape[2][ROSTERS_MAX];   /* (cell: 1 used, 3 own) */
 
 static void set_bit(int bit, int v) { if (v) __atomic_or_fetch(&on, bit, __ATOMIC_RELAXED); else __atomic_and_fetch(&on, ~bit, __ATOMIC_RELAXED); }
 void logocolor_set(int v) { set_bit(1, v); }
@@ -63,6 +72,7 @@ static void add(int kind, int team, const uint8_t *px, int w, int h)
                 int uniform = 1;                             /* (a tile of one colour is everywhere: plain ice, plain white; never matched) */
                 for (int i = 1; i < 32 && uniform; i++) uniform = b[i] == b[0];
                 if (uniform && (b[0] >> 4) == (b[0] & 15)) continue;
+                if (!f && cy * (w / 8) + cx < CELLS) shape[kind][team].cell[cy * (w / 8) + cx] = 1;
                 struct tile *t = &tiles[ntiles++];
                 t->kind = (uint8_t)kind; t->flip = (uint8_t)f; t->cx = (uint8_t)cx; t->cy = (uint8_t)cy; t->team = (uint16_t)team;
                 t->key = key_of(b);
@@ -87,12 +97,30 @@ static void learn(void)
         n += (F->has_logo ? 36 : 0) + (F->has_ice ? F->ice_w / 8 * (F->ice_h / 8) : 0);
     }
     if (!n || !(tiles = malloc(sizeof *tiles * (size_t)n * 4))) return;
+    memset(shape, 0, sizeof shape);
     for (int t = 0; t < ROSTERS_MAX; t++) {
         const struct rosters_full *F = rosters_full_colour(t, NULL);
-        if (F->has_logo) add(KIND_LOGO, t, F->logo_px, ART_LOGO, ART_LOGO);
-        if (F->has_ice) add(KIND_ICE, t, F->ice_px, F->ice_w, F->ice_h);
+        if (F->has_logo) { shape[KIND_LOGO][t].cols = shape[KIND_LOGO][t].rows = ART_LOGO / 8; add(KIND_LOGO, t, F->logo_px, ART_LOGO, ART_LOGO); }
+        if (F->has_ice && F->ice_w / 8 * (F->ice_h / 8) <= CELLS) {
+            shape[KIND_ICE][t].cols = (uint8_t)(F->ice_w / 8); shape[KIND_ICE][t].rows = (uint8_t)(F->ice_h / 8);
+            add(KIND_ICE, t, F->ice_px, F->ice_w, F->ice_h);
+        }
     }
     qsort(tiles, (size_t)ntiles, sizeof *tiles, by_key);
+    for (int i = 0; i < ntiles; ) {                      /* (a cell is its team's own when no other team's picture of its kind has its tile) */
+        int j = i, shared = 0;
+        while (j < ntiles && tiles[j].key == tiles[i].key) j++;
+        for (int k = i + 1; k < j && !shared; k++) shared = tiles[k].team != tiles[i].team || tiles[k].kind != tiles[i].kind;
+        for (int k = i; k < j; k++) {
+            struct shape *S = &shape[tiles[k].kind][tiles[k].team];
+            int c = tiles[k].cy * S->cols + tiles[k].cx;
+            if (!tiles[k].flip && c < CELLS && S->cell[c]) S->cell[c] = shared ? 1 : 3;
+        }
+        i = j;
+    }
+    for (int k = 0; k < 2; k++)
+        for (int t = 0; t < ROSTERS_MAX; t++)
+            for (int c = 0; c < CELLS; c++) { shape[k][t].used += shape[k][t].cell[c] != 0; shape[k][t].own += shape[k][t].cell[c] == 3; }
     known_any = 1;
 }
 
@@ -113,42 +141,116 @@ static uint16_t vword(const mdrt_vdp *v, uint32_t a)
     return (uint16_t)(v->s.vram[a] << 8 | v->s.vram[a + 1]);
 }
 
-static int lum(uint32_t c) { return (int)((c >> 16 & 0xFF) * 299 + (c >> 8 & 0xFF) * 587 + (c & 0xFF) * 114); }
-
-/* the background each picture was last seen on, and the brightest it has been (its unfaded colour) */
+/* the background each picture's clear pixels show this frame and the last time they showed, without the game's fade */
 static struct { uint32_t now, best; int seen; } bg[2][ROSTERS_MAX];
 
-/* c (ARGB) over under, c darkened as under is from the brightest the background has been (the game's fades) */
-static uint32_t blend(uint32_t c, uint32_t under, uint32_t best)
+/* c (ARGB) over under (both without the game's fade: pclayers_faded fades the result as the game's colours are) */
+static uint32_t blend(uint32_t c, uint32_t under)
 {
     uint32_t a = c >> 24, out = 0xFF000000u;
-    int k = best && lum(best) ? (int)(256L * lum(under) / lum(best)) : 256;
-    if (k > 256) k = 256;
     for (int s = 0; s < 24; s += 8) {
-        int fg = (int)(c >> s & 0xFF) * k / 256, bk = (int)(under >> s & 0xFF);
+        int fg = (int)(c >> s & 0xFF), bk = (int)(under >> s & 0xFF);
         out |= (uint32_t)((fg * (int)a + bk * (255 - (int)a)) / 255) << s;
     }
     return out;
 }
 
-/* a pixel of the rink that is a painted line (the red and blue lines, the circles), not the ice: what shows over the centre ice
- * picture, as the lines are painted over the logo on a real rink. The ice is grey or cyan (green and blue alike); the lines are not */
-static int line_colour(uint32_t c)
+
+/* the planes' maps: where each is in video RAM and its size in cells */
+struct planes { uint32_t ta, tb, tw; int pw, ph, ww; };
+
+/* the map entry of plane's cell (cx, cy), the plane's size wrapped round as the VDP does */
+static uint16_t entry_at(const mdrt_vdp *v, const struct planes *P, int plane, int cx, int cy)
 {
-    int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF, d = gr - b;
-    return r > gr + 8 || d > 24 || d < -24;
+    int w = plane == WIDE_FROM_WINDOW ? P->ww : P->pw, h = plane == WIDE_FROM_WINDOW ? 32 : P->ph;
+    uint32_t base = plane == WIDE_FROM_A ? P->ta : plane == WIDE_FROM_B ? P->tb : P->tw;
+    cx = (cx % w + w) % w;
+    cy = (cy % h + h) % h;
+    return vword(v, base + (uint32_t)(cy * w + cx) * 2);
 }
 
-/* the centre ice this frame: the votes of the pixels that showed its tiles, for which team's and where its corner is in the plane */
-#define VOTES 256                       /* (stray tiles alike elsewhere on the screen vote too, once each) */
-static struct vote { int team, ox, oy, plane, n; } votes[VOTES];
-static int nvotes;
-
-static void vote(int team, int ox, int oy, int plane)
+/* the character the map shows at a cell is cell (cx, cy) of kind's picture of team's, flipped as the map flips it (the game's
+ * own picture at its place): the 4 ways a tile flips, 1 h, 2 v, are the map entry's bits 11 and 12 */
+static int shows(const struct tile *const *chr, uint16_t e, int kind, int team, int cx, int cy)
 {
-    for (int i = 0; i < nvotes; i++)
-        if (votes[i].team == team && votes[i].ox == ox && votes[i].oy == oy && votes[i].plane == plane) { votes[i].n++; return; }
-    if (nvotes < VOTES) votes[nvotes++] = (struct vote){ team, ox, oy, plane, 1 };
+    const struct tile *T = chr[e & 0x7FF];
+    if (!T) return 0;
+    int f = e >> 11 & 3;
+    for (uint64_t key = T->key; T < tiles + ntiles && T->key == key; T++)
+        if (T->kind == kind && T->team == team && T->cx == cx && T->cy == cy && T->flip == f) return 1;
+    return 0;
+}
+
+/* kind's picture of team's is on plane with its first cell at (ox, oy): the map shows three quarters of its cells there, and of
+ * the cells no other team's picture has, each where the picture has it -> the cells shown, else 0. A few tiles alike (a
+ * faceoff circle's arc, the rink's corner, a menu's) are never enough */
+static int placed(const mdrt_vdp *v, const struct planes *P, const struct tile *const *chr, int kind, int team, int plane, int ox, int oy)
+{
+    const struct shape *S = &shape[kind][team];
+    int used = 0, own = 0;
+    if (!S->used || !S->own) return 0;                   /* (a picture all of whose cells other teams' have: never told apart) */
+    for (int cy = 0; cy < S->rows; cy++)
+        for (int cx = 0; cx < S->cols; cx++) {
+            int c = S->cell[cy * S->cols + cx];
+            if (!c || !shows(chr, entry_at(v, P, plane, ox + cx, oy + cy), kind, team, cx, cy)) continue;
+            used++;
+            own += c == 3;
+        }
+    return used * 4 >= S->used * 3 && own * 4 >= S->own * 3 ? used : 0;
+}
+
+/* the pictures on the planes this frame: each cell of a map that shows a tile only one team's picture has proposes that picture
+ * there, and placed() decides */
+#define PLACES 64
+static struct place { int kind, team, plane, ox, oy, n; } places[PLACES];
+static int nplaces;
+
+static int norm(int a, int m) { return (a % m + m) % m; }
+
+static void find_places(const mdrt_vdp *v, const struct planes *P, const struct tile *const *chr, int want, int home)
+{
+    static struct { int kind, team, plane, ox, oy; } tried[1024];
+    int ntried = 0;
+    nplaces = 0;
+    int window = (v->s.reg[17] & 0x9F) || (v->s.reg[18] & 0x9F);   /* (the window plane, when the screen has one) */
+    for (int plane = WIDE_FROM_A; plane <= WIDE_FROM_WINDOW; plane++) {
+        if (plane == WIDE_FROM_WINDOW && !window) continue;
+        int w = plane == WIDE_FROM_WINDOW ? P->ww : P->pw, h = plane == WIDE_FROM_WINDOW ? 32 : P->ph;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                uint16_t e = entry_at(v, P, plane, x, y);
+                const struct tile *T = chr[e & 0x7FF];
+                if (!T) continue;
+                int f = e >> 11 & 3;
+                for (uint64_t key = T->key; T < tiles + ntiles && T->key == key; T++) {
+                    if (T->flip != f || !(want & (T->kind == KIND_LOGO ? 1 : 2))) continue;
+                    if (T->kind == KIND_ICE && T->team != home) continue;   /* (the centre ice: the home team's, on the rink in a game: #291) */
+                    const struct shape *S = &shape[T->kind][T->team];
+                    if (S->cell[T->cy * S->cols + T->cx] != 3) continue;   /* (a tile other teams' pictures have too proposes nothing) */
+                    int ox = norm(x - T->cx, w), oy = norm(y - T->cy, h), k = 0;
+                    while (k < ntried && !(tried[k].kind == T->kind && tried[k].team == T->team && tried[k].plane == plane && tried[k].ox == ox && tried[k].oy == oy)) k++;
+                    if (k < ntried) continue;
+                    if (ntried < (int)(sizeof tried / sizeof tried[0])) { tried[ntried].kind = T->kind; tried[ntried].team = T->team; tried[ntried].plane = plane; tried[ntried].ox = ox; tried[ntried].oy = oy; ntried++; }
+                    int n = placed(v, P, chr, T->kind, T->team, plane, ox, oy);
+                    if (n && nplaces < PLACES) places[nplaces++] = (struct place){ T->kind, T->team, plane, ox, oy, n };
+                }
+            }
+    }
+}
+
+/* the picture placed whose cell the map entry e at plane cell (x, y) is -> its tile, else NULL */
+static const struct tile *placed_tile(const struct tile *const *chr, uint16_t e, int plane, int x, int y, const struct planes *P)
+{
+    const struct tile *T = chr[e & 0x7FF];
+    if (!T) return NULL;
+    int f = e >> 11 & 3, w = plane == WIDE_FROM_WINDOW ? P->ww : P->pw, h = plane == WIDE_FROM_WINDOW ? 32 : P->ph;
+    for (uint64_t key = T->key; T < tiles + ntiles && T->key == key; T++) {
+        if (T->flip != f) continue;
+        for (int i = 0; i < nplaces; i++)
+            if (places[i].kind == T->kind && places[i].team == T->team && places[i].plane == plane &&
+                places[i].ox == norm(x - T->cx, w) && places[i].oy == norm(y - T->cy, h)) return T;
+    }
+    return NULL;
 }
 
 void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
@@ -157,93 +259,87 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     if (!want) return;
     learn();
     if (!known_any || !(v->s.reg[1] & 0x40)) return;
+    const mdrt_vdp *shown = pclayers_vdp();              /* (the PC's skaters: the VDP without the cartridge's sprites they replace) */
+    const uint8_t *drawn = pclayers_drawn();             /* (and the pixels they drew: theirs, never the picture's) */
+    if (shown) v = shown;
     static const struct tile *chr[2048];
     int any = 0;
     for (int c = 0; c < 2048; c++) {                    /* (each character in video RAM: one of the pictures' tiles, or none) */
         chr[c] = find(key_of(v->s.vram + 32 * c));
-        if (chr[c] && !(want & (chr[c]->kind == KIND_LOGO ? 1 : 2))) chr[c] = NULL;   /* (a kind that is off: the game's own) */
         any |= chr[c] != NULL;
     }
     if (!any) return;
     static const int cells[4] = { 32, 64, 32, 128 };
-    int pw = cells[v->s.reg[16] & 3], ph = cells[(v->s.reg[16] >> 4) & 3];
-    uint32_t ta = (uint32_t)(v->s.reg[2] & 0x38) << 10, tb = (uint32_t)(v->s.reg[4] & 7) << 13;
+    struct planes P;
+    P.pw = cells[v->s.reg[16] & 3]; P.ph = cells[(v->s.reg[16] >> 4) & 3];
+    P.ta = (uint32_t)(v->s.reg[2] & 0x38) << 10; P.tb = (uint32_t)(v->s.reg[4] & 7) << 13;
     int width = mdrt_vdp_width(v);
-    uint32_t tw = width == 320 ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
-    int ww = width == 320 ? 64 : 32;
-    for (int k = 0; k < 2; k++) for (int t = 0; t < ROSTERS_MAX; t++) bg[k][t].seen = 0;
-    /* the centre ice is drawn only on the rink in a game (the menus' screens have none, and stray tiles of a centre ice picture's
-     * there must not paint one: the Avalanche's over the setup screen), and only the home team's */
+    P.tw = width == 320 ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
+    P.ww = width == 320 ? 64 : 32;
+    /* the centre ice is drawn only on the rink in a game (the menus' screens have none), and only the home team's (#291) */
     int home = g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))) ? (int)team_struct(0)->tmteam : -1;
-    static struct { uint32_t now, best; int seen; } ice;    /* (the ice round the centre ice, as this frame shows it, and at its brightest) */
-    ice.seen = 0;
-    nvotes = 0;
+    find_places(v, &P, chr, want, home);
+    if (!nplaces) return;
+    for (int k = 0; k < 2; k++) for (int t = 0; t < ROSTERS_MAX; t++) bg[k][t].seen = 0;
     static uint8_t idx[WIDE_MAX_W];
     static uint32_t at[WIDE_MAX_W];
     if (w > WIDE_MAX_W) w = WIDE_MAX_W;
-#define ENTRY(p, px, py) ((p) == WIDE_FROM_A ? vword(v, ta + (uint32_t)((((py) >> 3) % ph) * pw + ((px) >> 3) % pw) * 2) \
-                        : (p) == WIDE_FROM_B ? vword(v, tb + (uint32_t)((((py) >> 3) % ph) * pw + ((px) >> 3) % pw) * 2) \
-                        : vword(v, tw + (uint32_t)((((py) >> 3) & 31) * ww + (((px) >> 3) % ww)) * 2))
-    for (int y = 0; y < h; y++) {
+    int logos = 0;
+    for (int i = 0; i < nplaces; i++) logos |= places[i].kind == KIND_LOGO;
+    for (int y = 0; logos && y < h; y++) {               /* the logos placed, a pixel at a time */
         wide_line_at(v, y, idx, at);
         for (int x = 0; x < w; x++) {
             int p = WIDE_AT_PLANE(at[x]);
-            if (!p) continue;
+            if (!p || (drawn && drawn[y * 320 + x])) continue;
             int px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
-            uint16_t e = ENTRY(p, px, py);
-            const struct tile *T = chr[e & 0x7FF];
-            if (!T) continue;
+            uint16_t e = entry_at(v, &P, p, px >> 3, py >> 3);
+            const struct tile *T = placed_tile(chr, e, p, px >> 3, py >> 3, &P);
+            if (!T || T->kind != KIND_LOGO) continue;
             int u = px & 7, vv = py & 7;                     /* (the character's own pixel: the map's flips undone) */
             if (e & 0x800) u = 7 - u;
             if (e & 0x1000) vv = 7 - vv;
-            uint64_t key = T->key;
-            for (; T < tiles + ntiles && T->key == key; T++) {   /* (the tile as each picture has it: the one whose pixel this is) */
-                const struct rosters_full *F = rosters_full_colour(T->team, NULL);
-                int sx = T->flip & 1 ? 7 - u : u, sy = T->flip & 2 ? 7 - vv : vv;
-                int pwid = T->kind == KIND_LOGO ? ART_LOGO : F->ice_w;
-                int at_px = (T->cy * 8 + sy) * pwid + T->cx * 8 + sx;
-                const uint8_t *ipx = T->kind == KIND_LOGO ? F->logo_px : F->ice_px;
-                uint32_t *o = &pic[y * pitch + x];
-                int clear = (ipx[at_px] & 15) == 0;          /* (the tile's own clear pixel: what is behind shows there) */
-                if (!clear && ((ipx[at_px] & 15) != (idx[x] & 15) || (idx[x] >> 4) != (e >> 13 & 3))) continue;
-                if (T->kind == KIND_ICE) {                   /* (the centre ice: which team's and where, painted below) */
-                    if (clear) { ice.now = *o; ice.seen = 1; if (lum(*o) > lum(ice.best)) ice.best = *o; }
-                    else if (T->team == home) vote(T->team, px - (T->cx * 8 + sx), py - (T->cy * 8 + sy), p);   /* (only the home team's: its tiles alone are at centre ice) */
-                    break;
-                }
-                uint32_t c = F->logo[at_px], a = c >> 24;
-                typeof(bg[0][0]) *B = &bg[T->kind][T->team];
-                if (a == 0 || clear) {                       /* (clear: the background, as this frame shows it) */
-                    B->now = *o; B->seen = 1;
-                    if (lum(*o) > lum(B->best)) B->best = *o;
-                    if (a == 0) break;                       /* (an edge of the picture over a clear pixel: blended over it, below) */
-                }
-                *o = blend(c, B->seen ? B->now : (B->best ? B->best : *o), B->best);
-                break;
+            const struct rosters_full *F = rosters_full_colour(T->team, NULL);
+            int sx = T->flip & 1 ? 7 - u : u, sy = T->flip & 2 ? 7 - vv : vv;
+            int at_px = (T->cy * 8 + sy) * ART_LOGO + T->cx * 8 + sx;
+            uint32_t *o = &pic[y * pitch + x];
+            int clear = (F->logo_px[at_px] & 15) == 0;      /* (the tile's own clear pixel: what is behind shows there) */
+            if (!clear && ((F->logo_px[at_px] & 15) != (idx[x] & 15) || (idx[x] >> 4) != (e >> 13 & 3))) continue;
+            uint32_t c = F->logo[at_px], a = c >> 24;
+            typeof(bg[0][0]) *B = &bg[T->kind][T->team];
+            if (a == 0 || clear) {                           /* (clear: the background, as this frame shows it without the fade) */
+                B->now = B->best = pclayers_unfaded(v, idx[x] ? idx[x] & 0x3F : v->s.reg[7] & 0x3F); B->seen = 1;
+                if (a == 0) continue;                        /* (an edge of the picture over a clear pixel: blended over it, below) */
             }
+            /* (over the background without the fade, then faded as the game's colours are: never brighter than the picture round it
+             * while it fades, #290) */
+            *o = pclayers_faded(blend(c, B->seen ? B->now : B->best ? B->best : *o));
         }
     }
-    /* the centre ice: the picture the most pixels voted for, centred on the game's own centre ice and as big as the roster set
-     * made it (the faceoff circle), over the rink's plane wherever the plane shows its own centre ice or the bare ice: under the
-     * players and the lines */
-    const struct vote *V = NULL;
-    for (int i = 0; i < nvotes; i++) if (!V || votes[i].n > V->n) V = &votes[i];
-    if (!V || V->n < 64) return;                             /* (a few pixels alike are not the centre ice) */
+    /* the centre ice: the one placed with the most cells shown (the home team's, which the game draws), as big as the roster set
+     * made it (the faceoff circle) and centred on the game's own, over the rink's plane wherever the plane shows its own centre
+     * ice or the bare ice: under the players (the cartridge's sprites, the PC's) and the lines */
+    const struct place *V = NULL;
+    for (int i = 0; i < nplaces; i++) if (places[i].kind == KIND_ICE && (!V || places[i].n > V->n)) V = &places[i];
+    if (!V || V->plane == WIDE_FROM_WINDOW) return;
     const struct rosters_full *F = rosters_full_colour(V->team, NULL);
     if (!F || !F->has_ice || !F->ice_rw) return;
-    int PW = pw * 8, PH = ph * 8;
-    int bx = V->ox + F->ice_w / 2 - F->ice_rw / 2, by = V->oy + F->ice_h / 2 - F->ice_rh / 2;
+    int PW = P.pw * 8, PH = P.ph * 8;
+    int bx = V->ox * 8 + F->ice_w / 2 - F->ice_rw / 2, by = V->oy * 8 + F->ice_h / 2 - F->ice_rh / 2;
     int rx = F->ice_rw / 2 - F->ice_w / 2, ry = F->ice_rh / 2 - F->ice_h / 2;   /* (the game's own centre ice in the picture) */
-    /* the ice: the commonest colour of the rink's plane round the game's own centre ice in the picture's box (not its lines or
-     * the sparkles), this frame's, and the brightest it has been (the game's fades darken the picture with it) */
-    struct { uint32_t c; int n; } hist[8];
-    int nh = 0;
+    /* the ice: the commonest colour index of the rink round the game's own centre ice in the picture's box, its colour without the
+     * game's fade (white ice too); the picture is blended over that and then faded as the game's colours are (never brighter than
+     * the rink round it while it fades, #290). Any other index is a painted line (the red and blue lines, the circles), over the
+     * picture as on a real rink: told by its index, which a fade leaves alone (a fade's tint made the ice look like a line by its
+     * colour: a black box, #290) */
+    static int count[64];
+    memset(count, 0, sizeof count);
+    int ice_idx = -1;
+    uint32_t ice_u = 0;
     for (int pass = 0; pass < 2; pass++) {
-        if (pass) {
-            const int *best = NULL;
-            for (int i = 0; i < nh; i++) if (!best || hist[i].n > *best) best = &hist[i].n, ice.now = hist[i].c;
-            if (best) { ice.seen = 1; if (lum(ice.now) > lum(ice.best)) ice.best = ice.now; }
-            if (!ice.seen) return;
+        if (pass == 1) {
+            for (int i = 0; i < 64; i++) if (count[i] && (ice_idx < 0 || count[i] > count[ice_idx])) ice_idx = i;
+            if (ice_idx < 0) return;
+            ice_u = pclayers_unfaded(v, ice_idx);
         }
         int offx = 0, pyl = 0, known = 0;                  /* (the plane's place on this line: the bare ice is the backdrop, no plane's) */
         for (int y = 0; y < h; y++) {
@@ -253,28 +349,23 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                 if (WIDE_AT_PLANE(at[x]) == V->plane) { offx = WIDE_AT_X(at[x]) - x; pyl = WIDE_AT_Y(at[x]); known = 1; break; }
             if (!known) continue;
             for (int x = 0; x < w; x++) {
+                if (drawn && drawn[y * 320 + x]) continue;  /* (the PC's skaters, referee, bench: in front of the ice) */
                 int p = WIDE_AT_PLANE(at[x]);
                 int px, py;
                 if (p == V->plane) px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
-                else if (!p && (idx[x] & 0x3F) == (v->s.reg[7] & 0x3F)) px = x + offx, py = pyl;   /* (the backdrop: the bare ice) */
-                else continue;
+                else if (!p && !idx[x]) px = x + offx, py = pyl;   /* (the backdrop, the bare ice: colour index 0, never a sprite's) */
+                else continue;                              /* (a sprite, the other plane: in front of the ice) */
                 int dx = ((px - bx) % PW + PW) % PW, dy = ((py - by) % PH + PH) % PH;
                 if (dx >= F->ice_rw || dy >= F->ice_rh) continue;
                 uint32_t *o = &pic[y * pitch + x];
                 int own = dx >= rx && dx < rx + F->ice_w && dy >= ry && dy < ry + F->ice_h;   /* (the game's own centre ice: all ours) */
-                if (!own && line_colour(*o)) continue;      /* (a line: over the picture) */
-                if (!pass) {
-                    if (own) continue;
-                    int k = 0;
-                    while (k < nh && hist[k].c != *o) k++;
-                    if (k < nh) hist[k].n++; else if (nh < 8) hist[nh++] = (typeof(hist[0])){ *o, 1 };
-                    continue;
-                }
+                int ci = idx[x] ? idx[x] & 0x3F : v->s.reg[7] & 0x3F;   /* (its colour index: the backdrop's for the bare ice) */
+                if (pass == 0) { if (!own) count[ci]++; continue; }
+                if (!own && ci != ice_idx) continue;        /* (a line: over the picture) */
                 uint32_t c = F->ice[dy * F->ice_rw + dx];
                 if (!(c >> 24) && !own) continue;           /* (the game's own centre ice under the picture's clear: the ice) */
-                *o = blend(c, ice.now, ice.best);
+                *o = pclayers_faded(blend(c, ice_u));
             }
         }
     }
-#undef ENTRY
 }

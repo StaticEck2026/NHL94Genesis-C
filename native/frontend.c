@@ -342,9 +342,9 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) pic[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(px[y * pitch + x], MDRT_RGB_GPGX);
     if (w <= 320 && h <= 240) pclayers_present(vdp, px, pitch, pic, w, h, 320);   /* (NHL 95 PC's skater sprites and white ice, when on) */
+    if (w <= 320 && h <= 240) logocolor_present(vdp, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters, which it reads from pclayers, and the hats) */
     if (w <= 320 && h <= 240) hats_present(pic, w, h, 320);                      /* (the SNES's hat trick hats, when on) */
     if (w <= 320 && h <= 240) cardcolor_present(vdp, pic, w, h, 320);   /* (the players' photos in colour, when on) */
-    if (w <= 320 && h <= 240) logocolor_present(vdp, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour) */
     if (w <= 320 && h <= 240) pcstars_present(pic, w, h, 320);          /* (NHL 95 PC's three stars' text overlay, while they run) */
     int cd = w <= 320 && h <= 224 && segacd_present(pic, w, h);   /* (the Sega CD's opening screens, when they are on) */
     if (cd) { w = 320; h = 224; }
@@ -1493,6 +1493,7 @@ static struct gfont big_f, small_f;
 static uint32_t *frame_pic;
 static int fw_, fh_, sides_art_tried;
 static int sides_team[2];
+static SDL_atomic_t sides_teams_new;               /* (game_starting) the teams were set again: their banners drawn again (another roster set, the same numbers) */
 
 static void font_measure(struct gfont *f, int cell_w, int cell_h, int first_row)
 {
@@ -1603,6 +1604,7 @@ static void sides_team_plate(void *ud, uint32_t *px, int w, int h, int pitch, in
     static uint32_t banner[2][88 * 16];
     static int have[2] = { -2, -2 }, ok[2];
     (void)ud;
+    if (SDL_AtomicSet(&sides_teams_new, 0)) have[0] = have[1] = -2;
     if (have[team] != sides_team[team]) { have[team] = sides_team[team]; ok[team] = rosters_banner(have[team], banner[team]) == 0; }
     /* the art under the game's own bevel: a light edge top and left, grey, dark at the bottom and right (as on the game's screen) */
     for (int j = 0; j < 16 * scale; j++)
@@ -1680,6 +1682,7 @@ static void game_starting(void)
     if (native_net_on() || !F.o || SDL_AtomicGet(&F.quit) || !atoi(pads_get("sides.at_start", "1"))) return;
     sides_team[0] = native_game_teams[0];
     sides_team[1] = native_game_teams[1];
+    SDL_AtomicSet(&sides_teams_new, 1);
     jersey_team[0] = jersey_team[1] = -1;
     jersey_pick[0] = jersey_pick[1] = 0;
     SDL_AtomicSet(&sides_state, 1);
@@ -1706,6 +1709,7 @@ int frontend_sides_shot(const char *path)
     g.team_name[0] = "Away"; g.team_name[1] = "Home";
     sides_team[0] = 10; sides_team[1] = 11;
     if (getenv("SIDES_SHOT_TEAMS")) sscanf(getenv("SIDES_SHOT_TEAMS"), "%d,%d", &sides_team[0], &sides_team[1]);   /* (a test's two teams) */
+    SDL_AtomicSet(&sides_teams_new, 1);
     ob_sides_init(&sd, &g, 0, NULL, NULL);
     ob_sides_open(&sd);
     ob_sides_add(&sd, 0, "Keyboard");
