@@ -1,6 +1,6 @@
 /* Team crests drawn by the host: a team's logo for the jersey it wears, and a logo shrunk for a small place on the screen.
  *
- * team_logo_for_jersey: the roster set's crest of the alternate jersey the team wears (art/logos/ABBR_alt1.png ..., picked on the
+ * team_logo_for_jersey: the roster set's crest of the alternate jersey the team wears (art/logos/dark/ABBR_alt1.png ..., picked on the
  * select-sides screen), else its logo as the game has it (the roster set's, or the cartridge's: TeamLogoBitmaps, in its logo
  * colours). The logo box behind a logo (the colour at its corners, as far as it reaches in from the edges) is taken out.
  *
@@ -62,6 +62,7 @@ int team_logo_for_jersey(int team, int side, uint32_t out[LOGO * LOGO], uint32_t
     if (team < 0 || team >= ROSTERS_MAX) return -1;
     int k = native_jersey_alt(team, side);
     const uint32_t *alt = k ? rosters_alt_logo((uint16_t)team, k - 1) : NULL;
+    if (!alt) alt = rosters_alt_logo((uint16_t)team, -1);   /* (the roster set's logo drawn for black, in full colour) */
     uint32_t h = 2166136261u;
 #define MIX(v) (h = (h ^ (uint32_t)(v)) * 16777619u)
     MIX(team);

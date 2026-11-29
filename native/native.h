@@ -169,7 +169,8 @@ const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);
-const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/ABBR_alt<k+1>.png): 48 x 48 0xAARRGGBB, NULL none */
+const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
+                                                        * NULL none; k -1: the team's logo for black (art/logos/dark/ABBR.png) */
 /* a team's logo for the jersey it wears (crest.c): on side (0 home, 1 visitors), its alternate jersey's crest when it wears one the
  * roster set has a crest for, else its logo; 48 x 48 0xAARRGGBB, what is not the logo clear (the logo box behind it too). A key
  * that changes with what it is: 0, -1 */
@@ -211,6 +212,15 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name);
 #include "mdrt/png.h"
 #define ART_LOGO 48                     /* a logo's and a photo's side */
 #define ART_LOGO_BYTES (8 + 2 + 36 * 32 + 4 + 72)
+/* a team's logo and centre ice in full colour (art/logos/rgba, art/ice/rgba: logocolor.c draws them over the game's own), with the
+ * game's own pictures' indexes they go over; NULL: the roster set has none. *gen changes whenever the roster set does */
+#define ROSTERS_FULL_ICE (16 * 8 * 16 * 8)
+struct rosters_full {
+    uint8_t logo_px[ART_LOGO * ART_LOGO], ice_px[ROSTERS_FULL_ICE];
+    uint32_t logo[ART_LOGO * ART_LOGO], ice[ROSTERS_FULL_ICE];   /* ARGB; ice: ice_rw x ice_rh, centred on the game's centre ice */
+    int ice_w, ice_h, ice_rw, ice_rh, has_logo, has_ice;          /* (ice_w x ice_h: the game's own centre ice, ice_px) */
+};
+const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);
 #define ART_PHOTO_BYTES (8 + 2 + 36 * 24)
 #define ART_ICE_BYTES (8 + 2 + 24 * 32)
 #define ART_BANNER_W 88
