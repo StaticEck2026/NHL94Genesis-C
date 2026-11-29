@@ -173,7 +173,7 @@ on or off, and each machine in an online game can set it for itself. The sounds 
 - **Referee on the ice**: NHL 95 PC's referee (its frames, from the same files as the PC player sprites) skates beside the play like the PC's, stands at the face off spot facing the dot and drops the puck. Visual only: the game does not know of it. It is drawn under whatever the cartridge puts over the ice (windows, scoreboard, outlines) and behind skaters nearer the camera. Command line: `--pc-ref`.
 - **Referee physics** (Game page row: off, visual only, full; visual only in Recommended, off in Cartridge and Sega CD). *Visual only*: skaters who run into the referee on the ice bump him aside (NHL 95 PC's velocity exchange), only in the picture: play is unchanged. *Full*: NHL 95 PC's referee in play (a game rule, `rules.referee_in_play`, the host's online, off in every preset): he is the game's own object (`mods/referee.c`, kept in every saved state and rollback, the same on every machine whether or not it has the PC files), skaters bounce off him (checkcx: weight 7 against the skater's, the mover keeps his place), the puck bounces off him (puckbody, never touched), a pad player's check that lands knocks him down (FallDown, 48 frames), and every third such check is a penalty on the checker: 95 PC's 16h, Abuse of Official, here Roughing (the cartridge has no abuse of officials penalty), called, shown and announced as any other. Drawn whenever it is on. Headless: `--rule referee_in_play=on` (`REFEREE_LOG=1` logs each bump, bounce, knock down and penalty); `--pc-ref-bumps` the visual only one.
 - **Message board**, **Clock and score**, **Pop-up text** (three Game page rows, each Cartridge or NHL 95 PC, Clock and score also LED, LED green, LED colour and LED short;
-  NHL 95 PC in Recommended, off in Cartridge and Sega CD; with them the row **Score box**, Two-line or One-line): NHL 95 PC's game overlays, from the NHL 95 PC disc image beside the program (its `SCOR2B`/`SCOR3B.VFN` LED fonts,
+  NHL 95 PC in Recommended, off in Cartridge and Sega CD; with them the row **Score box**, Two-line, One-line or NHL 92): NHL 95 PC's game overlays, from the NHL 95 PC disc image beside the program (its `SCOR2B`/`SCOR3B.VFN` LED fonts,
   `SCRBRD1`/`SCRBRD2`/`CRESTS4.PPV` scoreboard art, the board's pictures `GOAL`, `SIREN`, `FANOM`, `CLAP`, `RUFF`, `HOOK`, `CROSS`, `GUILT.PPV`,
   `RINKPAL.QFS`, `HOMEPALS`/`AWAYPALS.BIN`). *Message board*: its LED board in the top left of the rink (DrawTextOverlay) in place of the goal,
   injury and penalty shot boxes: the goal (time and city, the scorer with SH / PP, "Unassisted" or the assists), the penalty, the penalty shot
@@ -184,11 +184,13 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   score), drawn in the LED board's style (its black frame, dotted face and yellow lettering, the logo's fill lit); *LED green* and *LED
   colour* the same with the cartridge's EA logo in LEDs of three brightnesses (green, or orange and dark red); *LED short* the boxes without
   the logo, as high as the PC's call banners. *Score box* (with any LED style): *Two-line* the cartridge's box, *One-line* a short box
-  with both teams on one line. *Pop-up text*: its call
+  with both teams on one line, *NHL 92* the cartridge's box laid out as NHL 92's, each team's crest over its score: the crest of the
+  jersey it wears (a roster set's `art/logos/ABBR_alt1.png` ... for its alternates, else its logo), shrunk to 16 x 16 in full colour and
+  anti-aliased; with any Clock and score but NHL 95 PC, and without the PC disc. *Pop-up text*: its call
   banners (OFFSIDE, ICING, PENALTY, FACE-OFF, PENALTY SHOT) in place of the text under the referee window, and where the cartridge has that
   text: under the referee's window, or on its line on the penalty screen. Only the picture: states, replays and online play are the
   same on or off (`docs/PC_LAYERS.md` has what differs from the PC). Headless: `--pc-board`, `--pc-clock` (or `--pc-clock-led`, `--pc-clock-led-green`,
-  `--pc-clock-led-colour`, `--pc-clock-led-short`; `--pc-score-one-line`), `--pc-popups`.
+  `--pc-clock-led-colour`, `--pc-clock-led-short`; `--pc-score-one-line`), `--pc-popups`, `--pc-score-92` (`--jerseys H,V`: each side's jersey, 0 its usual, 1 ... its alternates).
 - **PC player sprites**: draws NHL 95 PC's skaters and goalies in place of the cartridge's, in the teams' PC colours, from the player's own
   files (`000_049.PPV` ... `11001149.PPV`, `RINKPAL.QFS`, `HOMEPALS.BIN` and `AWAYPALS.BIN`, beside the program or on the NHL 95 PC disc image).
   PC frame numbers are the cartridge's less one (less nine from the siren frames on), so where the PC has no matching frame (the cartridge's extra goalie
