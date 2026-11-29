@@ -77,6 +77,9 @@ enum {
     RULE_CUP,                   /* 1: NHL 95 PC's Stanley Cup presentation at the end of the game that wins the cup (mods/cup.c): the winner
                                  * nearest the bench door takes the cup from the presenter there and lifts it (clockcont_0, assboxenter,
                                  * assbenchside, assstanley), the cup's camera, the others to the middle; not the cartridge's skate with it */
+    RULE_PCLINES,               /* 1: NHL 95 PC's lines (mods/pclines.c): four forward lines and three defence pairs, a pair turning over with each
+                                 * forward line change (tmlcnt); the box's A B C the forward lines not last on; the computer's CompLine and
+                                 * coach (coachlinetab, UpdateCoachModes) */
     RULE_COUNT
 };
 /* the original's values */
@@ -346,3 +349,21 @@ const uint8_t *pc_timing_table(uint16_t spa);   /* (RULE_PCTIMING: the PC-timed 
 /* RULE_CD_COLOURS: a uniform's 16 colours (c) as the Sega CD has them, for the cartridge team art
  * (rosters_art) on the side away (0 home, 1 away); a colour changed only where it is the cartridge's */
 void cd_colours(uint16_t art, int away, uint16_t c[16]);
+
+/* RULE_PCLINES (mods/pclines.c): NHL 95 PC's lines. A forward line on the ice is tmline 8 + k (k 0-3; PP1 ... PK2 keep the
+ * cartridge's 3-6). pclines_line: SetPlList's line set (the forward line with the pair on); pclines_energy: getlinee of a forward
+ * line; pclines_choice: getlchoice2 (tab: lchoice_tab); pclines_name: a line's name (Fprintsmall linelist, Ln1-Ln4 the forward
+ * lines); pclines_edit: the line editor's line on opening; pclines_compline: CompLine. pclines_f4_hook (the host's roster set,
+ * NULL none): a team's fourth line's LW C RW (roster slot + 1), 1 when it has one. The state: PCLINES_STATE_SIZE bytes in every
+ * save (pclines_state_load(NULL): none, a state from before it) */
+const uint8_t *pclines_line(struct Team *tm);
+uint16_t pclines_energy(uint16_t line, struct Team *tm);
+int16_t pclines_choice(int16_t choice, int16_t d2, struct Team *tm, const uint8_t *tab);
+void pclines_name(uint16_t line);
+uint16_t pclines_edit(const struct Team *tm);
+void pclines_compline(struct Team *team, struct Team *o);
+extern int (*pclines_f4_hook)(uint16_t team, uint8_t f4[3]);
+#define PCLINES_STATE_SIZE 16
+size_t pclines_state_save(uint8_t *out);
+int pclines_state_check(const uint8_t *in);
+void pclines_state_load(const uint8_t *in);
