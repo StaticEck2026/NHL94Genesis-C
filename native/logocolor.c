@@ -294,8 +294,10 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     int width = mdrt_vdp_width(v);
     P.tw = width == 320 ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
     P.ww = width == 320 ? 64 : 32;
-    /* the centre ice is drawn only on the rink in a game (the menus' screens have none), and only the home team's (#291) */
-    int home = g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))) ? (int)team_struct(0)->tmteam : -1;
+    /* the centre ice: only the home team's (#291), wherever the game lays its picture out whole (placed): the rink, and the rink
+     * again as it fades back from the pause menu, when the game's flags say neither play nor a stoppage yet (#297) */
+    int home = (int)team_struct(0)->tmteam;
+    if (home >= ROSTERS_MAX) home = -1;
     find_places(v, &P, chr, want, home);
     if (!nplaces) return;
     for (int k = 0; k < 2; k++) for (int t = 0; t < ROSTERS_MAX; t++) bg[k][t].seen = 0;
