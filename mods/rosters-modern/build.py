@@ -294,7 +294,9 @@ def build(key, out):
     import uniforms, shutil                               # (the jerseys, nhluniforms.com's; the logos, nhl.com's)
     w('colours.csv', ['team', 'palette', 'colours'], [[t, n, ' '.join('%04X' % c for c in pal)] for t in teams for (_, n, pal) in uniforms.rows(uni_season, t, ART[t])])
     os.makedirs(os.path.join(out, 'art', 'logos'), exist_ok=True)
-    for t in teams: shutil.copy(M + 'logos/' + ('current' if key == 'current' else '2025-26') + f'/{t}.png', os.path.join(out, 'art', 'logos', f'{t}.png'))
+    lg = M + 'logos/' + ('current' if key == 'current' else '2025-26') + '/'
+    for t in teams:                                       # (and its alternate jerseys' crests, crests.py: <TEAM>_alt1.png ...)
+        for f in [f'{t}.png'] + sorted(f for f in os.listdir(lg) if f.startswith(f'{t}_alt')): shutil.copy(lg + f, os.path.join(out, 'art', 'logos', f))
     open(os.path.join(out, 'rosters.ini'), 'w').write(f"# {title}: the NHL's own rosters and stats (api-web.nhle.com), made by mods/rosters-modern\nname = {title}\nplayoff_teams = 32\n")
     return report
 

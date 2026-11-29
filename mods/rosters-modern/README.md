@@ -25,12 +25,14 @@ Run them in this order from the repository's folder. Each one caches what it dow
 2. `stats.py`: the NHL stats reports (summary, real time, time on ice, penalties, percentages, per game; goalies'
    summary and advanced) for each set's window; writes `stats.json`.
 3. `edge.py`: NHL EDGE skating speed, bursts over 20 mph and hardest shot; writes `edge.json`.
-4. `logos.py`: each team's logo from nhl.com's SVG, anti-aliased on white in the 11 colours a logo has free; the Olympic flags too.
+4. `logos.py`: each team's logo from nhl.com's SVG, anti-aliased on white in the 11 colours a logo has free, keeping the logo's own flat colours; the Olympic flags too.
 5. `jerseys.py`: each team's home, away and alternate jerseys (body, stripes, pants) from nhluniforms.com's pages.
 6. `photos.py`: each player's head shot of that season and team (a goalie: his NHL action shot cropped to his masked
    head, when it shows him with that team), on the cards' dark background, as the game's 8-grey photo
    (`art/photos/P<id>.png`) and its colour face (`art/photos/colour/P<id>.png`). Needs mediapipe and its pose
    model at `ph/pose.task` in the work folder.
+6b. `crests.py` (after `jerseys.py`): each alternate jersey's crest as `art/logos/<TEAM>_alt1.png` ... (the `colours.csv` rows alt1-3):
+   nhl.com's own SVG where it has one (CGY's, TBL's), else cut from nhluniforms.com's jersey picture. No file: the primary logo.
 7. `dfo.py`: today's line combinations from DailyFaceoff, for the Current set; writes `dfo.json`.
 8. `build.py`: the folders: teams, players, goalies, lines (`lines.py`), pictures, colours (`uniforms.py`), logos.
 9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
