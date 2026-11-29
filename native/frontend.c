@@ -1294,7 +1294,7 @@ static void game_page_init(void)
     static const char *const sfx_limit[2] = { "cartridge (limited)", "all sounds" };
     cd_opts[CD_SFXALL] = (ob_game_opt){ "sound_limit", "Sound limit", sfx_limit, 2, 0, 0, 3 };   /* (this machine's sound only) */
     cd_opts[CD_ANNOUNCER] = (ob_game_opt){ "pc_announcer", "Rink announcer", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's voice: goals, penalties, the last minute, the three stars) */
-    cd_opts[CD_VOICECLIPS] = (ob_game_opt){ "voice_clips", "New voice clips", cd_off_on, 2, 0, 0, 4 };   /* (this machine's sound only; off in every preset: Abdul decides Recommended) */
+    cd_opts[CD_VOICECLIPS] = (ob_game_opt){ "voice_clips", "New voice clips", cd_off_on, 2, 0, 0, 4 };   /* (this machine's sound only; off by default, on in Recommended) */
     {   static const char *const hp[] = {
             "The Sega CD's skating speed, a touch different from the cartridge.", "The puck's bounce off the corners, as on the Sega CD.",
             "The penalty shot box takes the pad, as on the Sega CD.", "The Sega CD's playoff password rules.",
@@ -1472,7 +1472,7 @@ static void game_page_init(void)
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's grey floors: the Genesis's in Cartridge and Sega CD, the PC's in Recommended, Abdul) */
     pv[2][CD_ANNOUNCER] = 1;                                                  /* (on in Recommended; it does nothing without 95 PC's files) */
-    pv[0][CD_VOICECLIPS] = pv[1][CD_VOICECLIPS] = pv[2][CD_VOICECLIPS] = 0;   /* (the new voice clips: off in every preset until Abdul decides Recommended) */
+    pv[0][CD_VOICECLIPS] = pv[1][CD_VOICECLIPS] = 0; pv[2][CD_VOICECLIPS] = 1;   /* (the new voice clips: on in Recommended, Abdul; off as the cartridge and the disc are) */
     pv[2][CD_PCPHOTOS] = 1;
     pv[0][CD_PCBOARD] = pv[1][CD_PCBOARD] = 0; pv[2][CD_PCBOARD] = 1;         /* (NHL 95 PC's overlays: on in Recommended; they do nothing without its disc image) */
     pv[0][CD_PCCLOCK] = pv[1][CD_PCCLOCK] = 0; pv[2][CD_PCCLOCK] = 1;

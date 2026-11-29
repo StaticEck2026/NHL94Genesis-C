@@ -233,7 +233,7 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   `--fight-ratings [@sega-cd]` prints the table. The method: [docs/FIGHT_RATINGS.md](docs/FIGHT_RATINGS.md).
 - Headless test: `HOLDTEST=goal:FRAME,pen:FRAME` (with `--announcer FILE`, optional `HOLDPEN=30` for hooking) forces a goal or a penalty at that vblank and logs each change of the stoppage wait (`ANNOUNCER_LOG=1` the clips); the frames are the game's own vblanks, a 30 second period lasts about 1000.
 - Headless: `--announcer FILE` plays the announcer from that `XBRUCE2.VIV` into `--wav`; `ANNOUNCER_LOG=1` prints each clip said.
-- **New voice clips** (off by default, and in every preset for now): new, original voices (the `voice-clips` folder, from
+- **New voice clips** (off by default, on in Recommended): new, original voices (the `voice-clips` folder, from
   `mods/voice-clips` in this repository: [its README](mods/voice-clips/README.md)) for what the retail voices never said, each inside a retail
   sentence and never a sentence of its own. Each role follows the row of the voice it adds to, and says nothing without that voice's own files:
   - with **Rink announcer**: the team of a goal, a penalty, a penalty shot and the three stars by the roster set's own abbreviation where the
@@ -245,8 +245,9 @@ on or off, and each machine in an online game can set it for itself. The sounds 
     with the new rinks and teams, the retail host's words around them (`XRBARR2.VIV`); a word missing anywhere and the line is not said at all;
   - with **Ron Barr scouting voice** and the Sega CD disc: the scouting report of a 1993-94, 2025-26 or Olympic roster set's game, with the new
     host's welcome, team write-ups and the matchups' players (each paragraph's text is the clip's words, its wait the clip's length). The disc's
-    own paragraphs stay around them, and the disc's own report for the cartridge's and the Sega CD's teams. A player with no clip (looked up by
-    his team and jersey number), or a clip not read from the folder in time, gets the disc's paragraph. Not in online play, like the disc's report.
+    own paragraphs stay around them, and the disc's own report for the cartridge's and the Sega CD's teams. Each clip is its own player's: found by
+    his team and his name, never by his number or his line (the cartridge's cut down spellings, "Alexnder Mogilny", are the same man). A player
+    with no clip of his own, or a clip not read from the folder in time, gets the disc's paragraph. Not in online play, like the disc's report.
   The folder is found beside the program (or up to three folders below it, or `$NHL94_VOICE_CLIPS`); the row says "(no voice clips found)" without
   it. Headless: `--voice-clips DIR` (the row on), `--voice-log` or `VOICE_LOG=1` (a line for each new clip said, or `MISSING` and what was said
   instead), `ANNOUNCER_HLTEST=HOME,AWAY` (the highlight line of those teams), `make voicetest` (a made-up folder, bank and disc).
