@@ -25,7 +25,7 @@ Run them in this order from the repository's folder. Each one caches what it dow
 2. `stats.py`: the NHL stats reports (summary, real time, time on ice, penalties, percentages, per game; goalies'
    summary and advanced) for each set's window; writes `stats.json`.
 3. `edge.py`: NHL EDGE skating speed, bursts over 20 mph and hardest shot; writes `edge.json`.
-4. `logos.py`: each team's logo from nhl.com's SVG, cut to 48 x 48 in at most 15 Genesis colours.
+4. `logos.py`: each team's logo from nhl.com's SVG, anti-aliased on white in the 11 colours a logo has free; the Olympic flags too.
 5. `jerseys.py`: each team's home, away and alternate jerseys (body, stripes, pants) from nhluniforms.com's pages.
 6. `photos.py`: each player's head shot of that season and team (a goalie: his NHL action shot cropped to his masked
    head, when it shows him with that team), on the cards' dark background, as the game's 8-grey photo
