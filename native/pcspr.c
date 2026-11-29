@@ -1985,7 +1985,7 @@ static const uint8_t bn_turn_man[7] = { 1, 1, 3, 4, 5, 6, 7 };   /* (the PC's 7 
 static struct {
     int seen, acc;
     uint16_t vcount, score[2], spa[12];
-    int ended, drawn;
+    int ended, drawn, cup;
     uint32_t rnd;
     struct { int live, step, timer, len, man; const uint8_t *seq; } s[2];
 } BN;
@@ -2006,7 +2006,10 @@ static void bn_spawn(int k)
  *   a big check (FallDown: the victim not facing sideways, the hitter a skater checking hard: SPA 993h, the PC's flip, and
  *     SetBoxDoorObject(the hitter's side)): a skater's animation turned to the cartridge's flip (SPAflip, picked by its FallDown at
  *     the same place), so the hitter's bench, the other team's;
- *   the game's end (clockcont_0, a decided game: SetBoxDoorObject(the away team leads)): the game over (gmode bit 6) with a winner. */
+ *   the game's end (clockcont_0, a decided game: SetBoxDoorObject(the away team leads)): the game over (gmode bit 6) with a winner;
+ *   the Stanley Cup handed over (assboxenter, 49D3A: the presenter's temp1 C8h, SPAgvcup / SPAgetcup, assexit, then
+ *     SetBoxDoorObject(the skater's pflags 40h)): with RULE_CUP, the presenter's temp1 turned to C8h (mods/cup.c), so the bench of
+ *     the skater given the cup (his temp2). */
 static void bn_tick(void)
 {
     if (!g.demoflag) { BN.seen = 0; return; }
@@ -2030,6 +2033,13 @@ static void bn_tick(void)
         if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: the game won\n", team_struct(1)->tmscore > team_struct(0)->tmscore);
     }
     BN.ended = ended;
+    int given = cup_on() && sortobj(15)->temp1 == 0xC8;          /* the cup handed over: the winners' bench once more */
+    if (BN.seen && given && !BN.cup && sortobj(15)->temp2 >= 0 && sortobj(15)->temp2 < 12) {
+        int k = (sortobj(sortobj(15)->temp2)->pflags & (1 << pfteam)) != 0;
+        bn_set(k, bn_cheer, 10, -1);
+        if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: the cup given (frame %u)\n", k, (unsigned)g.Vcount);
+    }
+    BN.cup = given;
     int d = (uint16_t)(g.Vcount - BN.vcount);
     if (!BN.seen || d > 600) {                                   /* (a new game, or the clock went back: quiet benches) */
         BN.seen = 1; BN.acc = 0;
