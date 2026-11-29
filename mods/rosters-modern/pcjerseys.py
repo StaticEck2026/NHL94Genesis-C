@@ -76,9 +76,19 @@ def families(cs, n):
         else: fam[v] = len(firsts); firsts.append(k)
     return fam
 
+def fixed(side, recs):
+    """the records with Abdul's fixes to NHL 95 PC's jerseys (native/pcpalfix.c's table, the bytes he changed) over the disc's"""
+    import re
+    b = bytearray(recs)
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'native', 'pcpalfix.c')).read()
+    for s, t, at, v in re.findall(r'\{ (\d), +(\d+), +(\d+), 0x([0-9A-F]{2}) \}', src):
+        if int(s) == side: b[int(t) * 448 + int(at)] = int(v, 16)
+    return bytes(b)
+
 class PC:
     def __init__(self, src):
         h, a, banks = pc_files(src)
+        h, a = fixed(0, h), fixed(1, a)                  # (Abdul's fixes over the disc's: native/pcpalfix.c)
         self.recs = [[B[t * 448:(t + 1) * 448] for t in range(28)] for B in (h, a)]
         self.n = counts(banks)
         real = [t for t in range(28) if PCN[t] not in ('ASE', 'ASW')]

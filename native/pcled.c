@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include "pcpalfix.h"
 #include "game.h"
 #include "rosters.h"
 #include "rules.h"
@@ -170,7 +171,7 @@ static int load(ob_cd *cd)
     for (int s = 0; s < 2; s++) {
         b = NULL;
         n = ob_cd_read_file(cd, tn[s], &b);
-        if (b && n >= NTEAMS * 448) memcpy(A.team[s], b, NTEAMS * 448); else ok = 0;
+        if (b && n >= NTEAMS * 448) { memcpy(A.team[s], b, NTEAMS * 448); pcpal_fix(s, &A.team[s][0][0], NTEAMS); } else ok = 0;   /* (Abdul's fixes over the disc's) */
         free(b);
     }
     static const char *const fn[2] = { "SCOR2B.VFN", "SCOR3B.VFN" };

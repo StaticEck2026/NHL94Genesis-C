@@ -23,6 +23,7 @@
 #include "rosters.h"
 #include "native.h"
 #include "pcspr.h"
+#include "pcpalfix.h"
 #include "whiteice.h"
 #include "benchfloor.h"
 #include "fight93.h"
@@ -422,7 +423,7 @@ static int load(const char *dir, ob_cd *cd)
     for (int s = 0; s < 2; s++) {
         n = 0; b = NULL;
         if (cd) n = ob_cd_read_file(cd, tn[s], &b); else b = loose(dir, tn[s], &n);
-        if (b && n >= NTEAMS * 448) { memcpy(P.team[s], b, NTEAMS * 448); P.have_team[s] = 1; }
+        if (b && n >= NTEAMS * 448) { memcpy(P.team[s], b, NTEAMS * 448); pcpal_fix(s, &P.team[s][0][0], NTEAMS); P.have_team[s] = 1; }   /* (Abdul's fixes over the disc's) */
         free(b);
     }
     if (getenv("PCSPR_SHEET") && pal && P.have_team[0]) {          /* (a contact sheet of the frames FIRST..FIRST+99, for reading the art) */
