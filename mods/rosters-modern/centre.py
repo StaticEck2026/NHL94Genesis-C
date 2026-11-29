@@ -42,6 +42,25 @@ LINE_W = 256                    # (the line's picture: as long as the rink is wi
 BAND = (480, 520)               # (the band of the reference squashed to them: the line's 25 to about 2.5 rows)
 FADE = 0.85                     # (paint on ice, not a sticker: logocolor.c blends it this much over the ice; noted for the sheets)
 
+# where the rules above go wrong for a centre ice (the reference's name, as tfo/): what closes a logo's white (close: how far
+# apart its edges can be, the reference's pixels), and fill False where its holes are the ice (lettering's counters)
+FIX = {'WSH_1992-93': dict(fill=False),                    # (the Capitals wordmark: its letters' holes the ice; Abdul 2026-11-29)
+       'PIT_1992-93': dict(close=24), 'PIT_1993-94': dict(close=24),   # (the penguin's belly white, open on one side)
+       'NYI_1992-93': dict(hull=True), 'NYI_1993-94': dict(hull=True)}   # (round logos: the NY's white, open at the disc's edge)
+
+def hull(m):
+    """each part of m filled out to its convex hull"""
+    from scipy.spatial import ConvexHull
+    from PIL import ImageDraw
+    out = Image.new('L', (m.shape[1], m.shape[0]), 0); dr = ImageDraw.Draw(out)
+    lab, n = ndimage.label(m)
+    for i in range(1, n + 1):
+        ys, xs = np.nonzero(lab == i)
+        if len(xs) < 10: continue
+        pts = np.c_[xs, ys]; h = ConvexHull(pts)
+        dr.polygon([tuple(map(int, pts[k])) for k in h.vertices], fill=255)
+    return (np.asarray(out) > 0) | m
+
 def lin(a): a = a / 255; return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
 YY, XX = np.mgrid[:1000, :1000]
@@ -65,6 +84,30 @@ def disk(r):
     y, x = np.mgrid[-r:r + 1, -r:r + 1]
     return x * x + y * y <= r * r
 
+def regular(solid, band, red, ice):
+    """the line's pattern where it is even (holes alike, as far apart alike): the game's pixels it repeats in and the hole's length
+    in it, (P, H); None where it is not (a solid line, or long stretches of each)"""
+    d = np.sqrt(((band - ice) ** 2).sum(-1))
+    t = np.clip((((band - ice) * (red - ice)).sum(-1)) / max(((red - ice) ** 2).sum(), 1), 0, 1)
+    off = np.sqrt(((band - (ice + t[..., None] * (red - ice))) ** 2).sum(-1))
+    known = (off < 80).all(1) & (np.abs(np.arange(1000) - C[1]) > 370)        # (the line alone: outside the circle and its lettering)
+    holes, fills = [], []
+    for part in (np.arange(0, 130), np.arange(870, 1000)):
+        runs, y0 = [], None                                                     # (each run of rows alike: (from, to, solid, whole))
+        for y in list(part) + [None]:
+            if y is not None and known[y] and y0 is not None and solid[y] == solid[y0]: continue
+            if y0 is not None: runs.append((y0, y, solid[y0]))
+            y0 = y if y is not None and known[y] else None
+        for i in range(1, len(runs) - 1):                                       # (the whole ones: another run each side, touching)
+            r = runs[i]
+            if runs[i - 1][1] == r[0] and runs[i + 1][0] == r[1]: (fills if r[2] else holes).append(r[1] - r[0])
+    if len(holes) < 2 or len(fills) < 2: return None
+    h, f = np.median(holes), np.median(fills)
+    if np.std(holes) > 0.35 * h or np.std(fills) > 0.35 * f or h + f > 200: return None
+    P = max(2, int(round((h + f) * SX)))
+    H = int(np.clip(round(h / (h + f) * P), 1, P - 1))
+    return P, H
+
 def line_tile(a, ice):
     """the red line along the game's rink as pixel art (Abdul 2026-11-29: crisp, solid or the traditional open design, never
     blurred): LINE_W of the game's pixels centred on the centre dot, LINE_H rows (the game's line and its dithered edges, all of
@@ -84,6 +127,22 @@ def line_tile(a, ice):
     while (ry < 0).any() or (ry > 999).any():                                    # (reflected at the reference's ends)
         ry = np.where(ry < 0, -ry - 1, ry); ry = np.where(ry > 999, 1999 - ry, ry)
     full = solid[ry].reshape(LINE_W, 8).mean(1) >= 0.5
+    for _ in range(2):                                                           # (no run of a pixel or two: stray marks, not the design)
+        edges = np.flatnonzero(np.diff(full.astype(int))) + 1
+        runs = np.split(np.arange(LINE_W), edges)
+        for i, r in enumerate(runs):
+            if 0 < i < len(runs) - 1 and len(r) < 3: full[r] = full[runs[i - 1][0]]
+    reg = regular(solid, band, red, ice)
+    if not reg:                                                                  # (holes enough to be a pattern: made even)
+        edges = np.flatnonzero(np.diff(full.astype(int))) + 1
+        runs = np.split(np.arange(LINE_W), edges)[1:-1]
+        hs = [len(r) for r in runs if not full[r[0]]]; fs = [len(r) for r in runs if full[r[0]]]
+        if len(hs) >= 5 and len(fs) >= 5:
+            H = int(round(np.median(hs))); reg = (H + max(1, int(round(np.median(fs)))), H)
+    if reg:                                                                      # (an even pattern: drawn evenly, as pixel art)
+        P, H = reg
+        k = (np.arange(LINE_W) - LINE_W // 2) % P
+        full = k >= H
     out = np.zeros((LINE_H, LINE_W, 4), np.uint8)
     c = np.r_[np.round(red).clip(0, 255), 255].astype(np.uint8)
     out[1, :] = out[LINE_H - 2, :] = c                                           # (its edges: always)
@@ -92,6 +151,7 @@ def line_tile(a, ice):
 
 def layers(path, report=None):
     """the reference cut into the logo (with the ring) and the text: two 1000 x 1000 RGBA, and the line's tile"""
+    fix = FIX.get(os.path.splitext(os.path.basename(path))[0], {})
     a0 = load(path); ice = ice_of(a0)
     line = line_tile(a0, ice)
     a = clean(a0)
@@ -151,7 +211,8 @@ def layers(path, report=None):
     clear = np.bincount(ang2[gap], weights=paint[gap], minlength=720) == 0
     if (has & clear).mean() > 0.25:                            # (a thin circle round the logo, inside the ring: an outline, not a disc)
         fill &= ~((RR > 334) & (RR < 362))
-    closed = ndimage.binary_closing(fill, disk(6))
+    closed = ndimage.binary_closing(fill, disk(fix.get('close', 6))) if fix.get('fill', True) else fill
+    if fix.get('hull'): closed = hull(closed)
     holes, nh = ndimage.label(ndimage.binary_fill_holes(closed) & ~closed)
     if nh:                                                     # (not the bare ice a ring of lettering goes round: the circle's own)
         hs = ndimage.sum(holes > 0, holes, range(1, nh + 1))
