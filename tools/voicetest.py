@@ -68,7 +68,7 @@ def teams_of(path):
     return [dict(zip(head, r)) for r in rows[1:]]
 
 
-def make_clips(d, with_teams=True):
+def make_clips(d, with_teams=True, with_players=True):
     """the folder: good rows for every team of the set (TEA, FRM, RNK, AWA, HOM, scouting welcome, write-up and every player),
     then the bad ones. with_teams False: only the rows of all sets (every team falls back to the retail clips)"""
     os.makedirs(os.path.join(d, 'g'), exist_ok=True)
@@ -98,7 +98,7 @@ def make_clips(d, with_teams=True):
                 'Welcome to %s, the made-up welcome of %s.' % (t['arena'], a))
             row('OPE/%sT.PCM' % a, 'scouting-host', 'team', sset, a, 'g/scout.wav', 'The made-up write-up of team %s.' % a)
         seen = set()
-        for i, p in enumerate(players):
+        for i, p in enumerate(players if with_players else []):
             key = (p.get('team'), p.get('name'))
             if not p.get('team') or not p.get('name') or key in seen:
                 continue
@@ -209,6 +209,8 @@ def main():
     nclips, reasons = make_clips(clips)
     none = os.path.join(OUT, 'clips-none')
     make_clips(none, with_teams=False)
+    noplayers = os.path.join(OUT, 'clips-noplayers')
+    make_clips(noplayers, with_players=False)
     viv_all = bank(os.path.join(OUT, 'bank'))
     viv_less = {}
     rost = ['--rosters', SET]
@@ -301,6 +303,16 @@ def main():
                 want[r[0]] = r[8]
     check(texts and len(texts) == len(new) and all(t == want.get(c) for t, (_, c) in zip(texts, new)),
           'its words are the row\'s (%s)' % (texts[:1] or None))
+
+    # (d1) a modern set's player with no clip of his own: nothing said, no words, his matchup on screen two seconds (Abdul: not
+    #      the disc's paragraph, which is about a 1993-94 player)
+    log = run(NHL94, disc, common + ['--voice-clips', noplayers, '--segacd-voice', '1', '--sram', 'scout.srm'], e, frames=3600,
+              script='1200:START,1206:,1320:START,1326:')
+    quiet = [int(m.group(1)) for m in re.finditer(r'voice: frame (\d+) scouting-host paragraph [0-9A-F]+: no clip, nothing said', log)]
+    ev = [(int(m.group(1)), int(m.group(2), 16)) for m in re.finditer(r'segacd: frame (\d+) paragraph ([0-9A-F]+)', log)]
+    after = [min([f for f, n in ev if f > q and n != 0x1D] or [0]) - q for q in quiet]   # (the blank line after it does not wait)
+    check(quiet and all(120 <= a <= 180 for a in after if a > 0),
+          'a modern player with no clip: nothing said, two seconds on screen (%d paragraphs, waits %s)' % (len(quiet), after[:3]))
 
     # (d2) every matchup player of the set has his own clip, found by his name (FLA's spelt longer), and the clip of no player is
     #      no one's

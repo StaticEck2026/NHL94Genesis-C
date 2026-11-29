@@ -247,7 +247,8 @@ on or off, and each machine in an online game can set it for itself. The sounds 
     host's welcome, team write-ups and the matchups' players (each paragraph's text is the clip's words, its wait the clip's length). The disc's
     own paragraphs stay around them, and the disc's own report for the cartridge's and the Sega CD's teams. Each clip is its own player's: found by
     his team and his name, never by his number or his line (the cartridge's cut down spellings, "Alexnder Mogilny", are the same man). A player
-    with no clip of his own, or a clip not read from the folder in time, gets the disc's paragraph. Not in online play, like the disc's report.
+    with no clip of his own, or a clip not read from the folder in time, says nothing in a 2025-26, Current or Olympic set (his matchup
+    stays on screen two seconds: the disc's paragraph would be about a 1993-94 player), and gets the disc's paragraph in a 1993-94 set. Not in online play, like the disc's report.
   The folder is found beside the program (or up to three folders below it, or `$NHL94_VOICE_CLIPS`); the row says "(no voice clips found)" without
   it. Headless: `--voice-clips DIR` (the row on), `--voice-log` or `VOICE_LOG=1` (a line for each new clip said, or `MISSING` and what was said
   instead), `ANNOUNCER_HLTEST=HOME,AWAY` (the highlight line of those teams), `make voicetest` (a made-up folder, bank and disc).
