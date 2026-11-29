@@ -161,7 +161,7 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   preset (a taste). Headless: `--white-ice`.
 - **Bench/box floor** (Genesis / PC): the cartridge leaves the floors of the benches, the penalty boxes and the timekeeper's stall in the ice's
   colour. PC draws them grey, as NHL 95 PC's are: the benches mid grey with a darker band along the boards, the boxes and the stall dark grey,
-  the seats' tan ends grey, the gap between the benches dark grey. It needs no files and changes only the picture (the normal view; the reverse angle keeps the Genesis's). PC in
+  the seats' tan ends grey, the gap between the benches dark grey: NHL 95 PC's own greys (97, 65, 32), with anti-aliased edges against the painted walls. It needs no files and changes only the picture (the normal view; the reverse angle keeps the Genesis's). PC in
   Recommended, Genesis in Cartridge and Sega CD. Headless: `--pc-bench-floor`.
 - **Hat trick hats**: as on NHL 94 SNES, a home skater's third goal sends hats flying onto the ice from both sides, tumbling, landing and sliding
   to a stop with a shadow each, until the next face off. The hats are the SNES game's own sprites in the home team's colours, read from your own
