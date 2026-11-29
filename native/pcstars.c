@@ -184,6 +184,8 @@ static void glyphs(uint32_t *pic, int pitch, const struct clip *c, const struct 
     }
 }
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-truncation"   /* (cut to the buffer on purpose; the sanitizer build's GCC warned) */
 /* FormatPlayerName: "<abbr>#<number> <first> <last>", shortened to 124 pixels of SCOR2B */
 static void format_name(char *out, size_t n, const struct stars_view *v)
 {
@@ -207,6 +209,7 @@ static void format_name(char *out, size_t n, const struct stars_view *v)
     while (len > 0 && text_width(&S.f2, cut) > room) cut[--len] = 0;
     snprintf(out, n, "%s#%d %s%s", v->abbr, v->number, cut, "");
 }
+#pragma GCC diagnostic pop
 
 void pcstars_present(uint32_t *pic, int w, int h, int pitch)
 {

@@ -1507,6 +1507,36 @@ static void game_page_init(void)
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
     for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */
     static const ob_game_preset presets[3] = { { "Recommended", pv[2] }, { "Cartridge", pv[0] }, { "Sega CD", pv[1] } };
+    /* the page's rows by what they change (Abdul: 'group similar game options together'), each group headed; the rows keep their
+     * places in cd_opts (the ini keys, the presets, online play) */
+    static const char *const group_names[8] = { "Rosters", "Gameplay", "Referee", "Players and rink", "Scoreboard and presentation",
+                                               "Sound", "Sega CD", "Debug" };
+    static const struct { int row, group; } layout[] = {
+        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_ALTJERSEY, 0 }, { CD_PCLINES, 0 }, { CD_OLYMPICS, 0 },
+        { CD_HOLD, 1 }, { CD_PASSING, 1 }, { CD_ONETIMER, 1 }, { CD_FACEOFF, 1 }, { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 },
+        { CD_FAKESHOT + 2, 1 }, { CD_GOALIE, 1 }, { CD_PCTIMING, 1 }, { CD_BENCHFALL, 1 }, { CD_PENALTIES, 1 }, { CD_FIGHT, 1 },
+        { CD_FIGHTRATE, 1 },
+        { CD_PCREF, 2 }, { CD_PCREFPHYS, 2 }, { CD_PENCALL, 2 },
+        { CD_PCSPR, 3 }, { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_BENCHFLOOR, 3 }, { CD_FULLLOGOS, 3 }, { CD_PCLOGO, 3 },
+        { CD_ICETEXT, 3 }, { CD_ICELINE, 3 }, { CD_HATS, 3 },
+        { CD_PCCLOCK, 4 }, { CD_PCSCORE, 4 }, { CD_PCBOARD, 4 }, { CD_PCPOPUP, 4 }, { CD_TICKER, 4 }, { CD_STARS, 4 }, { CD_CUP, 4 },
+        { CD_PCPHOTOS, 4 },
+        { CD_MUSIC, 5 }, { CD_MUSIC_TIMING, 5 }, { CD_PCANTHEM, 5 }, { CD_SFX, 5 }, { CD_PCSFX, 5 }, { CD_SFXALL, 5 }, { CD_PCSIREN, 5 },
+        { CD_PCHORN, 5 }, { CD_ANNOUNCER, 5 }, { CD_ANNOUNCE, 5 }, { CD_VOICECLIPS, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
+        { CD_CROWD_CARTVOL, 5 }, { CD_CROWD_CD, 5 }, { CD_CROWD_CDVOL, 5 }, { CD_CROWD_PC, 5 }, { CD_CROWD_PCVOL, 5 }, { CD_CROWD_REACT, 5 },
+        { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 }, { 5, 6 }, { 6, 6 }, { 7, 6 }, { 8, 6 },   /* (the Sega CD's rules: cd_rows' first) */
+        { CD_SCREENS, 6 }, { CD_TITLE, 6 }, { CD_INTRO, 6 }, { CD_DEDITHER, 6 }, { CD_SMOOTH, 6 }, { CD_COLOUR, 6 }, { CD_SPLIT, 6 },
+        { CD_MOVIELOOK, 6 }, { CD_PHOTOS, 6 }, { CD_CAREER, 6 },
+        { CD_FIGHTCHEAT, 7 },
+    };
+    static int order[CD_OPTS];
+    int norder = 0;
+    for (int k = 0; k < (int)(sizeof layout / sizeof layout[0]) && norder < CD_OPTS; k++) {
+        order[norder++] = layout[k].row;
+        cd_opts[layout[k].row].group = layout[k].group;
+    }
+    ob_game_set_order(order, norder);
+    ob_game_set_group_names(group_names, 8);
     ob_game_ops ops = { NULL, cd_opts, CD_OPTS, cd_changed, NULL, presets, 3 };
     page_setting_up = 1;
     ob_game_set_ops(&host, &ops);

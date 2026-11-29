@@ -49,7 +49,9 @@ Run them in this order from the repository's folder. Each one caches what it dow
 6b. `crests.py` (after `jerseys.py`): each alternate jersey's crest in full colour, for the score box, as `art/logos/dark/<TEAM>_alt1.png` ... (the `colours.csv` rows alt1-3):
    nhl.com's own SVG where it has one (CGY's, TBL's), else cut from nhluniforms.com's jersey picture. No file: the primary logo.
 7. `dfo.py`: today's line combinations from DailyFaceoff, for the Current set; writes `dfo.json`.
-8. `build.py`: the folders: teams, players, goalies, lines (`lines.py`), pictures, colours (`uniforms.py`), logos, centre ice.
+8. `build.py`: the folders: teams, players, goalies, lines (`lines.py`), pictures, colours (`uniforms.py`; the setup banners' and matchup
+   crest frames' two colours, each team's own, from `teamcolours.py`), logos, centre ice. `python3 teamcolours.py` puts
+   those rows into the sets as they are.
 8b. `pcjerseys.py <NHL95.iso or a folder with HOMEPALS.BIN, AWAYPALS.BIN and the .PPV banks> <set folder> <season>`:
    `pcjerseys.csv`, every `colours.csv` jersey for NHL 95 PC's sprites (see below).
 9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
