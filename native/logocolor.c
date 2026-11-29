@@ -470,8 +470,18 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
         if (myc >= h + (PH - h) / 2) myc -= PH;
         if (mxc >= w + (PW - w) / 2) mxc -= PW;
     } else {
+        int y0 = myc, x0 = mxc;
         if (myc - last_yc > PH / 2) myc -= PH; else if (last_yc - myc > PH / 2) myc += PH;
         if (mxc - last_xc > PW / 2) mxc -= PW; else if (last_xc - mxc > PW / 2) mxc += PW;
+        /* (the game's own centre ice laid out this frame (not the sticky one) but followed to a place off the screen while the plane
+         * shows it on the screen: there. The instant replay jumps the camera (rewind, the start again) further than the plane is
+         * tall, so last frame's place was a wrap of the rink away and the game's own blocky picture showed with its dotted red
+         * line, Abdul 2026-11-29) */
+        if (!keep) {
+            int vy = myc + F->ice_h / 2 > 0 && myc - F->ice_h / 2 < h, vx = mxc + F->ice_w / 2 > 0 && mxc - F->ice_w / 2 < w;
+            for (int k = -1; k <= 1 && !vy; k++) { int c = y0 + k * PH; if (c + F->ice_h / 2 > 0 && c - F->ice_h / 2 < h) { myc = c; vy = 1; } }
+            for (int k = -1; k <= 1 && !vx; k++) { int c = x0 + k * PW; if (c + F->ice_w / 2 > 0 && c - F->ice_w / 2 < w) { mxc = c; vx = 1; } }
+        }
     }
     if (keep) {
         int moved = abs(myc - last_yc) > 24 || abs(mxc - last_xc) > 24;
