@@ -98,6 +98,8 @@ void menuopts_rosters_line(int want, const char *(*word)(void), void (*change)(i
 void menuopts_setup_fast(int on) { (void)on; }
 int rosters_list(const char *const **names, const char *const **labels) { static const char *const n[1] = { "cartridge" }; *names = n; *labels = n; return 1; }
 const char *rosters_list_dir(int i, char *out, size_t size) { (void)i; (void)out; (void)size; return NULL; }
+void rosters_set_base(const char *base) { (void)base; }
+const char *rosters_root(void) { return "rosters"; }
 
 /* native/fightrate.c (RULE_FIGHT_RATINGS): not in this build; the cartridge's fighting values */
 #include "fightrate.h"

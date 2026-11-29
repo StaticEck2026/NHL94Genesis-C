@@ -13,6 +13,8 @@
 #include "native.h"
 #include "logocolor.h"
 #include "wide.h"
+#include "game.h"
+#include "symbols_gen.h"
 
 enum { KIND_LOGO, KIND_ICE };
 struct tile { uint8_t kind, flip, cx, cy; uint16_t team; uint64_t key; };   /* one of a picture's tiles, flipped flip (1 h, 2 v) */
@@ -133,8 +135,8 @@ static uint32_t blend(uint32_t c, uint32_t under, uint32_t best)
  * picture, as the lines are painted over the logo on a real rink. The ice is grey or cyan (green and blue alike); the lines are not */
 static int line_colour(uint32_t c)
 {
-    int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF, d = g - b;
-    return r > g + 8 || d > 24 || d < -24;
+    int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF, d = gr - b;
+    return r > gr + 8 || d > 24 || d < -24;
 }
 
 /* the centre ice this frame: the votes of the pixels that showed its tiles, for which team's and where its corner is in the plane */
@@ -170,6 +172,9 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     uint32_t tw = width == 320 ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
     int ww = width == 320 ? 64 : 32;
     for (int k = 0; k < 2; k++) for (int t = 0; t < ROSTERS_MAX; t++) bg[k][t].seen = 0;
+    /* the centre ice is drawn only on the rink in a game (the menus' screens have none, and stray tiles of a centre ice picture's
+     * there must not paint one: the Avalanche's over the setup screen), and only the home team's */
+    int home = g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))) ? (int)team_struct(0)->tmteam : -1;
     static struct { uint32_t now, best; int seen; } ice;    /* (the ice round the centre ice, as this frame shows it, and at its brightest) */
     ice.seen = 0;
     nvotes = 0;
@@ -203,7 +208,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                 if (!clear && ((ipx[at_px] & 15) != (idx[x] & 15) || (idx[x] >> 4) != (e >> 13 & 3))) continue;
                 if (T->kind == KIND_ICE) {                   /* (the centre ice: which team's and where, painted below) */
                     if (clear) { ice.now = *o; ice.seen = 1; if (lum(*o) > lum(ice.best)) ice.best = *o; }
-                    else vote(T->team, px - (T->cx * 8 + sx), py - (T->cy * 8 + sy), p);
+                    else if (T->team == home) vote(T->team, px - (T->cx * 8 + sx), py - (T->cy * 8 + sy), p);   /* (only the home team's: its tiles alone are at centre ice) */
                     break;
                 }
                 uint32_t c = F->logo[at_px], a = c >> 24;
@@ -223,7 +228,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
      * players and the lines */
     const struct vote *V = NULL;
     for (int i = 0; i < nvotes; i++) if (!V || votes[i].n > V->n) V = &votes[i];
-    if (!V) return;
+    if (!V || V->n < 64) return;                             /* (a few pixels alike are not the centre ice) */
     const struct rosters_full *F = rosters_full_colour(V->team, NULL);
     if (!F || !F->has_ice || !F->ice_rw) return;
     int PW = pw * 8, PH = ph * 8;
