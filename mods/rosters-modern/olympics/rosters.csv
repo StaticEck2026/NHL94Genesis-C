@@ -1,0 +1,313 @@
+country_code,pos,number,name,club
+CAN,D,6,Travis Sanheim,Philadelphia Flyers
+CAN,D,7,Devon Toews,Colorado Avalanche
+CAN,D,8,Cale Makar,Colorado Avalanche
+CAN,F,9,Sam Bennett,Florida Panthers
+CAN,F,10,Nick Suzuki,Montreal Canadiens
+CAN,F,13,Sam Reinhart,Florida Panthers
+CAN,F,14,Bo Horvat,New York Islanders
+CAN,F,17,Macklin Celebrini,San Jose Sharks
+CAN,D,20,Thomas Harley,Dallas Stars
+CAN,F,24,Seth Jarvis,Carolina Hurricanes
+CAN,D,27,Shea Theodore,Vegas Golden Knights
+CAN,F,29,Nathan MacKinnon,Colorado Avalanche
+CAN,G,35,Darcy Kuemper,Los Angeles Kings
+CAN,F,38,Brandon Hagel,Tampa Bay Lightning
+CAN,F,43,Tom Wilson,Washington Capitals
+CAN,D,44,Josh Morrissey,Winnipeg Jets
+CAN,G,48,Logan Thompson,Washington Capitals
+CAN,G,50,Jordan Binnington,St. Louis Blues
+CAN,D,55,Colton Parayko,St. Louis Blues
+CAN,F,61,Mark Stone,Vegas Golden Knights
+CAN,F,63,Brad Marchand,Florida Panthers
+CAN,F,87,Sidney Crosby,Pittsburgh Penguins
+CAN,D,89,Drew Doughty,Los Angeles Kings
+CAN,F,93,Mitch Marner,Vegas Golden Knights
+CAN,F,97,Connor McDavid,Edmonton Oilers
+CAN,COACH,,Jon Cooper
+USA,G,1,Jeremy Swayman,Boston Bruins
+USA,D,2,Jackson LaCombe,Anaheim Ducks
+USA,F,7,Brady Tkachuk,Ottawa Senators
+USA,D,8,Zach Werenski,Columbus Blue Jackets
+USA,F,9,Jack Eichel,Vegas Golden Knights
+USA,F,10,J. T. Miller,New York Rangers
+USA,F,12,Matt Boldy,Minnesota Wild
+USA,D,14,Brock Faber,Minnesota Wild
+USA,D,15,Noah Hanifin,Vegas Golden Knights
+USA,F,16,Vincent Trocheck,New York Rangers
+USA,F,19,Matthew Tkachuk,Florida Panthers
+USA,F,21,Dylan Larkin,Detroit Red Wings
+USA,D,25,Charlie McAvoy,Boston Bruins
+USA,F,29,Brock Nelson,Colorado Avalanche
+USA,G,30,Jake Oettinger,Dallas Stars
+USA,F,34,Auston Matthews,Toronto Maple Leafs
+USA,G,37,Connor Hellebuyck,Winnipeg Jets
+USA,D,43,Quinn Hughes,Minnesota Wild
+USA,F,59,Jake Guentzel,Tampa Bay Lightning
+USA,F,72,Tage Thompson,Buffalo Sabres
+USA,D,74,Jaccob Slavin,Carolina Hurricanes
+USA,F,81,Kyle Connor,Winnipeg Jets
+USA,D,85,Jake Sanderson,Ottawa Senators
+USA,F,86,Jack Hughes,New Jersey Devils
+USA,F,91,Clayton Keller,Utah Mammoth
+USA,COACH,,Mike Sullivan
+SWE,D,3,Oliver Ekman-Larsson,Toronto Maple Leafs
+SWE,D,4,Rasmus Andersson,Vegas Golden Knights
+SWE,D,6,Philip Broberg,St. Louis Blues
+SWE,F,9,Filip Forsberg,Nashville Predators
+SWE,F,10,Alexander Wennberg,San Jose Sharks
+SWE,F,14,Joel Eriksson Ek,Minnesota Wild
+SWE,F,19,Adrian Kempe,Los Angeles Kings
+SWE,F,23,Lucas Raymond,Detroit Red Wings
+SWE,G,25,Jacob Markström,New Jersey Devils
+SWE,D,26,Rasmus Dahlin,Buffalo Sabres
+SWE,D,27,Hampus Lindholm,Boston Bruins
+SWE,F,28,Elias Lindholm,Boston Bruins
+SWE,F,29,Pontus Holmberg,Tampa Bay Lightning
+SWE,G,30,Jesper Wallstedt,Minnesota Wild
+SWE,G,32,Filip Gustavsson,Minnesota Wild
+SWE,F,40,Elias Pettersson,Vancouver Canucks
+SWE,D,42,Gustav Forsling,Florida Panthers
+SWE,F,63,Jesper Bratt,New Jersey Devils
+SWE,D,65,Erik Karlsson,Pittsburgh Penguins
+SWE,F,67,Rickard Rakell,Pittsburgh Penguins
+SWE,D,77,Victor Hedman,Tampa Bay Lightning
+SWE,F,88,William Nylander,Toronto Maple Leafs
+SWE,F,90,Marcus Johansson,Minnesota Wild
+SWE,F,92,Gabriel Landeskog,Colorado Avalanche
+SWE,F,93,Mika Zibanejad,New York Rangers
+SWE,COACH,,Sam Hallam
+FIN,D,3,Olli Määttä,Utah Mammoth
+FIN,D,4,Mikko Lehtonen,ZSC Lions
+FIN,D,10,Henri Jokiharju,Boston Bruins
+FIN,F,15,Anton Lundell,Florida Panthers
+FIN,F,20,Sebastian Aho,Carolina Hurricanes
+FIN,D,23,Esa Lindell,Dallas Stars
+FIN,F,24,Roope Hintz,Dallas Stars
+FIN,F,27,Eetu Luostarinen,Florida Panthers
+FIN,F,28,Eeli Tolvanen,Seattle Kraken
+FIN,G,32,Kevin Lankinen,Vancouver Canucks
+FIN,D,33,Nikolas Matinpalo,Ottawa Senators
+FIN,F,40,Joel Armia,Los Angeles Kings
+FIN,D,41,Miro Heiskanen,Dallas Stars
+FIN,D,55,Rasmus Ristolainen,Philadelphia Flyers
+FIN,F,56,Erik Haula,Nashville Predators
+FIN,F,62,Artturi Lehkonen,Colorado Avalanche
+FIN,F,64,Mikael Granlund,Anaheim Ducks
+FIN,G,70,Joonas Korpisalo,Boston Bruins
+FIN,G,74,Juuse Saros,Nashville Predators
+FIN,D,77,Niko Mikkola,Florida Panthers
+FIN,F,84,Kaapo Kakko,Seattle Kraken
+FIN,F,86,Teuvo Teräväinen,Chicago Blackhawks
+FIN,F,91,Oliver Kapanen,Montreal Canadiens
+FIN,F,94,Joel Kiviranta,Colorado Avalanche
+FIN,F,96,Mikko Rantanen,Dallas Stars
+FIN,COACH,,Antti Pennanen
+CZE,G,1,Lukáš Dostál,Anaheim Ducks
+CZE,D,3,Radko Gudas,Anaheim Ducks
+CZE,D,6,Michal Kempný,Brynäs IF
+CZE,D,7,David Špaček,Iowa Wild
+CZE,F,10,Roman Červenka,Dynamo Pardubice
+CZE,F,12,Radek Faksa,Dallas Stars
+CZE,F,14,Filip Chlapík,Sparta Praha
+CZE,D,17,Filip Hronek,Vancouver Canucks
+CZE,F,18,Ondřej Palát,New York Islanders
+CZE,F,19,Jakub Flek,Kometa Brno
+CZE,F,23,Lukáš Sedlák,Dynamo Pardubice
+CZE,D,26,Jiří Ticháček,Oulun Kärpät
+CZE,D,44,Jan Rutta,Genève-Servette HC
+CZE,F,48,Tomáš Hertl,Vegas Golden Knights
+CZE,G,50,Karel Vejmelka,Utah Mammoth
+CZE,D,51,Radim Šimek,Bílí Tygři Liberec
+CZE,F,64,David Kämpf,Vancouver Canucks
+CZE,G,80,Daniel Vladař,Philadelphia Flyers
+CZE,F,73,Ondřej Kaše,HC Litvínov
+CZE,F,81,Dominik Kubalík,EV Zug
+CZE,D,84,Tomáš Kundrátek,Oceláři Třinec
+CZE,F,88,David Pastrňák,Boston Bruins
+CZE,F,93,Matěj Stránský,HC Davos
+CZE,F,96,David Tomášek,Färjestad BK
+CZE,F,98,Martin Nečas,Colorado Avalanche
+CZE,COACH,,Radim Rulík
+SUI,F,8,Simon Knak,HC Davos
+SUI,F,9,Damien Riat,Lausanne HC
+SUI,F,13,Nico Hischier,New Jersey Devils
+SUI,D,14,Dean Kukan,ZSC Lions
+SUI,F,17,Ken Jäger,Lausanne HC
+SUI,G,20,Reto Berra,HC Fribourg-Gottéron
+SUI,F,21,Kevin Fiala,Los Angeles Kings
+SUI,F,22,Nino Niederreiter,Winnipeg Jets
+SUI,F,23,Philipp Kurashev,San Jose Sharks
+SUI,F,28,Timo Meier,New Jersey Devils
+SUI,G,40,Akira Schmid,Vegas Golden Knights
+SUI,D,43,Andrea Glauser,HC Fribourg-Gottéron
+SUI,F,44,Pius Suter,St. Louis Blues
+SUI,D,45,Michael Fora,HC Davos
+SUI,D,54,Christian Marti,ZSC Lions
+SUI,D,56,Tim Berni,Genève-Servette HC
+SUI,F,62,Denis Malgin,ZSC Lions
+SUI,G,63,Leonardo Genoni,EV Zug
+SUI,D,71,Jonas Siegenthaler,New Jersey Devils
+SUI,F,73,Sandro Schmid,HC Fribourg-Gottéron
+SUI,F,79,Calvin Thürkauf,HC Lugano
+SUI,F,85,Sven Andrighetto,ZSC Lions
+SUI,D,86,J.J. Moser,Tampa Bay Lightning
+SUI,F,88,Christoph Bertschy,HC Fribourg-Gottéron
+SUI,D,90,Roman Josi,Nashville Predators
+SUI,COACH,,Patrick Fischer
+GER,D,6,Kai Wissmann,Eisbären Berlin
+GER,F,8,Tobias Rieder,EHC Red Bull München
+GER,D,9,Leon Gawanke,Adler Mannheim
+GER,D,11,Korbinian Geibel,Eisbären Berlin
+GER,F,18,Tim Stützle,Ottawa Senators
+GER,F,19,Wojciech Stachowiak,Syracuse Crunch
+GER,F,29,Leon Draisaitl,Edmonton Oilers
+GER,G,30,Philipp Grubauer,Seattle Kraken
+GER,G,35,Mathias Niederberger,EHC Red Bull München
+GER,G,37,Maximilian Franzreb,Adler Mannheim
+GER,D,38,Fabio Wagner,EHC Red Bull München
+GER,F,40,Alexander Ehl,Adler Mannheim
+GER,D,41,Jonas Müller,Eisbären Berlin
+GER,F,44,Josh Samanski,Bakersfield Condors
+GER,D,49,Lukas Kälble,Adler Mannheim
+GER,D,53,Moritz Seider,Detroit Red Wings
+GER,F,62,Parker Tuomie,Kölner Haie
+GER,F,65,Marc Michaelis,Adler Mannheim
+GER,F,72,Dominik Kahun,Lausanne HC
+GER,F,73,Lukas Reichel,Abbotsford Canucks
+GER,F,74,Justin Schütz,Adler Mannheim
+GER,F,77,JJ Peterka,Utah Mammoth
+GER,F,78,Nico Sturm,Minnesota Wild
+GER,D,91,Moritz Müller,Kölner Haie
+GER,F,95,Frederik Tiffels,Eisbären Berlin
+GER,COACH,,Harold Kreis
+SVK,F,6,Lukáš Cingel,Kometa Brno
+SVK,F,8,Oliver Okuliar,Skellefteå AIK
+SVK,F,11,Miloš Kelemen,Dynamo Pardubice
+SVK,D,14,Peter Čerešňák,Dynamo Pardubice
+SVK,F,15,Dalibor Dvorský,St. Louis Blues
+SVK,D,17,Šimon Nemec,New Jersey Devils
+SVK,F,20,Juraj Slafkovský,Montreal Canadiens
+SVK,F,21,Adam Ružička,Spartak Moscow
+SVK,F,23,Adam Liška,Severstal Cherepovets
+SVK,D,28,Martin Gernát,Lokomotiv Yaroslavl
+SVK,D,29,Michal Ivan,Bílí Tygři Liberec
+SVK,G,30,Adam Gajan,Minnesota Duluth Bulldogs
+SVK,G,31,Samuel Hlavaj,Iowa Wild
+SVK,G,33,Stanislav Škorvánek,Mountfield HK
+SVK,F,34,Peter Cehlárik,Leksands IF
+SVK,D,42,Martin Fehérváry,Washington Capitals
+SVK,F,49,Samuel Takáč,Slovan Bratislava
+SVK,D,52,Martin Marinčin,Oceláři Třinec
+SVK,D,64,Patrik Koch,Oceláři Třinec
+SVK,F,76,Martin Pospíšil,Calgary Flames
+SVK,F,79,Libor Hudáček,Oceláři Třinec
+SVK,D,81,Erik Černák,Tampa Bay Lightning
+SVK,F,84,Pavol Regenda,San Jose Sharks
+SVK,F,90,Tomáš Tatar,EV Zug
+SVK,F,91,Matúš Sukeľ,HC Litvínov
+SVK,COACH,,Vladimír Országh
+LAT,D,3,Alberts Šmits,Jukurit
+LAT,F,9,Renārs Krastenbergs,HC Olomouc
+LAT,F,11,Dans Ločmelis,Providence Bruins
+LAT,F,13,Rihards Bukarts,HC Prešov
+LAT,F,16,Kaspars Daugaviņš,Kassel Huskies
+LAT,F,17,Mārtiņš Dzierkals,Sparta Praha
+LAT,F,21,Rūdolfs Balcers,ZSC Lions
+LAT,F,22,Sandis Vilmanis,Florida Panthers
+LAT,F,23,Teodors Bļugers,Vancouver Canucks
+LAT,D,26,Uvis Balinskis,Florida Panthers
+LAT,D,27,Oskars Cibuļskis,Herning Blue Fox
+LAT,F,28,Zemgus Girgensons,Tampa Bay Lightning
+LAT,D,29,Ralfs Freibergs,Vítkovice Ridera
+LAT,G,30,Elvis Merzļikins,Columbus Blue Jackets
+LAT,G,31,Artūrs Šilovs,Pittsburgh Penguins
+LAT,F,34,Eduards Tralmaks,Grand Rapids Griffins
+LAT,F,43,Anrī Ravinskis,Abbotsford Canucks
+LAT,G,50,Kristers Gudļevskis,Fischtown Pinguins
+LAT,D,55,Roberts Mamčics,Energie Karlovy Vary
+LAT,F,71,Roberts Bukarts,Dukla Trenčín
+LAT,D,72,Jānis Jaks,Energie Karlovy Vary
+LAT,D,77,Kristaps Zīle,Bílí Tygři Liberec
+LAT,D,94,Kristiāns Rubīns,Škoda Plzeň
+LAT,F,95,Oskars Batņa,Pelicans
+LAT,F,97,Haralds Egle,Energie Karlovy Vary
+LAT,COACH,,Harijs Vītoliņš
+DEN,D,3,Malte Setkov,Rødovre Mighty Bulls
+DEN,F,9,Frederik Storm,Kölner Haie
+DEN,F,11,Alexander True,JYP
+DEN,F,12,Oscar Mølgaard,Coachella Valley Firebirds
+DEN,D,15,Matias Lassen,Iserlohn Roosters
+DEN,F,17,Nicklas Jensen,SC Rapperswil-Jona Lakers
+DEN,F,20,Lars Eller,Ottawa Senators
+DEN,D,22,Markus Lauridsen,HC Pustertal Wölfe
+DEN,F,24,Nikolaj Ehlers,Carolina Hurricanes
+DEN,D,25,Oliver Lauridsen,TPS
+DEN,F,27,Oliver Bjorkstrand,Tampa Bay Lightning
+DEN,F,29,Mikkel Aagaard,Skellefteå AIK
+DEN,G,30,Mads Søgaard,Belleville Senators
+DEN,G,31,Frederik Andersen,Carolina Hurricanes
+DEN,F,38,Morten Poulsen,Herning Blue Fox
+DEN,D,40,Anders Koch,Graz99ers
+DEN,D,41,Jesper Jensen Aabo,EC KAC
+DEN,D,42,Phillip Bruggisser,Fischtown Pinguins
+DEN,D,48,Nicholas B. Jensen,Fischtown Pinguins
+DEN,F,50,Mathias Bau,Herning Blue Fox
+DEN,F,63,Patrick Russell,Kölner Haie
+DEN,F,65,Christian Wejse,Fischtown Pinguins
+DEN,G,80,Frederik Dichow,HV71
+DEN,F,86,Joachim Blichfeld,Tappara
+DEN,F,95,Nick Olesen,Motor České Budějovice
+DEN,COACH,,Mikael Gath
+ITA,D,6,Jason Seed,HC Bolzano
+ITA,F,7,Alessandro Segafredo,GCK Lions
+ITA,F,9,Daniel Mantenuto,HC Bolzano
+ITA,F,10,Dustin Gazley,HC Bolzano
+ITA,F,11,Marco Zanetti,HC Lugano
+ITA,F,13,Matt Bradley,HC Bolzano
+ITA,F,18,Nick Saracino,HC Pustertal Wölfe
+ITA,F,19,Alex Petan,HK Olimpija
+ITA,G,20,Damian Clara,Brynäs IF
+ITA,D,21,Daniel Glira,HC Pustertal Wölfe
+ITA,F,22,Diego Kostner,HC Ambrì-Piotta
+ITA,F,23,Giovanni Morini,HC Lugano
+ITA,D,27,Thomas Larkin,Schwenninger Wild Wings
+ITA,F,34,Tommy Purdeller,HC Pustertal Wölfe
+ITA,G,35,Davide Fadani,EHC Kloten
+ITA,F,36,Cristiano DiGiacinto,HC Bolzano
+ITA,D,37,Phil Pietroniro,Rytíři Kladno
+ITA,D,53,Alex Trivellato,Schwenninger Wild Wings
+ITA,D,55,Luca Zanatta,HC Pustertal Wölfe
+ITA,G,59,Gianluca Vallini,HC Bolzano
+ITA,F,67,Mats Frycklund,HC Pustertal Wölfe
+ITA,D,77,Gregory di Tomaso,HC Pustertal Wölfe
+ITA,F,88,Tommaso de Luca,HC Ambrì-Piotta
+ITA,D,90,Dylan di Perna,HC Bolzano
+ITA,F,93,Luca Frigo,HC Bolzano
+ITA,COACH,,Jukka Jalonen
+FRA,F,3,Charles Bertrand,Vaasan Sport
+FRA,D,5,Enzo Guebey,HC Davos
+FRA,D,7,Pierre Crinon,Brûleurs de Loups
+FRA,D,8,Hugo Gallet,KalPa
+FRA,F,14,Stéphane Da Costa,Avtomobilist Yekaterinburg
+FRA,D,18,Yohann Auvitu,Black Wings Linz
+FRA,D,19,Enzo Cantagallo,Spartiates de Marseille
+FRA,F,24,Justin Addamo,Jukurit
+FRA,F,25,Nicolas Ritz,Ducs d'Angers
+FRA,D,27,Jules Boscq,Boxers de Bordeaux
+FRA,F,29,Louis Boudon,Jukurit
+FRA,G,30,Antoine Keller,HC Ajoie
+FRA,G,33,Julian Junca,Dukla Trenčín
+FRA,G,36,Martin Neckar,SCL Tigers
+FRA,F,41,Pierre-Édouard Bellemare,HC Ajoie
+FRA,D,62,Florian Chakiachvili,Dragons de Rouen
+FRA,F,72,Jordann Perret,Mountfield HK
+FRA,D,74,Thomas Thiry,HC Ajoie
+FRA,F,77,Sacha Treille,Brûleurs de Loups
+FRA,F,78,Dylan Fabre,Porin Ässät
+FRA,F,81,Anthony Rech,Dragons de Rouen
+FRA,F,85,Alexandre Texier,Montreal Canadiens
+FRA,F,90,Aurélien Dair,Brûleurs de Loups
+FRA,F,91,Floran Douay,Lausanne HC
+FRA,F,95,Kévin Bozon,HC Ajoie
+FRA,COACH,,Yorick Treille
