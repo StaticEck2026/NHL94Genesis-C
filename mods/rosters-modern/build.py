@@ -292,7 +292,8 @@ def build(key, out):
     w('lines.csv', 'team,line,G,LD,RD,LW,C,RW,X'.split(','), Ls)
     w('pictures.csv', ['team', 'number', 'picture'], Pics)
     import uniforms, shutil                               # (the jerseys, nhluniforms.com's; the logos, nhl.com's)
-    w('colours.csv', ['team', 'palette', 'colours'], [[t, n, ' '.join('%04X' % c for c in pal)] for t in teams for (_, n, pal) in uniforms.rows(uni_season, t, ART[t])])
+    w('colours.csv', ['team', 'palette', 'colours', 'name'], [[t, n, ' '.join('%04X' % c for c in pal), uniforms.names(uni_season, t, ART[t]).get(n, '')]
+                                                       for t in teams for (_, n, pal) in uniforms.rows(uni_season, t, ART[t])])
     lg = M + 'logos/' + ('current' if key == 'current' else '2025-26') + '/'
     for sub, pick in (('logos', lambda t, f: f == f'{t}.png'),                      # (the game's own 16 colours: logos.py)
                       ('logos/rgba', lambda t, f: f == f'{t}.png'),                 # (full colour, on white: the main menu)

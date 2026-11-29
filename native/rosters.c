@@ -28,8 +28,12 @@
  *   lines.csv     team, line (SC1 SC2 CHK PP1 PP2 PK1 PK2 L8), G LD RD LW C RW X: the players'
  *                 numbers, or names where two wear one number (empty: nobody). A team with none:
  *                 made from its roster's order.
- *   colours.csv   team, palette (home away logo matchup matchup2), colours: 16 Genesis colour
- *                 words. A palette not given: the art team's.
+ *   colours.csv   team, palette (home away logo matchup matchup2 alt1 ... alt8), colours: 16 Genesis
+ *                 colour words, name (an alternate's on the select-sides screen, optional). A
+ *                 palette not given: the art team's.
+ *   pcjerseys.csv optional: team, jersey (home away alt1 ...), record (home away: the art team's
+ *                 NHL 95 PC record it recolours), colours: 112 RRGGBB, the PC sprites' colour
+ *                 numbers 0x90 ... 0xFF (mods/rosters-modern/pcjerseys.py).
  *   pictures.csv  team, number (or name, as in lines.csv), picture: a photo of the folder's
  *                 (art/photos/NAME.png), else the cartridge's of that label (CardMarioLemieux,
  *                 NoPicSkater1 ...).
@@ -103,7 +107,9 @@ static const char *const cart_abbr[CART_TEAMS] = {
 };
 enum { PAL_HOME, PAL_AWAY, PAL_LOGO, PAL_MATCHUP, PAL_MATCHUP2, PALS };
 static const char *const pal_names[PALS] = { "home", "away", "logo", "matchup", "matchup2" };
-#define ALTS 3                  /* a team's alternate jerseys (colours.csv alt1 .. alt3: the select-sides screen offers them) */
+#define ALTS 8                  /* a team's alternate jerseys (colours.csv alt1 .. alt8: the select-sides screen offers them) */
+#define PCJ_N 112               /* the PC sprites' uniform colour numbers, 0x90 ... 0xFF (pcjerseys.csv) */
+#define ALT_NAME 24             /* an alternate's name there (colours.csv's name column: "Stadium Series"; none, "Alternate") */
 static const char *const line_names[8] = { "SC1", "SC2", "CHK", "PP1", "PP2", "PK1", "PK2", "L8" };
 static const char *const slot_names[7] = { "G", "LD", "RD", "LW", "C", "RW", "X" };
 /* a player's 14 ratings, the nibbles after his number, named as the game's roster screen labels
@@ -127,7 +133,10 @@ struct team {
     uint16_t pal[PALS][16];
     uint8_t has_pal[PALS];
     uint16_t alt[ALTS][16];     /* its alternate jerseys (colours.csv alt1 ...), alts of them */
+    char alt_name[ALTS][ALT_NAME];  /* their names ("": none) */
     int alts;
+    int8_t pcj_rec[2 + ALTS];   /* its PC jerseys (pcjerseys.csv: home, away, alt1 ...): the record each recolours (1 home, 2 away), 0 none */
+    uint8_t pcj[2 + ALTS][PCJ_N][3];
     struct player pl[ROSTER];
     int players, goalies, forwards;
     uint8_t line[8][7];         /* roster slots from 1, 0 nobody */
@@ -164,6 +173,9 @@ struct tables {
     struct RosterTeam team[ROSTERS_MAX];
     uint8_t seats[ROWS_MAX][16];
     uint16_t alt[ROSTERS_MAX][ALTS][16];    /* each team's alternate jerseys, alts of them (the picture's only: not in the checksum) */
+    char alt_name[ROSTERS_MAX][ALTS][ALT_NAME];
+    int8_t pcj_rec[ROSTERS_MAX][2 + ALTS];
+    uint8_t pcj[ROSTERS_MAX][2 + ALTS][PCJ_N][3];
     uint8_t alts[ROSTERS_MAX];
     uint8_t f4[ROSTERS_MAX][3];             /* each team's fourth forward line (lines.csv F4), 0 none */
     struct rosters_full *full;              /* each team's logo and centre ice in full colour (ROSTERS_MAX of them), NULL none */
@@ -660,19 +672,21 @@ static int read_lines(char *t, struct folder *L)
 
 static int read_colours(char *t, struct folder *L)
 {
-    static const char *const cols[] = { "team", "palette", "colours" };
+    static const char *const cols[] = { "team", "palette", "colours", "name" };
     struct csv c;
-    if (csv_open(&c, t, "colours.csv", cols, 3, 3) < 0) return -1;
+    if (csv_open(&c, t, "colours.csv", cols, 4, 3) < 0) return -1;
     int r;
     while ((r = csv_row(&c)) > 0) {
         int tm, p = -1;
         if (find_team(L, get(&c, 0), &tm) < 0) return -1;
         for (int k = 0; k < PALS; k++)
             if (same_word(get(&c, 1), pal_names[k])) p = k;
-        static const char *const alt_names[ALTS] = { "alt1", "alt2", "alt3" };
-        for (int k = 0; k < ALTS; k++)
-            if (same_word(get(&c, 1), alt_names[k])) p = PALS + k;
-        if (p < 0) return fail("palette: home away logo matchup matchup2 alt1 alt2 alt3, not \"%s\"", get(&c, 1));
+        for (int k = 0; k < ALTS; k++) {
+            char an[8];
+            snprintf(an, sizeof an, "alt%d", k + 1);
+            if (same_word(get(&c, 1), an)) p = PALS + k;
+        }
+        if (p < 0) return fail("palette: home away logo matchup matchup2 alt1 ... alt%d, not \"%s\"", ALTS, get(&c, 1));
         if (p >= PALS && p - PALS != L->t[tm].alts) return fail("%s: alt%d before alt%d", get(&c, 0), p - PALS + 1, L->t[tm].alts + 1);
         uint16_t *pal = p < PALS ? L->t[tm].pal[p] : L->t[tm].alt[p - PALS];
         const char *s = get(&c, 2);
@@ -687,7 +701,46 @@ static int read_colours(char *t, struct folder *L)
         while (*s == ' ') s++;
         if (*s) return fail("colours: 16 Genesis colour words (0EEE ...) with spaces between");
         if (p < PALS) L->t[tm].has_pal[p] = 1;
-        else L->t[tm].alts++;
+        else {
+            if (*get(&c, 3) && text(get(&c, 3), L->t[tm].alt_name[p - PALS], ALT_NAME - 1, "name") < 0) return -1;
+            L->t[tm].alts++;
+        }
+    }
+    return r;
+}
+
+/* pcjerseys.csv: each jersey's colours for NHL 95 PC's sprites */
+static int read_pcjerseys(char *t, struct folder *L)
+{
+    static const char *const cols[] = { "team", "jersey", "record", "colours" };
+    struct csv c;
+    if (csv_open(&c, t, "pcjerseys.csv", cols, 4, 4) < 0) return -1;
+    int r;
+    while ((r = csv_row(&c)) > 0) {
+        int tm, j = -1;
+        if (find_team(L, get(&c, 0), &tm) < 0) return -1;
+        if (same_word(get(&c, 1), "home")) j = 0;
+        else if (same_word(get(&c, 1), "away")) j = 1;
+        for (int k = 0; k < ALTS; k++) {
+            char an[8];
+            snprintf(an, sizeof an, "alt%d", k + 1);
+            if (same_word(get(&c, 1), an)) j = 2 + k;
+        }
+        if (j < 0) return fail("jersey: home away alt1 ... alt%d, not \"%s\"", ALTS, get(&c, 1));
+        int rec = same_word(get(&c, 2), "home") ? 0 : same_word(get(&c, 2), "away") ? 1 : -1;
+        if (rec < 0) return fail("record: home or away, not \"%s\"", get(&c, 2));
+        const char *s = get(&c, 3);
+        for (int k = 0; k < PCJ_N; k++) {
+            char *end;
+            while (*s == ' ') s++;
+            unsigned long v = strtoul(s, &end, 16);
+            if (end - s != 6 || (*end && *end != ' ')) return fail("colours: %d colours RRGGBB with spaces between", PCJ_N);
+            L->t[tm].pcj[j][k][0] = (uint8_t)(v >> 16); L->t[tm].pcj[j][k][1] = (uint8_t)(v >> 8); L->t[tm].pcj[j][k][2] = (uint8_t)v;
+            s = end;
+        }
+        while (*s == ' ') s++;
+        if (*s) return fail("colours: %d colours RRGGBB with spaces between", PCJ_N);
+        L->t[tm].pcj_rec[j] = (int8_t)(rec + 1);
     }
     return r;
 }
@@ -1075,8 +1128,8 @@ static int read_rosters(const char *folder, struct folder **out, int art)
     char dir[512];
     clean_dir(dir, sizeof dir, folder);
     struct folder *L = calloc(1, sizeof *L);
-    char *t[7] = { NULL };
-    static const char *const files[7] = { "teams.csv", "goalies.csv", "players.csv", "lines.csv", "colours.csv", "pictures.csv", "playoffs.csv" };
+    char *t[8] = { NULL };
+    static const char *const files[8] = { "teams.csv", "goalies.csv", "players.csv", "lines.csv", "colours.csv", "pictures.csv", "playoffs.csv", "pcjerseys.csv" };
     int missing, r = -1;
     *out = NULL;
     err_file = NULL;
@@ -1089,7 +1142,7 @@ static int read_rosters(const char *folder, struct folder **out, int art)
     snprintf(L->name, sizeof L->name, "%.63s", base && base[1] ? base + 1 : dir);
     if (is_package(L->name)) L->name[strlen(L->name) - 4] = 0;
     if (read_ini(dir, L) < 0) goto done;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 8; i++) {
         t[i] = slurp(dir, files[i], &missing);
         if (!t[i] && !missing) goto done;
         if (!t[i] && i < 3) { err_file = files[i]; err_line = 0; fail("not in %s", dir); goto done; }
@@ -1120,13 +1173,14 @@ static int read_rosters(const char *folder, struct folder **out, int art)
     if (t[3] && read_lines(t[3], L) < 0) goto done;
     for (int i = 0; i < L->teams; i++) make_lines(&L->t[i]);
     if (t[4] && read_colours(t[4], L) < 0) goto done;
+    if (t[7] && read_pcjerseys(t[7], L) < 0) goto done;
     if (art && t[5] && read_pictures(t[5], L, dir) < 0) goto done;   /* (its pictures and art: read against the cartridge's) */
     if (art && read_art(dir, L) < 0) goto done;
     if (t[6]) { if (read_playoffs(t[6], L) < 0) goto done; }
     else make_draws(L);
     r = 0;
 done:
-    for (int i = 0; i < 7; i++) free(t[i]);
+    for (int i = 0; i < 8; i++) free(t[i]);
     if (r < 0) free_lg(L);
     else *out = L;
     return r;
@@ -1692,6 +1746,9 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     for (int t = 0; t < L->teams; t++) roster_team_of(L, t, photo_at, logo_at[t], ice_at[t], &B->tables->team[t]);   /* (the teams: tables, not in the image) */
     for (int t = 0; t < L->teams; t++) {                 /* (its alternate jerseys: the select-sides screen's) */
         memcpy(B->tables->alt[t], L->t[t].alt, sizeof B->tables->alt[t]);
+        memcpy(B->tables->alt_name[t], L->t[t].alt_name, sizeof B->tables->alt_name[t]);
+        memcpy(B->tables->pcj_rec[t], L->t[t].pcj_rec, sizeof B->tables->pcj_rec[t]);
+        memcpy(B->tables->pcj[t], L->t[t].pcj, sizeof B->tables->pcj[t]);
         B->tables->alts[t] = (uint8_t)L->t[t].alts;
         memcpy(B->tables->f4[t], L->t[t].f4, 3);
     }
@@ -1740,7 +1797,7 @@ static int pack_files(const char *dir, mdrt_zip_writer *w, int *count);
 static char next_dir[512];
 
 /* the roster set's in play: its teams' alternate jerseys, its photos in colour (use_built) */
-static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours;
+static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; char alt_name[ROSTERS_MAX][ALTS][ALT_NAME]; int8_t pcj_rec[ROSTERS_MAX][2 + ALTS]; uint8_t pcj[ROSTERS_MAX][2 + ALTS][PCJ_N][3]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours;
                 uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO]; uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1]; } extra;
 
 static void extra_free(void)
@@ -1763,6 +1820,16 @@ static int f4_of(uint16_t team, uint8_t f4[3])
 }
 
 int rosters_jerseys(uint16_t team) { return team < ROSTERS_MAX ? extra.alts[team] : 0; }
+int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3])
+{
+    if (team >= ROSTERS_MAX || which < 0 || which >= 2 + ALTS || !extra.pcj_rec[team][which]) return -1;
+    memcpy(rgb, extra.pcj[team][which], sizeof extra.pcj[team][which]);
+    return extra.pcj_rec[team][which] - 1;
+}
+const char *rosters_jersey_name(uint16_t team, int k)
+{
+    return team < ROSTERS_MAX && k >= 0 && k < extra.alts[team] && extra.alt_name[team][k][0] ? extra.alt_name[team][k] : NULL;
+}
 int rosters_jersey(uint16_t team, int k, uint16_t c[16])
 {
     if (team >= ROSTERS_MAX || k < 0 || k >= extra.alts[team]) return -1;
@@ -1855,6 +1922,9 @@ static void use_built(struct built *B, const char *dir, const char *name)
     memcpy(roster_seats, B->tables->seats, sizeof roster_seats);
     extra_free();
     memcpy(extra.alt, B->tables->alt, sizeof extra.alt);
+    memcpy(extra.alt_name, B->tables->alt_name, sizeof extra.alt_name);
+    memcpy(extra.pcj_rec, B->tables->pcj_rec, sizeof extra.pcj_rec);
+    memcpy(extra.pcj, B->tables->pcj, sizeof extra.pcj);
     memcpy(extra.f4, B->tables->f4, sizeof extra.f4);
     pclines_f4_hook = f4_of;
     memcpy(extra.alts, B->tables->alts, sizeof extra.alts);
@@ -3016,7 +3086,7 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
 /* the files of dir a roster set reads, into w: 0, -1 */
 static int pack_files(const char *dir, mdrt_zip_writer *w, int *count)
 {
-    static const char *const files[] = { "rosters.ini", "teams.csv", "goalies.csv", "players.csv", "lines.csv", "colours.csv", "pictures.csv", "playoffs.csv" };
+    static const char *const files[] = { "rosters.ini", "teams.csv", "goalies.csv", "players.csv", "lines.csv", "colours.csv", "pictures.csv", "playoffs.csv", "pcjerseys.csv" };
     static const char *const kinds[] = { "logos", "banners", "ice", "photos", "game" };
     char path[1200], rel[400];
     uint8_t *b;

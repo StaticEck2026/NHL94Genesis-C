@@ -74,6 +74,7 @@ rosters/my-rosters/
   players.csv         the skaters (needed)
   lines.csv           the lines (optional: made from the roster's order)
   colours.csv         the teams' colours (optional: their art teams')
+  pcjerseys.csv       the jerseys' colours for NHL 95 PC's sprites (optional: the art teams')
   pictures.csv        which player cards have photos (optional)
   playoffs.csv        the playoff draws (optional: made from the conferences)
   art/                pictures of the rosters' own (all optional)
@@ -200,12 +201,22 @@ screens). `colours` is 16 Genesis colour words with spaces between, the way the 
 colours (`0BGR`, each of B, G and R an even digit 0-E): `0EEE 0666 0000 024E ...`. A palette not
 given is the art team's. A logo picture of the team's own brings its own `logo` colours.
 
-`alt1`, `alt2` and `alt3` (optional, in that order) are a team's alternate jerseys, as `home` and `away` are. With
+`alt1` ... `alt8` (optional, in that order) are a team's alternate jerseys, as `home` and `away` are; the optional
+`name` column names one on the select-sides screen (`Stadium Series`, at most 23 letters; empty: Alternate,
+Alternate 2 ...). With
 the Game page's **Alternate jerseys** on, the select-sides screen shows each team's jersey under its banner and Up /
 Down changes it: its usual one, its alternates, then its other one (the home team's away jersey, the visitors' home).
 They change the picture only, so they are not in the rosters' checksum. In the jerseys, colours 3-5 are the pants
 (edge, shade, main), 8 and 9 the stripes (shade, main), 10 the second stripe, 11-13 the jersey (light, main, dark);
 0-2, 6, 7, 14 and 15 are the helmet's edge, skin, stick and shadow, best left as the art team's.
+
+### pcjerseys.csv
+
+The jerseys for the Game page's **PC sprites** (NHL 95 PC's skaters): a row a jersey, `team`, `jersey` (`home`,
+`away`, `alt1` ...: the `colours.csv` jerseys), `record` (`home` or `away`: which of the art team's NHL 95 PC
+records, HOMEPALS.BIN or AWAYPALS.BIN, it recolours) and `colours`: 112 colours `RRGGBB` with spaces between, the
+PC sprites' colour numbers 0x90 to 0xFF in order (the uniform's parts, each in one shade). A team without a row for
+the jersey it wears keeps its art team's PC colours. `mods/rosters-modern/pcjerseys.py` makes them.
 
 ### pictures.csv
 

@@ -491,6 +491,44 @@ static const uint8_t pc_team[NTEAMS] = {
     26, 0, 1, 2, 3, 8, 4, 5, 25, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 27,
 };
 
+/* side's team's record (0 the home team, 1 the visitors) and its colours in pal (P.pal with the team's 64 at 0x80). A roster set's
+ * jersey (pcjerseys.csv: the one the team wears, alternates too) recolours its art team's record: the uniform's colour numbers
+ * (0x90 ... 0xFF) get the set's colours, in slots of their own (one for each colour), the rest as the record has them. */
+static const uint8_t *team_colours(int side, uint8_t pal[256][3])
+{
+    int tm = team_struct(side)->tmteam, art = (int)rosters_art((uint16_t)tm);
+    if (art < 0 || art >= NTEAMS) art = 0;
+    const uint8_t *rec = P.team[side][pc_team[art]];
+    uint8_t rgb[112][3];
+    int rs = rosters_pc_jersey((uint16_t)tm, native_jersey_worn(tm, side), rgb);
+    if (rs >= 0) rec = P.team[rs][pc_team[art]];
+    memcpy(pal, P.pal, 256 * 3);
+    for (int c = 0; c < 64; c++)
+        for (int k = 0; k < 3; k++) { int v = rec[c * 3 + k] & 63; pal[0x80 + c][k] = (uint8_t)(v << 2 | v >> 4); }
+    if (rs < 0) return rec;
+    static uint8_t mine[2][448];
+    uint8_t *m = mine[side & 1], used[64] = { 0 };
+    memcpy(m, rec, 448);
+    for (int v = 0; v < 0x90; v++) if (rec[192 + v] >= 0x80) used[rec[192 + v] - 0x80] = 1;   /* (the record's own, kept) */
+    for (int v = 0x90; v < 256; v++) {
+        if (rec[192 + v] < 0x80) continue;
+        const uint8_t *c = rgb[v - 0x90];
+        int j = -1, best = 1 << 30;
+        for (int i = 0; i < 64 && j < 0; i++)
+            if (used[i] == 2 && !memcmp(pal[0x80 + i], c, 3)) j = i;
+        for (int i = 0; i < 64 && j < 0; i++)
+            if (!used[i]) { j = i; used[i] = 2; memcpy(pal[0x80 + i], c, 3); }
+        if (j < 0)                                                  /* (no slot free: the nearest colour) */
+            for (int i = 0; i < 64; i++) {
+                int d = 0;
+                for (int k = 0; k < 3; k++) d += (pal[0x80 + i][k] - c[k]) * (pal[0x80 + i][k] - c[k]);
+                if (d < best) { best = d; j = i; }
+            }
+        m[192 + v] = (uint8_t)(0x80 + j);
+    }
+    return m;
+}
+
 /* A sequence of NHL 95 PC's frames.asm: frame / time pairs, the last time negative. updateanim (5CAEF) takes 1 off SPAcnt a game
  * frame (60 a second) and moves on once it is below 0, so a pair shows for its time + 1 ticks; SetSPA leaves SPAcnt at -1, which
  * updateanim's first pass loads with the first time, so the first pair has one tick more. seq_len is the whole sequence's ticks,
@@ -1355,14 +1393,8 @@ static void pres_draw(const int *pres, uint32_t *pic, int w, int h, int pitch, c
     int fr = pres[0];
     if (fr < 0 || fr >= NFRAMES || !P.f[fr].px) return;
     const spr *s = &P.f[fr];
-    int team = (int)rosters_art(team_struct(0)->tmteam);
-    if (team < 0 || team >= NTEAMS) team = 0;
-    team = pc_team[team];
-    const uint8_t *rec = P.team[0][team];
     uint8_t pal[256][3];
-    memcpy(pal, P.pal, sizeof pal);
-    for (int c = 0; c < 64; c++)
-        for (int k = 0; k < 3; k++) { int v = rec[c * 3 + k] & 63; pal[0x80 + c][k] = (uint8_t)(v << 2 | v >> 4); }
+    const uint8_t *rec = team_colours(0, pal);
     int x0 = pres[1] - 128 - s->xo, y0 = pres[2] - 128 - s->yo;
     static uint8_t m[320 * 240];
     if (!layer_mask(drop, -1, 0, x0, y0, s->w, s->h, w, h, m)) return;
@@ -2106,13 +2138,8 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
     memset(bn_ov, 0, sizeof bn_ov);
     const char *force = getenv("PCBENCH_FRAME");                 /* (a test: both benches on one frame, 97 ... 104) */
     for (int k = 0; k < 2; k++) {
-        int team = (int)rosters_art(team_struct(k)->tmteam);
-        if (team < 0 || team >= NTEAMS) team = 0;
-        const uint8_t *rec = P.team[k][pc_team[team]];
         uint8_t pal[256][3];
-        memcpy(pal, P.pal, sizeof pal);
-        for (int c = 0; c < 64; c++)
-            for (int q = 0; q < 3; q++) { int v = rec[c * 3 + q] & 63; pal[0x80 + c][q] = (uint8_t)(v << 2 | v >> 4); }
+        const uint8_t *rec = team_colours(k, pal);
         int fr = BN.s[k].live ? BN.s[k].seq[BN.s[k].step - 1] : 0, man = BN.s[k].man;
         if (force) { fr = atoi(force); man = 4; }
         if ((fr == 103 || fr == 104) && !have_bob) fr = 0;
@@ -2219,14 +2246,8 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     for (int i = n - 1; i >= 0; i--) {                           /* (the sprite table's first is on top: drawn last) */
         if (list[i].pc < 0) { if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before); continue; }
         const spr *s = &P.f[list[i].pc];
-        int team = list[i].away ? (int)rosters_art(team_struct(1)->tmteam) : (int)rosters_art(team_struct(0)->tmteam);
-        if (team < 0 || team >= NTEAMS) team = 0;
-        team = pc_team[team];
-        const uint8_t *rec = P.team[list[i].away][team];
         uint8_t pal[256][3];
-        memcpy(pal, P.pal, sizeof pal);
-        for (int c = 0; c < 64; c++)
-            for (int k = 0; k < 3; k++) { int v = rec[c * 3 + k] & 63; pal[0x80 + c][k] = (uint8_t)(v << 2 | v >> 4); }
+        const uint8_t *rec = team_colours(list[i].away, pal);
         int x0 = list[i].x - 128 - (list[i].flip ? s->w - 1 - s->xo : s->xo), y0 = list[i].y - 128 - s->yo;
         unsigned e0 = (unsigned)list[i].first;
         int pri = e0 < 80 && (vdp->s.vram[(sat + e0 * 8 + 4) & 0xFFFF] & 0x80);

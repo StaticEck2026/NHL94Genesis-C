@@ -1647,16 +1647,18 @@ static SDL_atomic_t sides_state;                   /* 0 none, 1 asked for by the
  * visitors' home). setplayercolors loads the chosen one (jersey_colours_hook): the picture's only, nothing the game plays by */
 static volatile int jersey_team[2] = { -1, -1 }, jersey_pick[2];   /* by side: 0 the home team, 1 the visitors (setplayercolors' away) */
 static const char *jersey_names[2][OB_SIDES_MAX_JERSEYS];
-static char jersey_name_buf[2][OB_SIDES_MAX_JERSEYS][16];
+static char jersey_name_buf[2][OB_SIDES_MAX_JERSEYS][OB_SIDES_NAME + 1];
 
 static int jerseys_of(int team, int away)            /* the team's choices on that side (names in jersey_names[away]) */
 {
     int n = 0, alts = rosters_jerseys((uint16_t)team);
     if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
     jersey_names[away][n++] = away ? "Away" : "Home";
-    for (int k = 0; k < alts; k++) {
-        if (k == 0) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate");
-        else snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate %d", k + 1);
+    for (int k = 0, plain = 0; k < alts; k++) {           /* (a special's own name, "Stadium Series"; the others Alternate, Alternate 2 ...) */
+        const char *own = rosters_jersey_name((uint16_t)team, k);
+        if (own) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "%s", own);
+        else if (plain++ == 0) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate");
+        else snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate %d", plain);
         jersey_names[away][n] = jersey_name_buf[away][n];
         n++;
     }
@@ -1680,6 +1682,13 @@ int native_jersey_alt(int team, int side)
     int forced = jersey_cli[side & 1] >= 0, k = forced ? jersey_cli[side & 1] : jersey_pick[side & 1], alts = rosters_jerseys((uint16_t)team);
     if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
     return (forced || jersey_team[side & 1] == team) && k >= 1 && k <= alts ? k : 0;
+}
+int native_jersey_worn(int team, int side)
+{
+    int forced = jersey_cli[side & 1] >= 0, k = forced ? jersey_cli[side & 1] : jersey_pick[side & 1], alts = rosters_jerseys((uint16_t)team);
+    if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
+    if ((!forced && jersey_team[side & 1] != team) || k <= 0) return side & 1;
+    return k <= alts ? 1 + k : !(side & 1);
 }
 static volatile int seat_n, seat_pad[4];              /* the select-sides screen's seating: game pad j reads player seat_pad[j] (seat_n: none, no remap) */
 
@@ -1716,6 +1725,9 @@ int frontend_sides_shot(const char *path)
     g.teams = 2; g.seats = 2; g.per_team = 2;
     g.team_name[0] = "Away"; g.team_name[1] = "Home";
     sides_team[0] = 10; sides_team[1] = 11;
+    const char *pick = getenv("SIDES_SHOT_TEAMS");             /* (a test: "away,home" teams, then how many times the home team's jersey moves on) */
+    int down = 1;
+    if (pick) sscanf(pick, "%d,%d,%d", &sides_team[0], &sides_team[1], &down);
     ob_sides_init(&sd, &g, 0, NULL, NULL);
     ob_sides_open(&sd);
     ob_sides_add(&sd, 0, "Keyboard");
@@ -1723,7 +1735,7 @@ int frontend_sides_shot(const char *path)
     ob_sides_input(&sd, 0, MDRT_MENU_LEFT);
     ob_sides_input(&sd, 1, MDRT_MENU_RIGHT);
     for (int t = 0; t < 2; t++) ob_sides_set_jerseys(&sd, t, jersey_names[!t], jerseys_of(sides_team[t], !t));   /* (as with Alternate jerseys on) */
-    ob_sides_input(&sd, 1, MDRT_MENU_DOWN);              /* (the home team's next jersey) */
+    for (int i = 0; i < down; i++) ob_sides_input(&sd, 1, MDRT_MENU_DOWN);   /* (the home team's next jersey) */
     ob_sides_input(&sd, 0, MDRT_MENU_OK);
     ob_sides_draw(&sd, pic, 960, 672, 960);
     FILE *f = fopen(path, "wb");

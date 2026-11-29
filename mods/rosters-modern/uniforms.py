@@ -6,6 +6,8 @@ colours (found by painting each index): 3-5 pants (outline, shade, main), 8-9 th
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 import json, csv, sys
 J = json.load(open(W + '/uni/jerseys.json'))
+SPECIALS = json.load(open(W + '/uni/specials.json')) if os.path.exists(W + '/uni/specials.json') else {}
+ALTS = 8                                                 # (native/rosters.c's ALTS)
 CART = {(r['team'], r['palette']): [int(w, 16) for w in r['colours'].split()] for r in csv.DictReader(open(W + '/cart/colours.csv'))}
 
 def q(rgb):
@@ -26,13 +28,17 @@ def body3(b):
     if d == m: d = 0x000
     return l, m, d
 
-def stripes(body, trim):
+def stripes_rgb(body, trim):
+    """the two stripe colours (the first, the second) a jersey's trim gives"""
     def midgrey(t): return max(t) - min(t) < 25 and 50 < lum(t) < 200      # (anti-aliasing between the jersey and white or black)
     ok = [t for t in trim if dist(t, body) > 90 and not (abs(lum(t) - lum(body)) < 40 and dist(t, body) < 130)]
     ok = [t for t in ok if not midgrey(t)] + [t for t in ok if midgrey(t)]
     a = ok[0] if ok else ([0, 0, 0] if lum(body) > 128 else [255, 255, 255])
     rest = [t for t in ok[1:] if dist(t, a) > 90]
-    b = rest[0] if rest else a
+    return a, (rest[0] if rest else a)
+
+def stripes(body, trim):
+    a, b = stripes_rgb(body, trim)
     def two(c):
         if black(c): return 0x000, 0x222
         if white(c): return 0xCCC, 0xEEE
@@ -67,6 +73,32 @@ def flip_stripes(c):
     c = list(c); c[9], c[10] = c[10], c[9]; c[8] = shade(c[9]); return c
 
 def rows(season, team, art):
+    """home, away, alt1 ... (the main picture's), then the season's special jerseys (specials.py), at most ALTS alternates"""
+    out = main_rows(season, team, art)
+    for j in SPECIALS.get(season, {}).get(team, []):
+        pal = palette(art, j, j['pants'])
+        if all(pal != o[2] for o in out) and len(out) - 2 < ALTS: out.append((team, f'alt{len(out) - 1}', pal))
+    return out
+
+def sources(season, team, art):
+    """{a row's 16 colours (tuple): its jersey's body, stripes and pants in full colour} for the rows made from nhluniforms.com's
+    pictures (pcjerseys.py: the PC's jerseys); a row from the cartridge's colours has none"""
+    out = {}; p = J[season][team]['pants']
+    for j, pants in [(x, p) for x in J[season][team]['jerseys']] + [(x, x['pants']) for x in SPECIALS.get(season, {}).get(team, [])]:
+        a, b = stripes_rgb(j['body'], j['trim'])
+        out.setdefault(tuple(palette(art, j, pants)), dict(body=list(j['body']), s1=list(a), s2=list(b), pants=list(pants)))
+    return out
+
+def names(season, team, art):
+    """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
+    out = main_rows(season, team, art); got = {}
+    for j in SPECIALS.get(season, {}).get(team, []):
+        pal = palette(art, j, j['pants'])
+        if all(pal != o[2] for o in out) and len(out) - 2 < ALTS:
+            out.append((team, f'alt{len(out) - 1}', pal)); got[out[-1][1]] = j['name']
+    return got
+
+def main_rows(season, team, art):
     home, away, alts = jerseys(season, team)
     if team in SAME:
         h, a = list(CART[(SAME[team], 'away')]), list(CART[(SAME[team], 'home')])

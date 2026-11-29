@@ -167,6 +167,9 @@ void olympics_set(int value);
 void olympics_apply(void);
 const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
+const char *rosters_jersey_name(uint16_t team, int k);
+int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
+                                                                     * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);
 const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
@@ -176,6 +179,7 @@ const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's
  * that changes with what it is: 0, -1 */
 int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key);
 int native_jersey_alt(int team, int side);
+int native_jersey_worn(int team, int side);   /* the jersey team wears on side (0 home, 1 visitors): 0 home, 1 away, 2 + k alternate k */
 void native_jerseys_cli(int home, int away);   /* --jerseys H,V: each side's jersey (0 its usual, 1 ... its alternates, then its other one) */  /* frontend.c: the alternate jersey (1 ...) team wears on side as picked on the select-sides screen, 0 none */
 /* a logo shrunk to n x n (crest.c): full colour, anti-aliased (an area average in linear light, its alpha premultiplied), over black,
  * fitted by its outline, with a light rim where its edge is too dark to see on black, then sharpened a little; 0xFFRRGGBB */
