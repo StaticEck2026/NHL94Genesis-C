@@ -490,11 +490,32 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     memset(count, 0, sizeof count);
     int ice_idx = -1;
     uint32_t ice_u = 0;
-    static short lo[256], hi[256];                      /* (the red line's ends on each of its rows: the boards) */
+    static short lo[256], hi[256], rxc[256];             /* (the red line's ends on each of its rows: the boards; the picture's middle there) */
+    static uint8_t rmark[256][320];                     /* (its rows' pixels: 1 the rink's red, 0 something else of the rink, 2 not seen: a sprite over it) */
     if (h > 256) h = 256;
-    for (int y = 0; y < h; y++) lo[y] = (short)w, hi[y] = -1;
+    if (w > 320) w = 320;
+    for (int y = 0; y < h; y++) lo[y] = (short)w, hi[y] = -1, rxc[y] = -32768;
+    memset(rmark, 2, sizeof rmark);
     for (int pass = 0; pass < 2; pass++) {
         if (pass == 1) {
+            /* (the line's ends: the rink's red from the picture's edges outwards, a gap of more than 4 pixels of something else (the
+             * boards' trim) its end; a sprite over it no gap. Not the reddish crowd or benches past the boards, Abdul: 'the red line is
+             * being drawn in the crowd') */
+            for (int y = 0; y < h; y++) {
+                if (rxc[y] == -32768) continue;
+                int l0 = rxc[y] - F->ice_rw / 2, r0 = rxc[y] + F->ice_rw / 2 - 1;
+                lo[y] = (short)(l0 < 0 ? 0 : l0); hi[y] = (short)(r0 >= w ? w - 1 : r0);
+                for (int x = l0 - 1, gap = 0; x >= 0; x--) {
+                    if (x >= w) continue;
+                    if (rmark[y][x] == 1) { gap = 0; lo[y] = (short)x; }
+                    else if (rmark[y][x] == 0 && ++gap > 4) break;
+                }
+                for (int x = r0 + 1, gap = 0; x < w; x++) {
+                    if (x < 0) continue;
+                    if (rmark[y][x] == 1) { gap = 0; hi[y] = (short)x; }
+                    else if (rmark[y][x] == 0 && ++gap > 4) break;
+                }
+            }
             for (int i = 0; i < 64; i++) if (count[i] && (ice_idx < 0 || count[i] > count[ice_idx])) ice_idx = i;
             if (ice_idx < 0) return;
             ice_u = pclayers_unfaded(v, ice_idx);
@@ -526,7 +547,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                 int ci = idx[x] ? idx[x] & 0x3F : v->s.reg[7] & 0x3F;   /* (its colour index: the backdrop's for the bare ice) */
                 int own = inside && dx >= rx && dx < rx + F->ice_w && dy >= ry && dy < ry + F->ice_h;   /* (the game's own centre ice: all ours) */
                 if (pass == 0) {
-                    if (lrow && reddish(pclayers_unfaded(v, ci))) { if (x < lo[y]) lo[y] = (short)x; if (x > hi[y]) hi[y] = (short)x; }   /* (by its colour without the fade) */
+                    if (lrow) { rmark[y][x] = reddish(pclayers_unfaded(v, ci)) ? 1 : 0; rxc[y] = (short)xc; }   /* (by its colour without the fade) */
                     if (inside && !own) count[ci]++;
                     continue;
                 }
