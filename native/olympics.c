@@ -1,7 +1,8 @@
 /* New Olympic Tournament (Abdul 2026-11-28: "Olympics teams shouldn't be in playoffs, but you should be able to
  * do New Olympic Tournament"): the Game page's "Olympic tournament" row picks a country (Off: the cartridge's
  * playoffs). With a roster set that has the 2026 Olympic men's teams (past its playoff teams, by abbreviation),
- * New Playoffs plays their knockout instead: a qualification round (seeds 5-12: 5 v 12, 6 v 11, 7 v 10, 8 v 9),
+ * the setup menu's Play Mode gains New Tournament (after Shootout; New Playoffs stays the NHL's, Abdul 2026-11-29), which
+ * plays their knockout, Team 1 one of the countries: a qualification round (seeds 5-12: 5 v 12, 6 v 11, 7 v 10, 8 v 9),
  * the quarterfinals (the top four against them), the semifinals and the gold medal game. Seeds by the teams'
  * ratings (TeamRatings).
  *
@@ -20,6 +21,7 @@ static const char *const nation[OLYMPICS_NATIONS] = { "CAN", "USA", "SWE", "FIN"
 static int chosen;                                        /* the Game page's row: 0 off, else 1 + the country */
 static uint8_t keep_row[16];                              /* (the roster set's last draw, while the tournament has it) */
 static int kept = -1;                                     /* (its row: -1 none kept) */
+static int picked = -1;                                   /* (Team 1's country on the setup menu: NewPO's tree has put an NHL team in Team 1 by the time the hook runs) */
 
 static int abbr_is(uint16_t t, const char *a)
 {
@@ -61,16 +63,21 @@ void olympics_apply(void)
 {
     int s[OLYMPICS_NATIONS];
     kept = -1;
+    setup_extra_mode = 0;
     if (!chosen || !rosters.playoff_rows || !seeds(s)) return;
+    setup_extra_mode = 1;                                 /* (New Tournament on the setup menu, after Shootout: New Playoffs stays the NHL's, Abdul 2026-11-29) */
     int r = row_index();
     memcpy(keep_row, roster_seats[r], 16);
     kept = r;
     tree_row(s, roster_seats[r]);
 }
 
+static int is_nation(int t) { for (int k = 0; k < OLYMPICS_NATIONS; k++) if (team_of(k) == t && t >= 0) return 1; return 0; }
+
 static void new_playoffs(void)
 {
-    int s[OLYMPICS_NATIONS], me = chosen ? team_of(chosen - 1) : -1;
+    if (g.OptPlayMode != 5) return;                       /* (New Playoffs: the NHL's, as the cartridge's) */
+    int s[OLYMPICS_NATIONS], me = is_nation(picked) ? picked : chosen ? team_of(chosen - 1) : -1;
     if (me < 0 || kept < 0 || !seeds(s)) return;
     g.postarts = (uint16_t)kept;
     int seed = 0;
@@ -88,13 +95,35 @@ static void new_playoffs(void)
     MakeTree();
 }
 
+/* the setup menu's sixth play mode (src/optsetup.c setup_extra_*): its name, and Team 1 stepping through the countries */
+static struct Text mode_text(void)
+{
+    static const uint8_t word[] = { 0, 16, 'N', 'e', 'w', ' ', 'T', 'o', 'u', 'r', 'n', 'a', 'm', 'e', 'n', 't', 0, 0 };   /* (a String: its length word, the letters, a 0) */
+    return (struct Text){ word, 0 };
+}
+static uint16_t mode_team(uint16_t team, int16_t d2)
+{
+    int k = 0;
+    while (k < OLYMPICS_NATIONS && team_of(k) != (int)team) k++;
+    if (k == OLYMPICS_NATIONS) { k = chosen ? chosen - 1 : 0; d2 = 0; }   /* (not a country: the Game page's) */
+    for (int n = 0; n < OLYMPICS_NATIONS; n++) {         /* (the next the roster set has) */
+        k = ((k + d2) % OLYMPICS_NATIONS + OLYMPICS_NATIONS) % OLYMPICS_NATIONS;
+        if (team_of(k) >= 0) return (uint16_t)(picked = team_of(k));
+        if (d2 == 0) d2 = 1;
+    }
+    return team;
+}
+
 void olympics_set(int value)
 {
     int v = value > 0 && value <= OLYMPICS_NATIONS ? value : 0;
     if (kept >= 0) memcpy(roster_seats[kept], keep_row, 16);   /* (the roster set's draw back) */
     kept = -1;
+    picked = -1;
     chosen = v;
     new_playoffs_hook = new_playoffs;
+    setup_extra_mode_text = mode_text;
+    setup_extra_team = mode_team;
     olympics_apply();
 }
 

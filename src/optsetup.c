@@ -20,6 +20,9 @@ static uint16_t option(uint16_t line) { return g.options[line / 2]; }   /* (line
 
 /* The host's: 1 leaves the Players line out of the menu (the select-sides screen says who plays). 0 is the cartridge's menu, which every check plays. */
 uint8_t setup_no_players;
+uint8_t setup_extra_mode;                                  /* (the host's sixth play mode: game.h) */
+struct Text (*setup_extra_mode_text)(void);
+uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
 struct Text (*setup_rosters_text)(void);
 void (*setup_rosters_hook)(int16_t d2);
@@ -251,7 +254,7 @@ void ChangeOption(uint16_t line, int16_t d2)
 {
     if (line == 0 && d2 != 0) {
         int16_t mode = (int16_t)(g.OptPlayMode + d2);
-        if (mode < 0) mode = 4;
+        if (mode < 0) mode = setup_extra_mode ? 5 : 4;       /* (the host's sixth: the last) */
         if (mode == 4) {                                  /* into Shootout */
             g.TmpOptUserRec = g.OptUserRec;
             g.TmpOptPen = g.OptPen;
@@ -267,6 +270,12 @@ void ChangeOption(uint16_t line, int16_t d2)
     uint32_t limits = g.FourWayPlay ? SYM_OptionLimits4Way : SYM_OptionLimits;
     uint16_t lo = 0, hi = rd16(rom_ptr(limits + line)), v = g.options[opt];
     if (line == 4 || line == 6) hi = rosters.teams;        /* (the roster set's; the cartridge's table says 28) */
+    if (line == 0 && setup_extra_mode) hi++;               /* (the host's sixth play mode) */
+    if (line == 4 && g.OptPlayMode == 5 && setup_extra_team) {   /* (its Team 1: the host's teams) */
+        g.Opt1team = setup_extra_team(g.Opt1team, d2);
+        if (d2 != 0) GoNewPlayoffs();
+        return;
+    }
     if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && line == 4) hi = rosters.playoff_teams;
     if (line == 2) {                                      /* Players */
         if (g.OptPlayMode == 4) {
@@ -344,6 +353,13 @@ void PrintOptionValue(uint16_t line)
         print(SYM_BlankValueTxt);
         g.printx = x;
         print_p(setup_rosters_text());
+        return;
+    }
+    if (line == 0 && g.OptPlayMode == 5 && setup_extra_mode_text) {   /* (the host's sixth play mode: a blank value, then its name) */
+        uint16_t x = g.printx;
+        print(SYM_BlankValueTxt);
+        g.printx = x;
+        print_p(setup_extra_mode_text());
         return;
     }
     if (line == 4 || line == 6) { PrintOptTeamName(line); return; }
