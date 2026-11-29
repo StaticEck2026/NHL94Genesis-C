@@ -110,12 +110,12 @@ def on(im, bg):
 
 def flag(svg, S=48, first=5):
     png=cairosvg.svg2png(bytestring=svg, output_width=1200); im=Image.open(io.BytesIO(png)).convert('RGB')
-    w,h=im.size; W=S-4 if w>=h else None
-    if w>=h: fw=S-4; fh=max(2,round(fw*h/w))
-    else: fh=S-4; fw=round(fh*w/h)
-    if w==h: fw=fh=S-12
-    big=im.resize((fw*8,fh*8),Image.LANCZOS)
-    a=lin(np.asarray(big)).reshape(fh,8,fw,8,3).mean((1,3))
+    fw=S-4; fh=round(fw*2/3)                                  # (every flag the same size, 3:2: Abdul 2026-11-29. One of another shape fits inside
+    w,h=im.size; k=min(fw*8/w,fh*8/h)                         #  undistorted and its edges carry on to fill it: Canada's red bands taller,
+    fit=np.asarray(im.resize((max(1,round(w*k)),max(1,round(h*k))),Image.LANCZOS))   #  Switzerland's red wider)
+    py=fh*8-fit.shape[0]; px=fw*8-fit.shape[1]
+    big=np.pad(fit,((py//2,py-py//2),(px//2,px-px//2),(0,0)),mode='edge')
+    a=lin(big).reshape(fh,8,fw,8,3).mean((1,3))
     rgb=(np.where(a<=0.0031308,a*12.92,1.055*a**(1/2.4)-0.055)*255).clip(0,255)
     canvas=np.full((S,S,3),255.0); y0=(S-fh)//2; x0=(S-fw)//2
     canvas[y0-1:y0+fh+1,x0-1:x0+fw+1]=(116,116,116)          # (a grey frame: the flag's white apart from the logo's)

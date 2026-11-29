@@ -251,7 +251,7 @@ def to_game(rgba):
 
 def indexed(full, team):
     """the game's own centre ice: the middle IW x IH of the full-colour one in the cartridge's centre ice palette (its nearest colour
-    by eye, the ice where it is mostly clear), each team's tiles its own (a pixel nudged where two teams' would match)"""
+    by eye, the ice where it is mostly clear)"""
     pal = np.array(Image.open(CART_ICE).getpalette()[:48], float).reshape(16, 3)
     a = np.asarray(full).astype(float)
     yy, xx = np.mgrid[0:GH, 0:GW]
@@ -273,14 +273,7 @@ def indexed(full, team):
     d = ((lin(rgb)[..., None, :] - lin(pal[use])) ** 2).sum(-1)
     idx = np.array(use)[d.argmin(-1)]
     idx = np.where(al[..., 0] < 0.5, 0, idx).astype(np.uint8)
-    rng = np.random.default_rng(int.from_bytes(team.encode(), 'big'))   # (a few pixels of each tile its own: no tile alike between teams)
-    for ty in range(IH // 8):
-        for tx in range(IW // 8):
-            t = idx[ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8]
-            if (t == 0).all(): continue
-            ys, xs = np.nonzero(t)
-            k = rng.integers(len(ys)); y, x = ys[k], xs[k]
-            t[y, x] = 2 if t[y, x] != 2 else 13
+    # (no pixel nudged to tell teams' tiles apart any more: they showed as stray dots over the ice, Abdul 2026-11-29)
     ice = Image.fromarray(idx, 'P'); ice.putpalette(Image.open(CART_ICE).getpalette())
     return ice
 
