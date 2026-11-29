@@ -851,7 +851,7 @@ static void write_ppm(const char *path)
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
     else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
-    FILE *f = fopen(path, "wb");
+    FILE *f = path ? fopen(path, "wb") : NULL;        /* (no path: composed, as the window composes every frame, and not written) */
     if (!f) return;
     fprintf(f, "P6\n%d %d\n255\n", w, h);
     for (int i = 0; i < h; i++)
@@ -897,10 +897,14 @@ void native_frame_done(long frame, int wait)
         if (v != watched[i] || frame == 1) printf("nhl94: frame %ld: $%06X = $%04X\n", frame, (unsigned)watch[i], v);
         watched[i] = v;
     }
+    static long shots_from = -2;
+    if (shots_from == -2) shots_from = getenv("NHL94_SHOTS_FROM") ? atol(getenv("NHL94_SHOTS_FROM")) : 0;   /* (a test's frames: written from this one on) */
     if (shots_dir && frame % shots_every == 0) {
         char path[512];
         snprintf(path, sizeof path, "%s/f%06ld.ppm", shots_dir, frame);
-        write_ppm(path);
+        /* (before the first frame a test keeps, every frame composed all the same: the host's pictures carry state from frame
+         * to frame, the fades' most of all, as in the window) */
+        write_ppm(frame >= shots_from ? path : NULL);
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */
         restart_frame = -1;
