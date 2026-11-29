@@ -1,43 +1,92 @@
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
-import json, subprocess, io, os, numpy as np, cairosvg
-from PIL import Image
+"""Each team's logo from nhl.com's SVG as the game's 48 x 48 logo (Abdul 2026-11-28: "Use anti aliasing, and more colors"):
+drawn on white as the cartridge's own logos are, its trademark marks left out, averaged down in linear light (the
+anti-aliasing), then the 11 colours the logo's palette has free (5-15: the setup screen keeps 1-4 for the banner) in the
+Genesis's levels. The Olympic flags (olympics/svg) the same way, pixel aligned, in a grey frame."""
+import subprocess
 T="ANA BOS BUF CAR CBJ CGY CHI COL DAL DET EDM FLA LAK MIN MTL NJD NSH NYI NYR OTT PHI PIT SEA SJS STL TBL TOR UTA VAN VGK WPG WSH".split()
 def dl(url,fn):
     if not os.path.exists(fn): subprocess.run(['curl','-sS','-m','30','-o',fn,url],check=True)
     return open(fn,'rb').read()
-def gen(c): return np.round(np.asarray(c)/255*7)*255/7   # Genesis levels (approx)
-def make(svg, S=48, up=6):
-    png=cairosvg.svg2png(bytestring=svg, output_width=None)
+import io, numpy as np, cairosvg
+from PIL import Image
+L=np.array([0,52,87,116,144,172,206,255])
+def snap(c): c=np.asarray(c,float); return L[np.abs(c[...,None]-L).argmin(-1)]
+def lin(c): c=np.asarray(c,float)/255; return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
+def drop_marks(im):
+    """the trademark marks (small separate pieces, tiny beside the logo): cleared"""
+    from collections import deque
+    a=np.asarray(im)[...,3]>8; f=4; a=a[:a.shape[0]//f*f,:a.shape[1]//f*f]; H,W=a.shape
+    sm=a.reshape(H//f,f,W//f,f).any((1,3)); h,w=sm.shape
+    lab=np.zeros((h,w),int); sizes=[0]; n=0
+    for y in range(h):
+        for x in range(w):
+            if sm[y,x] and not lab[y,x]:
+                n+=1; q=deque([(y,x)]); lab[y,x]=n; c=0
+                while q:
+                    cy,cx=q.popleft(); c+=1
+                    for dy in (-1,0,1):
+                        for dx in (-1,0,1):
+                            yy,xx=cy+dy,cx+dx
+                            if 0<=yy<h and 0<=xx<w and sm[yy,xx] and not lab[yy,xx]: lab[yy,xx]=n; q.append((yy,xx))
+                sizes.append(c)
+    tot=sum(sizes); big=max(sizes)
+    ys,xs=np.nonzero(lab); y0,y1,x0,x1=ys.min(),ys.max(),xs.min(),xs.max()
+    def corner(i):
+        yy,xx=np.nonzero(lab==i); return yy.mean()>y0+0.6*(y1-y0) and xx.mean()>x0+0.6*(x1-x0)
+    kill=[i for i in range(1,n+1) if sizes[i] < 0.015*tot and sizes[i] < big and corner(i)]
+    if not kill: return im
+    m=np.zeros(np.asarray(im).shape[:2],bool); m[:H,:W]=np.isin(lab,kill).repeat(f,0).repeat(f,1)
+    arr=np.asarray(im).copy(); arr[m]=0; return Image.fromarray(arr)
+def make(svg, S=48, first=5, n=11, pad=1):
+    png=cairosvg.svg2png(bytestring=svg, output_width=1024)
     im=Image.open(io.BytesIO(png)).convert('RGBA')
-    w,h=im.size; sc=S*up/max(w,h)
+    im=drop_marks(im)
+    bb=im.getbbox(); im=im.crop(bb)
+    w,h=im.size; T=(S-2*pad)*8; sc=T/max(w,h)
     im=im.resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
-    big=Image.new('RGBA',(S*up,S*up),(0,0,0,0)); big.paste(im,((S*up-im.width)//2,(S*up-im.height)//2),im)
-    a=np.asarray(big).astype(float)
-    op=a[...,3]>128
-    rgb=gen(a[...,:3])
-    # palette: most common opaque Genesis colours, at most 15
-    cols,cnt=np.unique(rgb[op].reshape(-1,3),axis=0,return_counts=True)
-    order=np.argsort(-cnt); pal=cols[order][:15]
-    # assign
-    flat=rgb.reshape(-1,3); d=((flat[:,None,:]-pal[None])**2).sum(-1); idx=d.argmin(1).reshape(rgb.shape[:2])+1
-    idx[~op]=0
-    # downscale by majority per block (transparent wins only if majority)
-    b=idx.reshape(S,up,S,up).transpose(0,2,1,3).reshape(S,S,up*up)
-    out=np.zeros((S,S),np.uint8)
-    for y in range(S):
-        for x in range(S):
-            v=np.bincount(b[y,x],minlength=16)
-            if v[0]>up*up/2: out[y,x]=0
-            else: v[0]=0; out[y,x]=v.argmax()
-    P=Image.fromarray(out,'P'); palette=[0,0,0]+[int(c) for p in pal for c in p]; palette+= [0]*(48-len(palette))
-    P.putpalette(palette); P.info['transparency']=0
-    return P
+    big=Image.new('RGBA',(S*8,S*8),(255,255,255,255)); big.alpha_composite(im,((S*8-im.width)//2,(S*8-im.height)//2))
+    # area average in linear light: the anti-aliasing
+    a=lin(np.asarray(big)[...,:3]).reshape(S,8,S,8,3).mean((1,3))
+    rgb=(np.where(a<=0.0031308,a*12.92,1.055*a**(1/2.4)-0.055)*255).clip(0,255)
+    q=Image.fromarray(rgb.astype(np.uint8)).quantize(colors=n, method=Image.Quantize.MEDIANCUT, kmeans=8, dither=Image.Dither.NONE)
+    pal=np.array(q.getpalette()[:3*n]).reshape(-1,3)
+    pal=np.unique(snap(pal),axis=0)
+    # always pure white (the frame) in the palette
+    if not any((pal==255).all(1)): pal=np.vstack([pal[:n-1],[255,255,255]]) if len(pal)>=n else np.vstack([pal,[255,255,255]])
+    # each pixel to its nearest palette colour (linear light distance)
+    d=((lin(rgb)[:,:,None,:]-lin(pal)[None,None])**2*np.array([.3,.59,.11])).sum(-1)
+    idx=d.argmin(-1)+first
+    P=Image.fromarray(idx.astype(np.uint8),'P')
+    full=[[0,0,0]]*first+pal.tolist(); full+= [[0,0,0]]*(16-len(full))
+    P.putpalette([int(v) for c in full for v in c]); return P
+
+def flag(svg, S=48, first=5, n=11):
+    png=cairosvg.svg2png(bytestring=svg, output_width=1200); im=Image.open(io.BytesIO(png)).convert('RGB')
+    w,h=im.size; W=S-4 if w>=h else None
+    if w>=h: fw=S-4; fh=max(2,round(fw*h/w))
+    else: fh=S-4; fw=round(fh*w/h)
+    if w==h: fw=fh=S-12
+    big=im.resize((fw*8,fh*8),Image.LANCZOS)
+    a=lin(np.asarray(big)).reshape(fh,8,fw,8,3).mean((1,3))
+    rgb=(np.where(a<=0.0031308,a*12.92,1.055*a**(1/2.4)-0.055)*255).clip(0,255)
+    canvas=np.full((S,S,3),255.0); y0=(S-fh)//2; x0=(S-fw)//2
+    canvas[y0-1:y0+fh+1,x0-1:x0+fw+1]=(116,116,116)          # (a grey frame: the flag's white apart from the logo's)
+    canvas[y0:y0+fh,x0:x0+fw]=rgb
+    q=Image.fromarray(canvas.astype(np.uint8)).quantize(colors=n, method=Image.Quantize.MEDIANCUT, kmeans=8, dither=Image.Dither.NONE)
+    pal=np.unique(snap(np.array(q.getpalette()[:3*n]).reshape(-1,3)),axis=0)
+    d=((lin(canvas)[:,:,None,:]-lin(pal)[None,None])**2*np.array([.3,.59,.11])).sum(-1)
+    P=Image.fromarray((d.argmin(-1)+first).astype(np.uint8),'P')
+    full=[[0,0,0]]*first+pal.tolist(); full+=[[0,0,0]]*(16-len(full)); P.putpalette([int(v) for c in full for v in c]); return P
+
 if __name__=='__main__':
+    here=os.path.dirname(os.path.abspath(__file__))
+    for f in sorted(os.listdir(here+'/olympics/svg')):
+        flag(open(here+'/olympics/svg/'+f,'rb').read()).save(here+'/olympics/logos/'+f[:3]+'.png')
     os.makedirs(W + '/logos/svg', exist_ok=True); os.chdir(W + '/logos')   # (logos/2025-26, logos/current)
     for season,q in (('2025-26','?season=20252026'),('current','')):
         os.makedirs(season,exist_ok=True)
         for t in T:
-            nm='WSH' if t=='WSH' else t
-            svg=dl(f'https://assets.nhle.com/logos/nhl/svg/{nm}_light.svg{q}',f'svg/{t}_{season}.svg')
-            make(svg).save(f'{season}/{t}.png',transparency=0)
+            svg=dl(f'https://assets.nhle.com/logos/nhl/svg/{t}_light.svg{q}',f'svg/{t}_{season}.svg')
+            make(svg).save(f'{season}/{t}.png')
     print('ok')
