@@ -427,7 +427,7 @@ void segacd_event(int ev, uint16_t n)
         voice_stop();
         break;
     case CD_EV_SFX: {                         /* the disc's effect in place of the cartridge's (its slot's notes dropped) */
-        int id = n & 0xFF, slot = n >> 8 & 15, disc = !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id);
+        int id = n & 0xFF, slot = n >> 8 & 15, disc = !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id) && !pcsfx_takes(id);   /* (not one NHL 95 PC's plays in place of: pcsfx.c) */
         if (slot < 8) S.fx_slot[slot] = (uint8_t)disc;
         if (disc) segacd_sfx_play(id);
         break;

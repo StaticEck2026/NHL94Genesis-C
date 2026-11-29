@@ -34,6 +34,7 @@
 #include "game.h"
 #include "native.h"
 #include "rules.h"
+#include "../mods/pccoord.h"                  /* (cart_pc_speed: a cartridge speed in the PC's units) */
 #include "pcsfx.h"
 #include "pcsong.h"
 #include "pccrowd.h"
@@ -213,8 +214,8 @@ static void event(int ev, int arg)
     case PCC_POST: up(500, 1200); break;                 /* (checkgoal: off the post, the clock running) */
     case PCC_GLASS: up(1200, 1500); break;               /* (wallcollb: the glass) */
     case PCC_FACEOFF: up(200, 1000); break;              /* (puckglue: a face off won) */
-    case PCC_GOALIEHIT:                                  /* (puckgoalie: a hard shot on him, the clock running) */
-        if (!(g.gmode & (1 << gmclock))) sfx_pc(arg ? 0xA1 : 0x7D);
+    case PCC_GOALIEHIT:                                  /* (puckgoalie 57096: |puckvy| above FA0h, the clock running; arg bit 0 the away goalie, the rest |Yvel|) */
+        if (!(g.gmode & (1 << gmclock)) && cart_pc_speed(arg >> 1, g.PalMode) > 0xFA0) sfx_pc(arg & 1 ? 0xA1 : 0x7D);
         break;
     case PCC_SHOT: up(100, 1000); break;                 /* (ChkShotStat) */
     case PCC_SAVE: up(0x96, 0x4B0); break;               /* (assgoalie's CROWDUP: a dive or a save) */
@@ -240,7 +241,7 @@ static void hook(int ev, int arg)
     if (!g.demoflag || !C.lock) return;
     SDL_LockMutex(C.lock);
     int fresh;
-    if (ev == PCC_TICK) { tick(arg); fresh = !C.replaying; }
+    if (ev == PCC_TICK) { tick(arg); fresh = !C.replaying; pcsfx_tick(); }
     else {
         fresh = !C.replaying && native_frames() >= C.last;
         if (!fresh || ev == PCC_SONG) ;

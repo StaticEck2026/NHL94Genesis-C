@@ -94,7 +94,7 @@ static void fall(void)
     }
     g.CwdExciteLvl = (uint16_t)(g.CwdExciteLvl + 0xF);
     if (pccrowd_hook) pccrowd_hook(PCC_REFFALL, 0);
-    newcheck();
+    { PCS(PCS_CHECK, -2, 1, 0, 0); newcheck(); }
     if (logging()) fprintf(stderr, "referee: knocked down at %d,%d (vblank %u)\n", ref.Xpos, ref.Ypos, (unsigned)g.Vcount);
 }
 
@@ -151,7 +151,8 @@ static void pair(struct SortObj *o, struct SortObj *p, int16_t x, int16_t dy)
     if ((int16_t)imp <= 5) imp = 5;
     o->impact = (int16_t)(o->impact + imp);
     p->impact = (int16_t)(p->impact + imp);
-    if ((int16_t)imp >= 0x14 && puck_carrier() == (uint16_t)sk->SCnum) newcheck();
+    PCS(PCS_IMPACT, -1, (int16_t)imp, 0, 0);
+    if ((int16_t)imp >= 0x14 && puck_carrier() == (uint16_t)sk->SCnum) { PCS(PCS_CHECK, -2, 0, 0, 0); newcheck(); }
     if (logging()) fprintf(stderr, "referee: %d bumps him at %d,%d impact %d%s%s (vblank %u)\n", sk->SCnum, ref.Xpos, ref.Ypos, (int16_t)imp,
                            sk->SPA == SPAburst ? " bursting" : "", (sk->pflags & (1 << pfjoycon)) ? " pad" : "", (unsigned)g.Vcount);
     checked(sk, (int16_t)imp);
@@ -194,7 +195,7 @@ void referee_puck(struct SortObj *puck)
     uint32_t dsq = (uint32_t)((int32_t)d0 * d0 + (int32_t)d1 * d1);
     if (dsq > 0x40) return;
     if (puck->Zpos <= 8 && (dsq & 0xF) != 0) return;
-    sfx(0x24);                                                    /* SFXpuckbody */
+    { PCS(PCS_PUCKBODY, 0x24, (uint16_t)puck->Zpos | (ref.SPA == SPAcatch) << 16, puck->Xvel, puck->Yvel); sfx(0x24); }                                                    /* SFXpuckbody */
     puck->Zvel = 0;
     ref.nopuck[0] = 8;
     d0 = (int16_t)-d0; d1 = (int16_t)-d1;                         /* (the puck from him) */
@@ -593,7 +594,7 @@ static void assrefpenshot(struct SortObj *o)
         const struct SortObj *pk = sortobj(puckscnum);
         int asn = pk->asslist[pk->assnum & 7];
         if (asn == ppenshot) rx.psw = 2;
-        else if (rx.psw == 2) { sfx(SYM_SFXwhistle); rx.psw = 1; }
+        else if (rx.psw == 2) { { PCS(PCS_WHISTLE, SYM_SFXwhistle, 0, 0, 0); sfx(SYM_SFXwhistle); } rx.psw = 1; }
     }
     switch (o->temp5) {
     case 0x10:
@@ -971,7 +972,7 @@ void referee_update(void)
     if (!call_on()) { rx.call = 0; if (call_pen() < 0) rx.abuse = 0; }                                    /* (assreffollow: 95 PC's skating, above) */
     int16_t ox = ref.Xpos, oy = ref.Ypos;
     uint16_t oxf = ref.Xfrac, oyf = ref.Yfrac;
-    if (referee_glide(&ref) == 2) sfx(0x20);                      /* (SFXplayerwall, as wallcoll plays it for a skater) */
+    if (referee_glide(&ref) == 2) { PCS(PCS_PLAYERWALL, 0x20, 0, 0, 1); sfx(0x20); }                      /* (SFXplayerwall, as wallcoll plays it for a skater) */
     if (ref.Xpos == ox && ref.Ypos == oy) return;
     uint16_t cf = g.collflag;                                     /* (his own checkcoll: the game's flag as it was after) */
     g.collflag = 0;

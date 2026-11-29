@@ -21,8 +21,7 @@
  * frame, SPA; the records), so states, replays and online play keep it.
  *
  * Not the PC's, and why: the Faceoffs rating (none in the cartridge's rosters: 0); lasttouch, the PC's own last-touch word set to the
- * winner (the cartridge has none; its goals and offsides go by its own tmtouch); the stick clack at 362 / 367 (sfx 9Eh / 9Fh, sounds
- * the cartridge does not have); the referee's assignment and refXvel at the drop (the referee in play is mods/referee.c's); with
+ * winner (the cartridge has none; its goals and offsides go by its own tmtouch); the referee's assignment and refXvel at the drop (the referee in play is mods/referee.c's); with
  * RULE_HOLD's skate to the spots the stance and its wait start when the skate is over (the PC sets them as the assignment starts,
  * where it has no such skate: temp1 1 once taken). */
 #include "game.h"
@@ -68,6 +67,7 @@ int faceoff_pc_pl(struct SortObj *o)
     }
     struct FoMan *fof = &g.fomen[PFL(o, pfteam) ? 1 : 0];
     int pc = mod_frame_pc(o->frame);
+    PCS(PCS_FACEOFF, -1, o->frame, o->SPAcnt, PFL(o, pfteam));   /* (the stick's clack at 362 / 367 on SPAcnt 7: sfx 9Eh / 9Fh, native/pcsfx.c) */
     uint16_t d0 = pc == 361 || pc == 366 ? 2 : pc == 362 || pc == 367 ? 3 : 1;
     if (o->handed[0] == 0) d0 += 3;
     fof->frame = d0;

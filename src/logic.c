@@ -1077,7 +1077,7 @@ void dopass(struct SortObj *o)
     snd = (uint16_t)(((snd >> 2) & 3) + 0x10);            /* SFXpass, by the puck's hop */
     if (RULE(RULE_CD_SOUNDS)) snd = 0x10;                /* (rules: the Sega CD's move.w #$10 for addi.w #$10) */
     snd = (uint16_t)pass_sound((int16_t)snd);             /* (RULE_PASSING 1: NHL 95 PC's 98h / 99h, mods/pass.c) */
-    if (!moves_dropping()) sfx((int16_t)snd);             /* (95G's drop pass makes no sound) */
+    if (!moves_dropping()) { PCS(PCS_PASS, snd, (int8_t)(g.puckvz[0] >> 8), 0, 0); sfx((int16_t)snd); }             /* (95G's drop pass makes no sound) */
 }
 
 /* logic94.asm:passto. Pass the puck to player a0 from a3: a human goalie's pass hands the
@@ -1291,7 +1291,7 @@ void doshot(struct SortObj *o)
     o->pflags |= 1 << pfalock;
     int pcot = onetimer_shot(o);                          /* (RULE_ONETIMER 1: NHL 95 PC's one-timer swing, mods/pass.c) */
     if (!(o->pflags3 & (1 << pf3onetimer)) && !pcot && puckc() != o->SCnum) {
-        sfx(snd);                                         /* whiffed */
+        { PCS(PCS_WHIFF, snd, 0, 0, 0); sfx(snd); }                                         /* whiffed */
         return;
     }
     snd = 0x18;                                           /* SFXshotfh */
@@ -1312,6 +1312,7 @@ void doshot(struct SortObj *o)
     int16_t sadd = (int16_t)(3 - (int16_t)d0);
     if (sadd < 0) sadd = 0;
     snd = (int16_t)(snd + sadd);
+    PCS(PCS_SHOT, snd, (int16_t)g.passspeed, 0, 0);     /* (95 PC's doshot: 9Ah slow, else AAh) */
     puck_loose();
     o->nopuck[0] = 0x10;
     g.lastplayer = (uint16_t)o->SCnum;
@@ -1662,6 +1663,7 @@ void assfaceoffpl(struct Team *tm, struct SortObj *o)
         o->temp1 = 0;
     }
     struct FoMan *fof = &g.fomen[PFLAG(o, pfteam) ? 1 : 0];
+    PCS(PCS_FACEOFF, -1, o->frame, o->SPAcnt, PFLAG(o, pfteam));   /* (95 PC's assfaceoffpl: the stick's clack, 9Eh / 9Fh) */
     uint16_t d0 = (uint16_t)((o->SPAnum >> 2) + 1);
     if (o->handed[0] == 0) d0 += 3;
     fof->frame = d0;
@@ -2327,7 +2329,7 @@ int breakaway(struct SortObj *o)
     g.sflags5 |= 4;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
-        sfx(RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1);   /* (rules: the Sega CD's "ding", SFXbeep2) */
+        { PCS(PCS_BREAKAWAY, RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1, 0, 0, 0); sfx(RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1); }   /* (rules: the Sega CD's "ding", SFXbeep2) */
         breakaway_crowd(o);
     }
     if (o->Yvel == 0) return 1;
@@ -2394,7 +2396,7 @@ void asspuckc(struct Team *tm, struct SortObj *o)
     if (PFLAG(o, pfjoycon)) { assexit(o); return; }
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
-        if (o->pflags3 & (1 << pf3break)) sfx(RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1);   /* (rules: the Sega CD's SFXbeep2) */
+        if (o->pflags3 & (1 << pf3break)) { PCS(PCS_BREAKAWAY, RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1, 0, 0, 0); sfx(RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1); }   /* (rules: the Sega CD's SFXbeep2) */
         if (o->pflags3 & (1 << pf3break)) breakaway_crowd(o);
         o->temp1 = 0;
         o->temp2 = 8;
@@ -2667,7 +2669,7 @@ void assnearest(struct Team *tm, struct SortObj *o)
         assreplace(abreakaway, o);
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
-        if (o->pflags3 & (1 << pf3break)) sfx(RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1);   /* (rules: the Sega CD's SFXbeep2) */
+        if (o->pflags3 & (1 << pf3break)) { PCS(PCS_BREAKAWAY, RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1, 0, 0, 0); sfx(RULE(RULE_CD_SOUNDS) ? 2 : SYM_SFXbeep1); }   /* (rules: the Sega CD's SFXbeep2) */
         if (o->pflags3 & (1 << pf3break)) breakaway_crowd(o);
         o->temp3 = 0;
         o->temp2 = 8;
