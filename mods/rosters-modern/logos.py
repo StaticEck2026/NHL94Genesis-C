@@ -86,6 +86,28 @@ def make(svg, S=48, first=5, pad=1):
     rgb=(np.where(a<=0.0031308,a*12.92,1.055*a**(1/2.4)-0.055)*255).clip(0,255)
     return indexed(rgb, first, keep=keep)
 
+def unlin(a): return (np.where(a<=0.0031308,a*12.92,1.055*np.clip(a,0,1)**(1/2.4)-0.055)*255).clip(0,255)
+def average(big, W, H, f=8):
+    """big (W*f x H*f RGBA) averaged down to W x H in linear light, colour weighted by its cover (the anti-aliasing): RGBA"""
+    a=np.asarray(big).astype(float); al=a[...,3:]/255; c=lin(a[...,:3])*al
+    c=c.reshape(H,f,W,f,3).mean((1,3)); al=al.reshape(H,f,W,f,1).mean((1,3))
+    rgb=unlin(np.where(al>0,c/np.maximum(al,1e-9),0))
+    return Image.fromarray(np.dstack([rgb,al[...,0]*255]).round().astype(np.uint8),'RGBA')
+def rgba(svg, W=48, H=48, pad=1, rotate=0):
+    """the logo in full colour, W x H (the game's own pixels: no more), clear round it, its edges anti-aliased by their cover so
+    it blends into whatever it is drawn on (logocolor.c blends it into the frame); rotate: degrees anticlockwise"""
+    png=cairosvg.svg2png(bytestring=svg, output_width=1024)
+    im=drop_marks(Image.open(io.BytesIO(png)).convert('RGBA'))
+    if rotate: im=im.rotate(rotate, expand=True, resample=Image.BICUBIC)
+    im=im.crop(im.getbbox())
+    w,h=im.size; f=8; sc=min((W-2*pad)*f/w,(H-2*pad)*f/h)
+    im=im.resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
+    big=Image.new('RGBA',(W*f,H*f),(0,0,0,0)); big.alpha_composite(im,((W*f-im.width)//2,(H*f-im.height)//2))
+    return average(big, W, H, f)
+def on(im, bg):
+    """an RGBA logo shown on a background colour (to look at it as the game shows it)"""
+    b=Image.new('RGBA',im.size,tuple(bg)+(255,)); b.alpha_composite(im); return b.convert('RGB')
+
 def flag(svg, S=48, first=5):
     png=cairosvg.svg2png(bytestring=svg, output_width=1200); im=Image.open(io.BytesIO(png)).convert('RGB')
     w,h=im.size; W=S-4 if w>=h else None
@@ -110,4 +132,7 @@ if __name__=='__main__':
         for t in T:
             svg=dl(f'https://assets.nhle.com/logos/nhl/svg/{t}_light.svg{q}',f'svg/{t}_{season}.svg')
             make(svg).save(f'{season}/{t}.png')
+            os.makedirs(f'{season}/rgba',exist_ok=True); rgba(svg).save(f'{season}/rgba/{t}.png')   # (full colour, on white: art/logos/rgba)
+            dk=dl(f'https://assets.nhle.com/logos/nhl/svg/{t}_dark.svg{q}',f'svg/{t}_{season}_dark.svg')
+            os.makedirs(f'{season}/dark',exist_ok=True); rgba(dk).save(f'{season}/dark/{t}.png')      # (full colour, on black: art/logos/dark)
     print('ok')

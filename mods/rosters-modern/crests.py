@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 """Each alternate jersey's crest as a 48 x 48 logo (Abdul 2026-11-29: a team in its alternate jersey shows that jersey's logo):
-logos/<season>/<TEAM>_alt1.png ... for the colours.csv rows alt1-3 (uniforms.py). Where nhl.com has the crest's own SVG (NOWN), it
+logos/<season>/dark/<TEAM>_alt1.png ... (the score box's, on black: full colour, clear round it) for the colours.csv rows alt1-3 (uniforms.py). Where nhl.com has the crest's own SVG (NOWN), it
 is drawn as logos.py draws the primary logos; otherwise the crest is cut from nhluniforms.com's jersey picture (jerseys.py's
 download): on the chest, the pieces that differ from the jersey's body, holes filled (the body colour inside the crest kept),
 everything outside it white, then averaged down and coloured as logos.py does. A jersey whose crest is the primary logo gets none
@@ -88,34 +88,33 @@ def cut(im, row, body):
     keep = {i for i in keep if i == best[1] or not patch(boxes[i])}
     ya = min(boxes[i][1] for i in keep); yb = max(boxes[i][2] for i in keep); xa = min(boxes[i][3] for i in keep); xb = max(boxes[i][4] for i in keep)
     mask = fill_holes(np.isin(lab, list(keep)))
-    rgb = np.where(mask[..., None], box, 255)[ya:yb + 1, xa:xb + 1]
-    return rgb.astype(np.uint8)
+    rgba = np.dstack([box, mask * 255])[ya:yb + 1, xa:xb + 1]    # (clear round it)
+    return rgba.astype(np.uint8)
 
-def small(rgb, S=48, pad=1):
-    """a crest cut from the picture as the game's logo: scaled to fit, averaged in linear light, coloured as logos.py"""
-    im = Image.fromarray(rgb); w, h = im.size; T = S - 2 * pad; sc = T / max(w, h)
-    big = im.resize((max(1, round(w * sc)) * 8, max(1, round(h * sc)) * 8), Image.LANCZOS)
-    canvas = Image.new('RGB', (S * 8, S * 8), 'white'); canvas.paste(big, ((S * 8 - big.width) // 2 // 8 * 8, (S * 8 - big.height) // 2 // 8 * 8))
-    a = logos.lin(np.asarray(canvas)).reshape(S, 8, S, 8, 3).mean((1, 3))
-    out = (np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055) * 255).clip(0, 255)
-    keep = logos.solids(Image.fromarray(np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)]), 'RGBA'))
-    return logos.indexed(out, keep=keep)
+def small(rgba, S=48, pad=1):
+    """a crest cut from the picture as the game's logo, full colour: scaled to fit S x S (the game's own pixels), averaged by
+    cover in linear light, clear round it (logos.py's rgba)"""
+    im = Image.fromarray(rgba, 'RGBA'); w, h = im.size; f = 8; sc = (S - 2 * pad) * f / max(w, h)
+    big = im.resize((max(1, round(w * sc)), max(1, round(h * sc))), Image.LANCZOS)
+    canvas = Image.new('RGBA', (S * f, S * f), (0, 0, 0, 0)); canvas.alpha_composite(big, ((S * f - big.width) // 2, (S * f - big.height) // 2))
+    return logos.average(canvas, S, S, f)
 
 def family(body): return 'black' if uniforms.black(body) else 'white' if uniforms.white(body) else 'colour'
 
 if __name__ == '__main__':
     for season, q in SEASONS.items():
         key = 'current' if season == '2026-27' else '2025-26'
-        os.makedirs(W + f'/logos/{key}', exist_ok=True)
+        os.makedirs(W + f'/logos/{key}/dark', exist_ok=True)
         for t, nick in jerseys.NICK.items():
             im = jerseys.main_img(season, nick); js = uniforms.J[season][t]['jerseys']
             for name, row in alt_rows(season, t).items():
-                fn = W + f'/logos/{key}/{t}_{name}.png'
+                fn = W + f'/logos/{key}/dark/{t}_{name}.png'     # (for the score box: on black)
                 if (t, key) in SKIP: print(t, season, name, 'skipped'); continue
                 own = NOWN.get((t, family(js[row]['body'])))
                 if own:
+                    own = own.replace('_light', '_dark')
                     svg = logos.dl(f'https://assets.nhle.com/logos/nhl/svg/{own}.svg{q}', W + f'/logos/svg/{own}_{key}.svg')
-                    logos.make(svg).save(fn); print(t, season, name, own); continue
+                    logos.rgba(svg).save(fn); print(t, season, name, own); continue
                 rgb = cut(im, row, js[row]['body'])
                 if rgb is None: print(t, season, name, 'no crest'); continue
                 small(rgb).save(fn); print(t, season, name, 'row', row, rgb.shape[:2])

@@ -78,7 +78,9 @@ rosters/my-rosters/
   playoffs.csv        the playoff draws (optional: made from the conferences)
   art/                pictures of the rosters' own (all optional)
     logos/ABBR.png      a team's logo
-    logos/ABBR_alt1.png the crest of its alternate jersey alt1 (alt2, alt3 the same); none: its logo
+    logos/rgba/ABBR.png its logo in full colour (the main menu)
+    logos/dark/ABBR.png its logo in full colour for black (the score box); ABBR_alt1.png ... its alternate jerseys' crests
+    ice/rgba/ABBR.png   its centre ice in full colour
     banners/ABBR.png    a team's name banners
     ice/ABBR.png        a team's centre ice
     photos/NAME.png     a player's photo
@@ -235,9 +237,12 @@ over them in any editor.
 | Picture | Size | Colours |
 |---|---|---|
 | `logos/ABBR.png` | 48 x 48 | the team's own 15, and 0 for clear |
-| `logos/ABBR_alt1.png` ... `_alt3` | 48 x 48 | as the logo: the crest of the `colours.csv` jersey alt1 ... alt3, for what shows the team's logo while it wears that jersey |
+| `logos/rgba/ABBR.png` | 48 x 48 | any (RGBA, clear round it): drawn over the game's logo wherever it shows, at the game's own pixels, blended into what is behind it (the setup screen's white) |
+| `logos/dark/ABBR.png` | 48 x 48 | any (RGBA): the logo for a black background (the score box) |
+| `logos/dark/ABBR_alt1.png` ... `_alt3` | 48 x 48 | any (RGBA): the crest of the `colours.csv` jersey alt1 ... alt3, for the score box while the team wears that jersey; none: its logo |
 | `banners/ABBR.png` | 88 x 32 | the top half: the playoff bracket's and the game's top bar's banner, colours 0-63 (four lines of 16, one line to each 8 x 8 cell); the bottom half: the setup screen's banner, colours 64-79 (65-68 are the team's own) |
 | `ice/ABBR.png` | 48 x 32 | the rink's colours; only the centre ice is read back, the rest shows where it goes |
+| `ice/rgba/ABBR.png` | as `ice/ABBR.png` | any (RGBA): drawn over the centre ice the way `logos/rgba` is over the logo, blended into the ice (white ice too) |
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
 | `photos/colour/NAME.png` | 48 x 48 | any: shown in place of the grey one with the Game page's **Colour player photos** on (no PC files needed); one that cannot be read is left grey |
 | `game/NAME.png` | the asset's own | the asset's own |
