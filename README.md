@@ -195,8 +195,9 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   frames) the cartridge's sprite stays. The game is untouched, only the sprite table: states, replays and online play are the same on or off.
   The benches get NHL 95 PC's players too: the cartridge's painted men are cleared and eight of the PC's seated men sit on each bench in
   the teams' PC colours (the eighth on the bench's end), turning their heads, drinking from a bottle and squirting it as the PC's bench
-  logic has them (on the host's own random numbers, drawn only), and standing up to cheer when their team scores (`F000_149.PPV` too,
-  for the bottle). Headless: `--pc-sprites`.
+  logic has them (on the host's own random numbers, drawn only), and standing up to cheer as the PC's do: when their team scores, when
+  one of theirs flips an opponent with a big check, and when their team wins the game (`F000_149.PPV` too, for the bottle). In the 4:3
+  and the 16:9 wide rink, the instant replay's sides included. Headless: `--pc-sprites`.
 - **Rink announcer: when he speaks** (a game rule: the host's choice holds for everyone online; off by default, the cartridge's pace; "right after the goal" in Recommended; turning the announcer row on moves "talks over the face off" to "right after the goal"): *right after the goal* the
   speech starts at the goal, penalty or penalty shot as on NHL 95 PC, and play waits until the announcer has had time to say it (fixed lengths, the
   same on every machine: about 6 s for a goal with an assist, 6 s a penalty, 7.5 s a penalty shot, with the time the replay and the face off set

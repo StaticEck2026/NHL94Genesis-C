@@ -41,10 +41,24 @@ static int tile_pixel(const mdrt_vdp *v, uint16_t e, int x, int y)
     uint8_t b = v->s.vram[((uint32_t)(e & 0x7FF) << 5) + (uint32_t)(y << 2) + (uint32_t)(x >> 1)];
     return (x & 1) ? (b & 0xF) : (b >> 4);
 }
+static int pp_pri;                         /* (plane_pixel: the last pixel's tile priority) */
 /* a plane's pixel at a screen pixel: palette << 4 | colour (colour 0 clear); the plane's x through *px */
 static int plane_pixel(const mdrt_vdp *v, int plane, int sx, int sy, int *px_out, int *vs_out)
 {
     static const int cells[4] = { 32, 64, 32, 128 };
+    if (!plane && sx >= 0 && sy >= 0) {                  /* (plane A's place inside the window: the window's own map, not scrolled) */
+        int h40 = (v->s.reg[12] & 0x81) != 0, hp = (v->s.reg[17] & 0x1F) * 16, vp = (v->s.reg[18] & 0x1F) * 8;
+        int inh = (v->s.reg[17] & 0x80) ? sx >= hp : sx < hp, inv = (v->s.reg[18] & 0x80) ? sy >= vp : sy < vp;
+        if (inh || inv) {
+            uint32_t wt = (uint32_t)(v->s.reg[3] & (h40 ? 0x3C : 0x3E)) << 10;
+            uint16_t e = vword(v, wt + (uint32_t)(((sy >> 3) * (h40 ? 64 : 32) + (sx >> 3)) << 1));
+            int c = tile_pixel(v, e, sx & 7, sy & 7);
+            pp_pri = e >> 15;
+            if (px_out) *px_out = sx;
+            if (vs_out) *vs_out = 0;
+            return c ? ((e >> 13) & 3) << 4 | c : 0;
+        }
+    }
     int w = cells[v->s.reg[16] & 3], h = cells[(v->s.reg[16] >> 4) & 3];
     uint32_t table = plane ? (uint32_t)(v->s.reg[4] & 7) << 13 : (uint32_t)(v->s.reg[2] & 0x38) << 10;
     uint32_t hs = (uint32_t)(v->s.reg[13] & 0x3F) << 10;
@@ -55,6 +69,7 @@ static int plane_pixel(const mdrt_vdp *v, int plane, int sx, int sy, int *px_out
     int py = (sy + vs) & (h * 8 - 1), px = (sx - hscroll) & (w * 8 - 1);
     uint16_t e = vword(v, table + (uint32_t)(((py >> 3) * w + (px >> 3)) << 1));
     int c = tile_pixel(v, e, px & 7, py & 7);
+    pp_pri = e >> 15;
     if (px_out) *px_out = px;
     if (vs_out) *vs_out = vs;
     return c ? ((e >> 13) & 3) << 4 | c : 0;
@@ -91,7 +106,14 @@ int benchfloor_rink(const mdrt_vdp *v, int sx, int sy, int *px, int *r)
     *r = ((sy + vs - REDLINE + 1024) & 2047) - 1024;
     return b;
 }
-int benchfloor_front(const mdrt_vdp *v, int sx, int sy) { return plane_pixel(v, 0, sx, sy, NULL, NULL) != 0; }
+/* plane A shows over plane B there: its pixel not clear, and its tile's priority at least B's */
+static int front(const mdrt_vdp *v, int sx, int sy)
+{
+    plane_pixel(v, 1, sx, sy, NULL, NULL);
+    int bp = pp_pri;
+    return plane_pixel(v, 0, sx, sy, NULL, NULL) && pp_pri >= bp;
+}
+int benchfloor_front(const mdrt_vdp *v, int sx, int sy) { return front(v, sx, sy); }
 uint32_t benchfloor_floor(int px, int r)
 {
     if (!on) return 0;
@@ -100,12 +122,16 @@ uint32_t benchfloor_floor(int px, int r)
     return 0;
 }
 
-void benchfloor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+/* the screen's columns [x0, x1) of a picture (pic: its column 0; x0 may be below 0 and x1 past the width: the 16:9 sides, wide.c). want:
+ * the colour the picture shows for plane B's pixel b (NULL: its colour RAM entry, the backdrop for 0); put: what a colour drawn
+ * becomes (NULL: itself). The sides have no plane A over the rink (front 0) */
+void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1, int h, int fr,
+                     uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
 {
-    if (!on || !v || !rink_up() || (g.sflags4 & HI(4))) return;   /* (the reverse angle: its own map) */
+    if (!on || !v || !benchfloor_view()) return;
     uint32_t back = 0xFF000000u | mdrt_vdp_rgb(v->s.cram[v->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
     for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) {
+        for (int x = x0; x < x1; x++) {
             int px, vs;
             int b = plane_pixel(v, 1, x, y, &px, &vs);
             int seat = (b & 0xF) == 14 && (b >> 4) >= 2, edge = b == 0x1C;
@@ -115,10 +141,14 @@ void benchfloor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitc
                 if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) k = area[i].kind;
             if (k < 0) continue;
             uint32_t *d = &pic[(long)y * pitch + x];
-            uint32_t want = b ? 0xFF000000u | mdrt_vdp_rgb(v->s.cram[b], MDRT_RGB_GPGX) : back;
-            if ((*d | 0xFF000000u) != want || plane_pixel(v, 0, x, y, NULL, NULL) || sprite_at(v, x, y)) continue;   /* (covered: the picture shows something else) */
-            if (!b) *d = k == FLOOR ? GREY : DARK;
-            else if (seat) *d = k == BOX ? GREY : DARK;
-            else *d = k == BOX ? DARK : DEEP;
+            uint32_t want = want_of ? want_of(v, b ? b : v->s.reg[7] & 0x3F) : b ? 0xFF000000u | mdrt_vdp_rgb(v->s.cram[b], MDRT_RGB_GPGX) : back;
+            if ((*d | 0xFF000000u) != (want | 0xFF000000u) || (fr && front(v, x, y)) || sprite_at(v, x, y)) continue;   /* (covered: the picture shows something else) */
+            uint32_t c;
+            if (!b) c = k == FLOOR ? GREY : DARK;
+            else if (seat) c = k == BOX ? GREY : DARK;
+            else c = k == BOX ? DARK : DEEP;
+            *d = put ? put(c) : c;
         }
 }
+
+void benchfloor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { benchfloor_cols(v, pic, pitch, 0, w, h, 1, NULL, NULL); }
