@@ -1,7 +1,8 @@
 /* Bench and box floors option. The cartridge leaves the floors of its benches, its penalty boxes and the timekeeper's
  * stall clear (colour 0, the backdrop: the ice's pale cyan, white with White ice), and paints the seats' ends in the teams'
  * skin tone (204, 136, 68) with a rust edge (170, 68, 0). NHL 95 PC's are grey: the benches' floors mid grey (97, 97, 97)
- * with a darker band (65, 65, 65) along the rink's side, the boxes' dark (65, 65, 65). PC draws them in the cartridge's own
+ * with a darker band (65, 65, 65) along the rink's side, the boxes' dark (65, 65, 65); the gap between the benches and the way out
+ * behind the gate are drawn dark too, so the two benches stand apart. PC draws them in the cartridge's own
  * nearest greys (its rink colours 6 and 7: 102 and 68).
  *
  * Done on the finished picture, as White ice is, so nothing in the game changes: frame hashes, saved states, replays and
@@ -22,12 +23,12 @@ int benchfloor_on(void) { return on; }
 #define DARK 0xFF444444u                   /* (68, 68, 68): colour 7, PC's darker band and box floor (65) */
 #define DEEP 0xFF222222u                   /* (34, 34, 34): the bench seat's edge */
 
-enum { FLOOR, BAND, BOX };
+enum { FLOOR, BAND, BOX, GAP };
 static const struct { int16_t x0, x1, r0, r1; uint8_t kind; } area[] = {   /* plane x [x0, x1), rows [r0, r1] (the red line row 0, down +) */
     { 42, 48, -126, -34, BAND }, { 42, 48, 10, 103, BAND },              /* the benches' side by the boards (first: it wins) */
     { 30, 48, -128, 120, FLOOR },                                        /* the two benches */
-    { 16, 48, -33, -12, FLOOR },                                         /* the gap between them */
-    { 16, 31, -12, 28, FLOOR },                                          /* the way out behind the gate */
+    { 16, 48, -33, -12, GAP },                                           /* the gap between them (darker: the benches stand out) */
+    { 16, 31, -12, 28, GAP },                                            /* the way out behind the gate */
     { 336, 352, -64, -26, BOX }, { 336, 352, -13, 11, BOX }, { 336, 352, 24, 58, BOX },   /* the away box, the timekeeper, the home box */
 };
 #define REDLINE 111                        /* the red line's row in the map as plane B's vertical scroll counts it */
@@ -81,6 +82,23 @@ static int sprite_at(const mdrt_vdp *v, int sx, int sy)
 }
 
 static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))) && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }
+
+/* for the PC's bench players (pcspr.c), drawn on the same plane B rink */
+int benchfloor_view(void) { return rink_up() && !(g.sflags4 & HI(4)); }
+int benchfloor_rink(const mdrt_vdp *v, int sx, int sy, int *px, int *r)
+{
+    int vs, b = plane_pixel(v, 1, sx, sy, px, &vs);
+    *r = ((sy + vs - REDLINE + 1024) & 2047) - 1024;
+    return b;
+}
+int benchfloor_front(const mdrt_vdp *v, int sx, int sy) { return plane_pixel(v, 0, sx, sy, NULL, NULL) != 0; }
+uint32_t benchfloor_floor(int px, int r)
+{
+    if (!on) return 0;
+    for (unsigned i = 0; i < sizeof area / sizeof *area; i++)
+        if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) return area[i].kind == FLOOR ? GREY : DARK;
+    return 0;
+}
 
 void benchfloor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
