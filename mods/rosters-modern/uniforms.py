@@ -89,14 +89,18 @@ def sources(season, team, art):
         out.setdefault(tuple(palette(art, j, pants)), dict(body=list(j['body']), s1=list(a), s2=list(b), pants=list(pants)))
     return out
 
-def names(season, team, art):
-    """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
+def special_rows(season, team, art):
+    """{altN: its special jersey (specials.json's: name, file, body, trim, pants)}"""
     out = main_rows(season, team, art); got = {}
     for j in SPECIALS.get(season, {}).get(team, []):
         pal = palette(art, j, j['pants'])
         if all(pal != o[2] for o in out) and len(out) - 2 < ALTS:
-            out.append((team, f'alt{len(out) - 1}', pal)); got[out[-1][1]] = j['name']
+            out.append((team, f'alt{len(out) - 1}', pal)); got[out[-1][1]] = j
     return got
+
+def names(season, team, art):
+    """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
+    return {k: j['name'] for k, j in special_rows(season, team, art).items()}
 
 def main_rows(season, team, art):
     home, away, alts = jerseys(season, team)
@@ -108,6 +112,9 @@ def main_rows(season, team, art):
         for x in alts:                                   # (its alternates: nhluniforms.com's, unless one is the old home or away)
             pal = palette(art, x, p)
             if all(pal != o[2] for o in out) and dist(x['body'], home['body']) > 40 and len(out) < 5: out.append((team, f'alt{len(out) - 1}', pal))
+        for x in alts:                                   # (then those the colour of its home, gold fringe or other trim: after, so the
+            pal = palette(art, x, p)                     #  alternates numbered before keep their numbers; Abdul 2026-11-29)
+            if all(pal != o[2] for o in out) and len(out) - 2 < ALTS: out.append((team, f'alt{len(out) - 1}', pal))
         return out
     p = J[season][team]['pants']
     out = [(team, 'home', palette(art, home, p)), (team, 'away', palette(art, away, p))]

@@ -253,7 +253,21 @@ def indexed(full, team):
     """the game's own centre ice: the middle IW x IH of the full-colour one in the cartridge's centre ice palette (its nearest colour
     by eye, the ice where it is mostly clear), each team's tiles its own (a pixel nudged where two teams' would match)"""
     pal = np.array(Image.open(CART_ICE).getpalette()[:48], float).reshape(16, 3)
-    a = np.asarray(full).astype(float)[(GH - IH) // 2:(GH + IH) // 2, (GW - IW) // 2:(GW + IW) // 2]
+    a = np.asarray(full).astype(float)
+    yy, xx = np.mgrid[0:GH, 0:GW]
+    e = ((xx - (GW - 1) / 2) / 42) ** 2 + ((yy - (GH - 1) / 2) / 34) ** 2
+    inner = np.where((e < 0.78)[..., None], a, 0)                   # (inside the faceoff ring: the logo)
+    ys, xs = np.nonzero(inner[..., 3] > 40)
+    if len(ys) and (xs.max() - xs.min() + 1 > IW or ys.max() - ys.min() + 1 > IH):   # (bigger than the crest: all of it, smaller)
+        box = inner[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        k = min(IW / box.shape[1], IH / box.shape[0])
+        w, h = max(1, round(box.shape[1] * k)), max(1, round(box.shape[0] * k))
+        pm = box.copy(); pm[..., :3] *= pm[..., 3:] / 255            # (premultiplied, so the clear edge adds no dark)
+        sm = np.asarray(Image.fromarray(pm.astype(np.uint8), 'RGBA').resize((w, h), Image.LANCZOS)).astype(float)
+        sm[..., :3] = np.where(sm[..., 3:] > 0, sm[..., :3] * 255 / np.maximum(sm[..., 3:], 1), 0)
+        a = np.zeros((IH, IW, 4)); y0, x0 = (IH - h) // 2, (IW - w) // 2; a[y0:y0 + h, x0:x0 + w] = sm
+    else:
+        a = a[(GH - IH) // 2:(GH + IH) // 2, (GW - IW) // 2:(GW + IW) // 2]
     al = a[..., 3:] / 255; rgb = a[..., :3] * al + pal[0] * (1 - al)
     use = [i for i in range(1, 16) if i not in (1, 3, 4, 5)]        # (1, 3-5: the rink's own greys and black as the cartridge keeps them)
     d = ((lin(rgb)[..., None, :] - lin(pal[use])) ** 2).sum(-1)

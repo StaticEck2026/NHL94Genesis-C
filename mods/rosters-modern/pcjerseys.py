@@ -126,11 +126,33 @@ def recolour(pc, art, side, src):
         out.append([int(min(255, round(x * k))) for x in src[part]])
     return out
 
+CREST = [[0xC0 + 16 * r + k for k in range(5)] for r in range(4)]   # (the chest's crest: 5 x 4, a colour number each; drawn slanted)
+
+def crest(folder, team, name, body):
+    """the jersey's crest as 4 rows of 5 colours on its body: its alternate's own (art/logos/dark/TEAM_altN.png), else the team's
+    logo (dark/ on a dark jersey, rgba/ on a light one)"""
+    d = os.path.join(folder, 'art', 'logos')
+    f = os.path.join(d, 'dark', f'{team}_{name}.png')
+    if not (name.startswith('alt') and os.path.exists(f)): f = os.path.join(d, 'dark' if lum(body) < 128 else 'rgba', f'{team}.png')
+    if not os.path.exists(f): return None
+    from PIL import Image
+    a = np.asarray(Image.open(f).convert('RGBA')).astype(float)
+    ys, xs = np.nonzero(a[..., 3] > 20)
+    if not len(ys): return None
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    al = a[..., 3:] / 255; rgb = a[..., :3] * al + np.array(body, float) * (1 - al)      # (on the jersey)
+    h, w = rgb.shape[:2]; out = np.zeros((4, 5, 3))
+    for r in range(4):
+        for k in range(5):
+            cell = rgb[r * h // 4:max(r * h // 4 + 1, (r + 1) * h // 4), k * w // 5:max(k * w // 5 + 1, (k + 1) * w // 5)]
+            out[r, k] = cell.reshape(-1, 3).mean(0)
+    return out
+
 def own(pc, art, side):
     t = PCN.index(art)
     return [[int(x) for x in (pc.colour(side, t, v) if pc.colour(side, t, v) is not None else (0, 0, 0))] for v in range(FIRST, 256)]
 
-def rows(pc, season, team, art):
+def rows(pc, season, team, art, folder=None):
     srcs = uniforms.sources(season, team, art); out = []
     t = PCN.index(art); light = [lum(pc.body(s, t)) for s in (0, 1)]
     for _, name, pal in uniforms.rows(season, team, art):
@@ -143,7 +165,12 @@ def rows(pc, season, team, art):
         g = lambda i: list(g2rgb(pal[i]))
         src = srcs.get(tuple(pal)) or dict(body=g(12), s1=g(9), s2=g(10), pants=g(5))
         side = min((0, 1), key=lambda s: abs(light[s] - lum(src['body'])))
-        out.append((name, side, recolour(pc, art, side, src)))
+        cs = recolour(pc, art, side, src)
+        c = crest(folder, team, name, src['body']) if folder else None
+        if c is not None:
+            for r in range(4):
+                for k in range(5): cs[CREST[r][k] - FIRST] = [int(round(x)) for x in c[r, k]]
+        out.append((name, side, cs))
     return out
 
 if __name__ == '__main__':
@@ -153,5 +180,5 @@ if __name__ == '__main__':
         w = csv.writer(fh); w.writerow(['team', 'jersey', 'record', 'colours'])
         for t in teams:
             if t['team'] not in uniforms.J[season]: continue
-            for name, side, cs in rows(pc, season, t['team'], t['art']):
+            for name, side, cs in rows(pc, season, t['team'], t['art'], folder):
                 w.writerow([t['team'], name, 'home' if side == 0 else 'away', ' '.join('%02X%02X%02X' % tuple(c) for c in cs)])
