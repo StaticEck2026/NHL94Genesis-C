@@ -42,6 +42,7 @@
 #include "benchfloor.h"
 #include "hats.h"
 #include "pcspr.h"
+#include "rom.h"
 #include "pcled.h"
 #include "cardcolor.h"
 #include "logocolor.h"
@@ -1710,8 +1711,71 @@ static void game_starting(void)
         seat_n = native_apply_seats(team, n) ? n : 0;
     }
 }
+/* the select-sides screen's skater in each team's chosen jersey (Abdul 2026-11-29): NHL 95 PC's with the Game page's PC sprites on,
+ * else the cartridge's frame SIDES_FRAME, from the cartridge's sprite pieces (video94.asm's addframe2) in the jersey's 16 colours */
+#define SIDES_FRAME 1
+static void jersey_palette(int team, int away, int k, uint16_t c[16])
+{
+    int alts = rosters_jerseys((uint16_t)team);
+    if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
+    memcpy(c, rosters_team((uint16_t)team)->colours[away & 1], 16 * sizeof c[0]);
+    if (k >= 1 && k <= alts) rosters_jersey((uint16_t)team, k - 1, c);
+    else if (k > alts) memcpy(c, rosters_team((uint16_t)team)->colours[!(away & 1)], 16 * sizeof c[0]);
+}
+static unsigned be16(const uint8_t *p) { return (unsigned)(p[0] << 8 | p[1]); }
+static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+static int cart_skater(const uint16_t c[16], uint32_t *out, int ow, int oh)
+{
+    const uint8_t *tab = rom_ptr(ART(Sprites) + be32(rom_ptr(ART(Sprites)) + 4));
+    unsigned idx = SIDES_FRAME * 2u;
+    if (idx + 2 >= (unsigned)be16(tab + 2)) return -1;
+    int n = (be16(tab + idx + 2) - be16(tab + idx)) >> 3, x0 = 1 << 14, y0 = 1 << 14, x1 = -x0, y1 = -y0;
+    const uint8_t *pc = tab + be16(tab + idx);
+    for (int i = 0; i < n; i++) {
+        const uint8_t *q = pc + 8 * i;
+        int xx = (int16_t)be16(q), yy = (int16_t)be16(q + 2), tw = ((q[7] >> 2) & 3) + 1, th = (q[7] & 3) + 1;
+        if (xx < x0) x0 = xx;
+        if (yy < y0) y0 = yy;
+        if (xx + tw * 8 > x1) x1 = xx + tw * 8;
+        if (yy + th * 8 > y1) y1 = yy + th * 8;
+    }
+    if (n <= 0 || x1 - x0 > ow || y1 - y0 > oh) return -1;
+    memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
+    int bx = (ow - (x1 - x0)) / 2 - x0, by = oh - y1;              /* (centred, his feet on the bottom) */
+    for (int i = n - 1; i >= 0; i--) {                             /* (the first piece on top) */
+        const uint8_t *q = pc + 8 * i;
+        int xx = (int16_t)be16(q), yy = (int16_t)be16(q + 2), tile = be16(q + 4), at = be16(q + 6), tw = ((q[7] >> 2) & 3) + 1, th = (q[7] & 3) + 1;
+        for (int ty = 0; ty < th * 8; ty++)
+            for (int tx = 0; tx < tw * 8; tx++) {
+                int sx = at & 0x0800 ? tw * 8 - 1 - tx : tx, sy = at & 0x1000 ? th * 8 - 1 - ty : ty;
+                const uint8_t *t = rom_ptr(ART(Spritetiles) + ((uint32_t)(tile + (sx >> 3) * th + (sy >> 3)) << 5));
+                int v = t[(sy & 7) * 4 + ((sx & 7) >> 1)];
+                v = sx & 1 ? v & 15 : v >> 4;
+                if (!v) continue;
+                int X = bx + xx + tx, Y = by + yy + ty;
+                if (X >= 0 && Y >= 0 && X < ow && Y < oh) out[Y * ow + X] = 0xFF000000u | mdrt_vdp_rgb(c[v], MDRT_RGB_GPGX);
+            }
+    }
+    return 0;
+}
+static void sides_jersey(void *ud, uint32_t *px, int w, int h, int pitch, int x, int y, int bw, int bh, int t, int k, int scale)
+{
+    int team = sides_team[t & 1], away = !(t & 1), sw = bw / scale, sh = bh / scale;
+    static uint32_t pic[64 * 64];
+    if (team < 0 || team >= ROSTERS_MAX || sw > 64 || sh > 64) return;
+    uint16_t c[16];
+    jersey_palette(team, away, k, c);
+    int alts = rosters_jerseys((uint16_t)team), which = k >= 1 && k <= alts ? 1 + k : k > alts ? !away : away;
+    if (pcspr_skater(team, which, away, pic, sw, sh) < 0 && cart_skater(c, pic, sw, sh) < 0) return;
+    for (int j = 0; j < sh * scale; j++)
+        for (int i = 0; i < sw * scale; i++) {
+            uint32_t v = pic[(j / scale) * sw + i / scale];
+            int X = x + i, Y = y + j;
+            if ((v >> 24) && X >= 0 && Y >= 0 && X < w && Y < h) px[(size_t)Y * pitch + X] = v;
+        }
+}
 static const ob_sides_skin sides_skin = { .background = sides_background, .text = sides_text, .text_width = sides_text_width, .frame = sides_frame,
-                                        .team = sides_team_plate, .team_w = 88, .team_h = 16 };
+                                        .team = sides_team_plate, .team_w = 88, .team_h = 16, .jersey = sides_jersey };
 
 /* --sides-shot FILE (headless): the select-sides screen in the game's own art, as the window shows it with two devices seated and one ready,
  * each team's jerseys to choose (Alternate jerseys on) and the home team's second chosen */

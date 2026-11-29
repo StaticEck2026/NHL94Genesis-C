@@ -23,9 +23,10 @@ def black(c): return max(c) < 60
 def body3(b):
     if white(b): return q(scale(b, .8)), 0xEEE, q(scale(b, .64))
     if black(b): return 0x444, 0x222, 0x000
-    m = q(b); l = q([min(255, c * 1.3 + 25) for c in b]); d = q(scale(b, .6))
-    if l == m: l = q([min(255, c + 70) for c in b])
-    if d == m: d = 0x000
+    m = q(b); l = q(scale(b, .8)); d = q(scale(b, .6))      # (11 a step darker than the main, 13 darker still: the cartridge's own
+    if l == m: l = q(scale(b, .7))                           #  jerseys, e.g. Detroit's red 0008 000A 0006; Abdul 2026-11-29)
+    if d == l: d = q(scale(b, .45))
+    if d == l: d = 0x000
     return l, m, d
 
 def stripes_rgb(body, trim):

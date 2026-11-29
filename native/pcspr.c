@@ -494,20 +494,28 @@ static const uint8_t pc_team[NTEAMS] = {
 /* side's team's record (0 the home team, 1 the visitors) and its colours in pal (P.pal with the team's 64 at 0x80). A roster set's
  * jersey (pcjerseys.csv: the one the team wears, alternates too) recolours its art team's record: the uniform's colour numbers
  * (0x90 ... 0xFF) get the set's colours, in slots of their own (one for each colour), the rest as the record has them. */
+static const uint8_t *jersey_colours_pc(int tm, int which, int side, int slot, uint8_t pal[256][3]);
 static const uint8_t *team_colours(int side, uint8_t pal[256][3])
 {
-    int tm = team_struct(side)->tmteam, art = (int)rosters_art((uint16_t)tm);
+    int tm = team_struct(side)->tmteam;
+    return jersey_colours_pc(tm, native_jersey_worn(tm, side), side, side & 1, pal);
+}
+/* team tm's jersey which (0 home, 1 away, 2 + k alternate k) on side (the record the art team's colours come from without one);
+ * slot: which of three records of our own it may make (0, 1 the two sides in play, 2 the select-sides screen's) */
+static const uint8_t *jersey_colours_pc(int tm, int which, int side, int slot, uint8_t pal[256][3])
+{
+    int art = (int)rosters_art((uint16_t)tm);
     if (art < 0 || art >= NTEAMS) art = 0;
-    const uint8_t *rec = P.team[side][pc_team[art]];
+    const uint8_t *rec = P.team[side & 1][pc_team[art]];
     uint8_t rgb[112][3];
-    int rs = rosters_pc_jersey((uint16_t)tm, native_jersey_worn(tm, side), rgb);
+    int rs = rosters_pc_jersey((uint16_t)tm, which, rgb);
     if (rs >= 0) rec = P.team[rs][pc_team[art]];
     memcpy(pal, P.pal, 256 * 3);
     for (int c = 0; c < 64; c++)
         for (int k = 0; k < 3; k++) { int v = rec[c * 3 + k] & 63; pal[0x80 + c][k] = (uint8_t)(v << 2 | v >> 4); }
     if (rs < 0) return rec;
-    static uint8_t mine[2][448];
-    uint8_t *m = mine[side & 1], used[64] = { 0 };
+    static uint8_t mine[3][448];
+    uint8_t *m = mine[slot], used[64] = { 0 };
     memcpy(m, rec, 448);
     for (int v = 0; v < 0x90; v++) if (rec[192 + v] >= 0x80) used[rec[192 + v] - 0x80] = 1;   /* (the record's own, kept) */
     for (int v = 0x90; v < 256; v++) {
@@ -2337,4 +2345,24 @@ uint32_t pclayers_rgb(const mdrt_vdp *vdp, int i)
     if (fade_black) return c;
     uint32_t b = 0xFF000000u | mdrt_vdp_rgb(fade_u[i & 63], MDRT_RGB_GPGX), wb = whiteice_rgb(b);
     return wb != b ? fade_level(wb) : c;
+}
+
+/* the select-sides screen's skater (frontend.c): NHL 95 PC's frame 55 (standing, facing the camera, his crest showing) in team tm's
+ * jersey which, side's colours otherwise, into out (ow x oh, 0xAARRGGBB, clear round him; his feet on the bottom row): 0, -1 none */
+int pcspr_skater(int tm, int which, int side, uint32_t *out, int ow, int oh)
+{
+    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !P.f[55].px) return -1;
+    const spr *f = &P.f[55];
+    uint8_t pal[256][3];
+    const uint8_t *rec = jersey_colours_pc(tm, which, side & 1, 2, pal);
+    memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
+    int x0 = (ow - f->w) / 2, y0 = oh - f->h;
+    for (int y = 0; y < f->h; y++)
+        for (int x = 0; x < f->w; x++) {
+            int v = f->px[y * f->w + x], X = x0 + x, Y = y0 + y;
+            if (v == 255 || X < 0 || Y < 0 || X >= ow || Y >= oh) continue;
+            int r = rec[192 + v];
+            out[Y * ow + X] = 0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2];
+        }
+    return 0;
 }
