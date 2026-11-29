@@ -378,6 +378,9 @@ void FallDown(struct SortObj *a2, struct SortObj *a3)
 {
     if (!IS_PLAYER(a2))
         return;
+    if (RULE(RULE_FIGHT) && (a2->pflags2 & (1 << pf2fight)))
+        return;                                           /* (RULE_FIGHT: hockey93.asm:FallDown, a fighter is never knocked down: a check
+                                                           * into the fight, by a watcher or a human teammate, broke it up) */
     uint16_t s = a2->SPA;
     if (s == SPAinjuryfall || s == SPAinjury1 || s == SPAstumble || s == SPAfallfwd || s == SPAfallback || s == SPAflip)
         return;
