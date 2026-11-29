@@ -33,6 +33,7 @@
 #include "cardcolor_xfer.h"
 #include "overbar/cdimage.h"
 #include "pcled.h"
+#include "genposes.h"
 
 #define NFRAMES 1150
 #define NTEAMS 28
@@ -40,7 +41,7 @@
 typedef struct { int w, h, xo, yo; uint8_t *px; } spr;
 
 #define NSHOW 24                            /* (14 objects and the 6 men in the boxes) */
-typedef struct { int16_t pc, x, y, flip, away, sc, first, count; uint8_t sig[8]; } shown;   /* a sprite the PC draws: its sprite table entries and what they held */
+typedef struct { int16_t pc, x, y, flip, away, sc, first, count; uint8_t sig[8]; const genpic *gp; const spr *ps; } shown;   /* (gp: the cartridge's style, genposes.c; ps: a Genesis-only frame in the PC's colours, its picture) */   /* a sprite the PC draws: its sprite table entries and what they held */
 
 static struct {
     SDL_atomic_t on, found, searched;
@@ -55,6 +56,12 @@ static struct {
     int pushed, box;                         /* (SPR_END put this frame's in ring[0]; SPR_BOX's man waits for his SPR_MARK) */
     int pres[3];                            /* the Stanley Cup's presenter (RULE_CUP, mods/cup.c): his PC picture (-1 none), x, y */
 } P;
+
+/* NHL 95 PC's poses in the cartridge's style (the Game page's "PC poses (Genesis sprites)", genposes.c): with the cartridge's sprites,
+ * where the PC game shows a pose the cartridge has no art for, Abdul's redraw of the PC's frame in its place */
+static SDL_atomic_t GEN_on;
+static int gen_ref_num(int fr);
+static int gen_mode(void) { return SDL_AtomicGet(&GEN_on) && genposes_have() && !(SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found)); }
 
 /* the centre ice logos of NHL 95 PC (<ABBR>.MAP / .TIL on the disc and RINK.PAL: tiles of 8 x 8 pixels of 256 colours, colour 255 clear) */
 #define NLOGOS 26
@@ -153,6 +160,40 @@ static int bank(const uint8_t *b, long n)
         if (shape(b, n, off, &P.f[num])) got++;
     }
     return got;
+}
+
+/* The cartridge's frames NHL 95 PC never had, in the PC's colours (Abdul's, EA-NHL-Tools NHL-exclusive-sprites-PC-colors/ppv_banks):
+ * X94G.PPV, NHL 94 Genesis's own frames (its goalie's highlight saves and stick and slam saves, its injury fall ...), tagged by the
+ * cartridge's frame number; X93G.PPV, NHL 93's fight frames (353-376), tagged by the same numbers the fights here draw them by.
+ * With the PC's sprites, a frame the PC has none of is drawn from these where they have it (the cartridge's sprite otherwise). */
+static spr X94[1024], X93[400];
+static int have_x;
+static int xbank(const char *path, spr *to, int lo, int hi)
+{
+    long n = 0;
+    uint8_t *b = slurp(path, &n);
+    int got = 0;
+    if (b && n > 16 && !memcmp(b, "SHPI", 4)) {
+        int count = (int)le32(b + 8);
+        for (int i = 0; i < count && 16 + 8 * i + 8 <= n; i++) {
+            int num = atoi((const char[]){ (char)b[16 + 8 * i], (char)b[17 + 8 * i], (char)b[18 + 8 * i], (char)b[19 + 8 * i], 0 });
+            if (num >= lo && num <= hi && !to[num].px && shape(b, n, le32(b + 20 + 8 * i), &to[num])) got++;
+        }
+    }
+    free(b);
+    return got;
+}
+static void load_x(void)
+{
+    const char *d = genposes_dir();
+    if (!d) return;
+    char path[900];
+    snprintf(path, sizeof path, "%.700s/../ppv_banks/X94G.PPV", d);
+    int a = xbank(path, X94, 1, 1023);
+    snprintf(path, sizeof path, "%.700s/../ppv_banks/X93G.PPV", d);
+    int c = xbank(path, X93, SPFgloves, SPFPen - 1);
+    have_x = a + c > 0;
+    if (have_x) fprintf(stderr, "PC sprites: %d of NHL 94 Genesis's and %d of NHL 93's own frames in the PC's colours\n", a, c);
 }
 
 /* NHL 95 PC's flags of the anthems (UFLAG.PPV, CFLAG.PPV: four pictures each, waving) */
@@ -456,6 +497,8 @@ static int load(const char *dir, ob_cd *cd)
 static int finder(void *arg)
 {
     char *base = arg;
+    if (!genposes_load(base)) genposes_load(".");               /* (NHL 95 PC's poses in the cartridge's style: Abdul's backport, genposes.c) */
+    load_x();                                                    /* (and the cartridge's own in the PC's colours) */
     int ok = load(base, NULL) || load(".", NULL);
     if (!ok) {
         static const char *const need[1] = { "000_049.PPV" };
@@ -1181,6 +1224,44 @@ static int box_man(int fr)
     return ok;
 }
 
+/* The cartridge's style (gen_mode): a skater or goalie whose pose the PC game shows (pf, as the PC's sprites would) is not the one his
+ * cartridge frame (fr) draws: the PC's frame redrawn in the cartridge's style (genposes.c), or the cartridge frame the PC's is a
+ * redraw of, drawn by pcspr_present in his sprite's place. Where the cartridge's frame is that pose, or no picture of it is had,
+ * the cartridge's sprite stays (and gen_missing counts the PC frame for the log). */
+static int gen_missing[NFRAMES];
+static int gen_pic(int pf, int fr, const genpic **out, int *flip)
+{
+    *flip = 0;
+    if (pf < 0 || pf >= NFRAMES) return 0;
+    if (!is_mod_frame((unsigned)fr) && pc_frame(fr) == pf) return 0;   /* (the cartridge's own frame of that pose) */
+    const genpic *p = genposes_pc(pf);
+    if (!p) {
+        int nf = genposes_native(pf, flip);
+        if (nf == fr && !*flip) return 0;
+        p = nf ? genposes_cart(nf) : NULL;
+    }
+    if (!p) { if (!gen_missing[pf]++ && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: no picture for NHL 95 PC frame %d (cartridge frame %d shown)\n", pf, fr); return 0; }
+    *out = p;
+    return 1;
+}
+static int gen_take(int sc, int16_t x, int16_t y, const struct SpriteHead *o, int fr, int pf)
+{
+    const genpic *p;
+    int nflip;
+    if (!gen_pic(pf, is_mod_frame((unsigned)fr) ? fr : fr, &p, &nflip)) return 0;
+    if (getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d shows NHL 95 PC frame %d\n", sc, fr, pf);
+    shown *e = &P.show[P.nshow++];
+    memset(e, 0, sizeof *e);
+    e->gp = p;
+    e->pc = (int16_t)pf;
+    e->x = x;
+    e->y = y;
+    e->flip = (int16_t)(((o->attribute & HI(3)) != 0) ^ nflip);
+    e->away = (o->attribute & 1) != 0;                          /* (team 2's colours: palette line 3, addframe2) */
+    e->sc = (int16_t)sc;
+    return 1;
+}
+
 /* the sprite table entries of the last sprite the hook took */
 static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o)
 {
@@ -1215,21 +1296,36 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
         }
         return 0;
     }
+    int gm = gen_mode();
     if (sc == 15 && o && o->frame == CUP_PRES_FRAME) {        /* (the Stanley Cup's presenter: no cartridge sprite, drawn by pres_draw) */
-        if (SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found) && g.demoflag) { P.pres[0] = cup_presenter_pc(); P.pres[1] = x; P.pres[2] = y; }
+        if (((SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found)) || gm) && g.demoflag) { P.pres[0] = cup_presenter_pc(); P.pres[1] = x; P.pres[2] = y; }
         return 0;
     }
-    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || sc > 13 || P.nshow >= NSHOW) return 0;
-    if (sc < 12 && fight93_have(o->frame & 0x7FF)) return 0;   /* (a fighter in NHL 93's own fight frames: his sprite stays, the PC has none) */
-    int pf = pc_frame(sc < 12 ? fight_frame_shown(o->frame & 0x7FF, sortobj(sc)->facedir) : (o->frame & 0x7FF));   /* (a fighter: the cartridge frame his is drawn with, fight.c) */
+    if ((!gm && (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found))) || !g.demoflag || sc > 13 || P.nshow >= NSHOW) return 0;
+    if (gm && sc >= 12) return 0;                               /* (the nets: the cartridge's own) */
+    const spr *xs = NULL;                                       /* (PC sprites: a frame the PC never had, in its colours: X94 / X93) */
+    if (sc < 12 && fight93_have(o->frame & 0x7FF)) {            /* (a fighter in NHL 93's own fight frames: the PC has none) */
+        unsigned ff = o->frame & 0x7FF;
+        if (gm || ff >= 400 || !X93[ff].px) return 0;            /* (his sprite stays, but for NHL 93's frame in the PC's colours) */
+        xs = &X93[ff];
+    }
+    int shownfr = sc < 12 ? fight_frame_shown(o->frame & 0x7FF, sortobj(sc)->facedir) : (o->frame & 0x7FF);   /* (a fighter: the cartridge frame his is drawn with, fight.c) */
+    int pf = pc_frame(shownfr);
     if (sc < 12 && !(g.sflags2 & HI(sf2replay))) {              /* (a replay keeps only the frames: pc_frame's for them) */
         int a = faceoff_frame(sc, sortobj(sc));
         if (a < 0) a = board_live(sortobj(sc));
         if (a == -2) return 0;                                  /* (the cartridge's bench fall: its own sprite) */
+        if (gm && a >= 0 && board_kind(sortobj(sc)->SPA) >= 0 && board_kind(sortobj(sc)->SPA) != 4 && board_kind(sortobj(sc)->SPA) != 5) a = -1;   /* (the cartridge's style: its own falls into the boards) */
         if (a >= 0) pf = a;
     }
     if (hold_anthem_time() >= 0 && sc < 12 && sortobj(sc)->position > 0) pf = idle_skater(sc, hold_anthem_time());      /* (the anthem: the PC's standing picture, number 369) */
-    if (pf < 0 || pf >= NFRAMES || !P.f[pf].px) return 0;   /* (no such PC frame: the cartridge's sprite stays) */
+    if (gm) return gen_take(sc, x, y, o, shownfr, pf);
+    if (!xs && (pf < 0 || pf >= NFRAMES || !P.f[pf].px) && sc < 12 && shownfr > 0 && shownfr < 1024 && X94[shownfr].px) xs = &X94[shownfr];   /* (the cartridge's own frame in the PC's colours) */
+    if (xs && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d in the PC's colours\n", sc, shownfr);
+    if (xs) pf = 0;
+    else if (pf < 0 || pf >= NFRAMES || !P.f[pf].px) return 0;   /* (no such PC frame: the cartridge's sprite stays) */
+    P.show[P.nshow].gp = NULL;
+    P.show[P.nshow].ps = xs;
     P.show[P.nshow].pc = (int16_t)pf;
     P.show[P.nshow].x = x;
     P.show[P.nshow].y = y;
@@ -1257,6 +1353,50 @@ void pcspr_wait(void) { while (!SDL_AtomicGet(&P.searched)) SDL_Delay(5); }
 int pcspr_searched(void) { return SDL_AtomicGet(&P.searched); }
 int pcspr_found(void) { return SDL_AtomicGet(&P.searched) && SDL_AtomicGet(&P.found); }
 void pcspr_set(int on) { SDL_AtomicSet(&P.on, on ? 1 : 0); }
+/* PCPOSES_REPORT: every NHL 95 PC frame the port can show where the cartridge has no frame of its own (the PC's moves, goalie and Cup
+ * animations, mods/anims.c; the face off's stances; the anthem's; the referee's; the presenter's; the PC's bench falls), and the
+ * picture each gets in the cartridge's style: the backport's, a cartridge frame the PC's redraws, or none */
+void pcspr_gen_report(void)
+{
+    static const struct { const char *what; int lo, hi; } fixed[] = {
+        { "face off stances", 359, 368 }, { "anthem skaters", 369, 371 }, { "anthem skaters", 380, 381 },
+        { "referee", 649, 865 }, { "Cup presenter", 866, 871 },
+    };
+    int seen[NFRAMES] = { 0 }, nb = 0, nn = 0, nm = 0;
+    char what[NFRAMES][24];
+    for (unsigned fr = MODF_BASE2; fr < 0x400; fr++) {
+        int pc = is_mod_frame(fr) ? mod_frame_pc((uint16_t)fr) : -1;
+        if (pc >= 0 && pc < NFRAMES && !seen[pc]) { seen[pc] = 1; snprintf(what[pc], 24, "PC move/goalie/cup"); }
+    }
+    for (size_t k = 0; k < sizeof fixed / sizeof *fixed; k++)
+        for (int pc = fixed[k].lo; pc <= fixed[k].hi; pc++) if (!seen[pc]) { seen[pc] = 1; snprintf(what[pc], 24, "%s", fixed[k].what); }
+    for (int left = 0; left < 2; left++)
+        for (int d = 0; d < 8; d++) {
+            const int16_t *l = benchfall_pc_list(left, d);
+            for (int i = 0; l && i < 16; i++) {
+                int pc = l[2 * i];
+                if (pc >= 0 && pc < NFRAMES && !seen[pc]) { seen[pc] = 1; snprintf(what[pc], 24, "PC bench fall"); }
+                if (l[2 * i + 1] < 0) break;
+            }
+        }
+    for (int pc = 0; pc < NFRAMES; pc++) {
+        if (!seen[pc]) continue;
+        int fl = 0, nf = genposes_native(pc, &fl);
+        if (!strcmp(what[pc], "referee") && !genposes_pc(pc)) {   /* (his: never a skater's frame, the nearest of his own) */
+            int k = gen_ref_num(pc);
+            fprintf(stderr, "PC poses: frame %d (referee): no redraw; his frame %d in its place\n", pc, k);
+            if (k >= 0) nn++; else nm++;
+            continue;
+        }
+        const char *how = genposes_pc(pc) ? "backport" : nf ? "cartridge frame" : "NONE";
+        if (genposes_pc(pc)) nb++; else if (nf) nn++; else nm++;
+        if (!genposes_pc(pc)) fprintf(stderr, "PC poses: frame %d (%s): %s", pc, what[pc], how), nf ? fprintf(stderr, " %d%s\n", nf, fl ? " mirrored" : "") : fprintf(stderr, "\n");
+    }
+    fprintf(stderr, "PC poses: %d frames: %d backport, %d another frame in its place, %d none\n", nb + nn + nm, nb, nn, nm);
+}
+
+void pcspr_gen_set(int on) { SDL_AtomicSet(&GEN_on, on ? 1 : 0); }
+int pcspr_gen_found(void) { return SDL_AtomicGet(&P.searched) && genposes_have(); }
 void pcspr_ref_set(int on) { SDL_AtomicSet(&R.on, on ? 1 : 0); }
 void pcspr_ref_phys_set(int on) { SDL_AtomicSet(&R.phys, on ? 1 : 0); }
 void pcspr_logo_set(int on) { SDL_AtomicSet(&LGO.on, on < 0 ? 0 : on > 2 ? 2 : on); }
@@ -1371,10 +1511,60 @@ static int entry_after(const shown *s)
 /* the referee, a low sprite at `before` in the link order (the cartridge's sprites drop[] taken out: the PC's skaters, which are drawn
  * after him where they are nearer). A dither of the cartridge's high tiles over the ice (the boards' corners) would speckle him: a pixel
  * with most of its neighbours showing shows. */
+/* a picture in the cartridge's style (genposes.c) at (x0, y0), its colours colour RAM's as the picture shows them (the fade, white ice),
+ * a team's line 2 the visitors' line 3; only where mask (320 a row) lets it show */
+static const mdrt_vdp *gen_vdp;
+static uint8_t layers_mask[320 * 240];                     /* (pclayers_drawn's: below) */
+static int layers_masked;
+static void gen_blit(const genpic *gp, int x0, int y0, int flip, int away, const uint8_t *mask, uint32_t *pic, int w, int h, int pitch)
+{
+    if (!gen_vdp) return;
+    for (int y = 0; y < gp->h; y++)
+        for (int x = 0; x < gp->w; x++) {
+            int v = gp->px[y * gp->w + (flip ? gp->w - 1 - x : x)];
+            if (!v) continue;
+            int px_ = x0 + x, py = y0 + y;
+            if (px_ < 0 || px_ >= w || py < 0 || py >= h || (mask && !mask[py * 320 + px_])) continue;
+            if (away && v >= 32 && v < 48) v += 16;
+            pic[(long)py * pitch + px_] = pclayers_rgb(gen_vdp, v);
+            if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;
+        }
+}
+/* the referee's picture in the cartridge's style: his PC frame's redraw, or (the few the backport left to a cartridge look-alike, a
+ * skater's) the nearest of his own frames of the same direction: the 5 of a glide / skate (650 ...), the 3 of a fall (787 ...) */
+static int gen_ref_num(int fr)
+{
+    if (genposes_pc(fr)) return fr;
+    int lo = fr, hi = fr;
+    if (fr >= 650 && fr < 690) lo = 650 + (fr - 650) / 5 * 5, hi = lo + 4;
+    else if (fr >= 787 && fr < 811) lo = 787 + (fr - 787) / 3 * 3, hi = lo + 2;
+    for (int d = 1; d <= 4; d++) {
+        if (fr - d >= lo && genposes_pc(fr - d)) return fr - d;
+        if (fr + d <= hi && genposes_pc(fr + d)) return fr + d;
+    }
+    return -1;
+}
+static const genpic *gen_ref(int fr)
+{
+    int k = gen_ref_num(fr);
+    if (k < 0 && !gen_missing[fr]++ && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: no picture for the referee's NHL 95 PC frame %d\n", fr);
+    return k >= 0 ? genposes_pc(k) : NULL;
+}
+
 static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop, int before)
 {
     if (!ref_on() || !R.valid) return;
     int fr = ref_frame();
+    if (gen_mode() && fr >= 0 && fr < NFRAMES) {                 /* (the cartridge's style: his redrawn frames, genposes.c) */
+        const genpic *gp = gen_ref(fr);
+        if (gp) {
+            int x0 = R.sx - 128 - gp->xo, y0 = R.sy - 128 - gp->yo;
+            static uint8_t gm_[320 * 240];
+            if (!layer_mask(drop, before, 0, x0, y0, gp->w, gp->h, w, h, gm_)) return;
+            gen_blit(gp, x0, y0, 0, 0, gm_, pic, w, h, pitch);
+            return;
+        }
+    }
     if (fr < 0 || fr >= NFRAMES || !P.f[fr].px) return;
     const spr *s = &P.f[fr];
     const uint8_t *rec = P.team[0][9];
@@ -1407,6 +1597,14 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
 static void pres_draw(const int *pres, uint32_t *pic, int w, int h, int pitch, const uint8_t *drop)
 {
     int fr = pres[0];
+    if (gen_mode() && fr >= 0 && fr < NFRAMES && genposes_pc(fr)) {   /* (the cartridge's style: his redrawn frames, genposes.c) */
+        const genpic *gp = genposes_pc(fr);
+        int x0 = pres[1] - 128 - gp->xo, y0 = pres[2] - 128 - gp->yo;
+        static uint8_t gm_[320 * 240];
+        if (!layer_mask(drop, -1, 0, x0, y0, gp->w, gp->h, w, h, gm_)) return;
+        gen_blit(gp, x0, y0, 0, 0, gm_, pic, w, h, pitch);
+        return;
+    }
     if (fr < 0 || fr >= NFRAMES || !P.f[fr].px) return;
     const spr *s = &P.f[fr];
     uint8_t pal[256][3];
@@ -2216,7 +2414,9 @@ static int layers_masked;
 static uint32_t layers_before[320 * 240];
 void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
-    if ((!SDL_AtomicGet(&P.on) && !ref_on() && !SDL_AtomicGet(&LGO.on) && hold_anthem_time() < 0) || !SDL_AtomicGet(&P.found) || !in_game()) return;
+    int gm = gen_mode();
+    if ((!SDL_AtomicGet(&P.on) && !ref_on() && !SDL_AtomicGet(&LGO.on) && hold_anthem_time() < 0 && !gm) || (!SDL_AtomicGet(&P.found) && !gm) || !in_game()) return;
+    gen_vdp = vdp;
     shown list[NSHOW];
     int n = 0, pres[3] = { -1, 0, 0 };
     unsigned sat0 = (unsigned)(mdrt_vdp_reg(vdp, 5) & (mdrt_vdp_width(vdp) == 320 ? 0x7E : 0x7F)) << 9;
@@ -2239,7 +2439,11 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     if (w > 320 || h > 240) return;
     if (!(vdp->s.reg[1] & 0x40) || fade_black) return;        /* (nothing of the cartridge's picture shows: black) */
     layer_begin(vdp);
-    if (!SDL_AtomicGet(&P.on)) n = 0;
+    if (!SDL_AtomicGet(&P.on)) {                                 /* (the cartridge's sprites: only those drawn in its style, gen_take) */
+        int k = 0;
+        for (int i = 0; i < n; i++) if (list[i].gp && gm) list[k++] = list[i];
+        n = k;
+    }
     static uint8_t drop[80];
     memset(drop, 0, sizeof drop);
     for (int i = 0; i < n; i++)
@@ -2274,8 +2478,18 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     if (rk == n) ref_draw(pic, w, h, pitch, drop, ref_before);
     static uint8_t m[320 * 240];
     for (int i = n - 1; i >= 0; i--) {                           /* (the sprite table's first is on top: drawn last) */
+        if (list[i].gp) {                                        /* (a PC pose in the cartridge's style: its colours from colour RAM, genposes.c) */
+            const genpic *gp = list[i].gp;
+            int x0 = list[i].x - 128 - (list[i].flip ? gp->w - 1 - gp->xo : gp->xo), y0 = list[i].y - 128 - gp->yo;
+            unsigned e0 = (unsigned)list[i].first;
+            int pri = e0 < 80 && (vdp->s.vram[(sat + e0 * 8 + 4) & 0xFFFF] & 0x80);
+            const uint8_t *mask = layer_mask(drop, list[i].first, pri, x0, y0, gp->w, gp->h, w, h, m) ? m : vis;
+            gen_blit(gp, x0, y0, list[i].flip, list[i].away, mask, pic, w, h, pitch);
+            if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before);
+            continue;
+        }
         if (list[i].pc < 0) { if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before); continue; }
-        const spr *s = &P.f[list[i].pc];
+        const spr *s = list[i].ps ? list[i].ps : &P.f[list[i].pc];
         uint8_t pal[256][3];
         const uint8_t *rec = team_colours(list[i].away, pal);
         int x0 = list[i].x - 128 - (list[i].flip ? s->w - 1 - s->xo : s->xo), y0 = list[i].y - 128 - s->yo;
