@@ -31,8 +31,19 @@ Run them in this order from the repository's folder. Each one caches what it dow
    head, when it shows him with that team), on the cards' dark background, as the game's 8-grey photo
    (`art/photos/P<id>.png`) and its colour face (`art/photos/colour/P<id>.png`). Needs mediapipe and its pose
    model at `ph/pose.task` in the work folder.
-7. `build.py`: the folders: teams, players, goalies, lines, pictures, colours (`uniforms.py`), logos.
-8. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
+7. `dfo.py`: today's line combinations from DailyFaceoff, for the Current set; writes `dfo.json`.
+8. `build.py`: the folders: teams, players, goalies, lines (`lines.py`), pictures, colours (`uniforms.py`), logos.
+9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
+
+## Where the lines come from
+
+Current: DailyFaceoff's line combinations of the day the set was made (its four forward lines, three D pairs, two
+power play and two penalty kill units, and its starting goalie). DailyFaceoff keeps no past lines, so Opening
+Night and Trade Deadline take theirs from the NHL's shift charts of the set's games: the forwards who were on the
+ice together most at 5 on 5 make a line, the same for the D pairs, and the five (four) most often on the ice
+together on the power play (penalty kill) make a unit. `SC1`, `SC2` and `CHK` are the top three forward lines
+with the three D pairs, `F4` the fourth line (for the Lines option's NHL 95 PC lines). A player the source names
+who isn't on the set's roster (hurt, sent down) is replaced by the best one left.
 
 ## How the ratings are made
 

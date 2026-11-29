@@ -832,7 +832,7 @@ void SetLCmode2(struct Team *tm)
         wr32(mes, 0x00044120);
         mes[2] = (uint8_t)(mes[2] + d4);
         print(ram_addr(mes));
-        Fprintsmall(SYM_linelist, (uint16_t)line);
+        if (RULE(RULE_PCLINES)) pclines_name((uint16_t)line); else Fprintsmall(SYM_linelist, (uint16_t)line);   /* (rules: a PC forward line's name) */
         linebar((uint16_t)line, tm);
         g.printx -= 5;
         g.printy -= 1;
@@ -870,6 +870,7 @@ int16_t getlchoice(int16_t choice, struct Team *tm)
  * has on the ice, 3 x the current line, then look it up. */
 int16_t getlchoice2(int16_t d0, int16_t d2, struct Team *tm)
 {
+    if (RULE(RULE_PCLINES) && g.OptLine == 0) return pclines_choice(d0, d2, tm, lchoice_tab);   /* (rules: NHL 95 PC's lines, mods/pclines.c) */
     d2 = (int16_t)(d2 - (int16_t)tm->tmap);
     if (d2 != 0) {
         d0 = (int16_t)(d0 + 0x15);
@@ -3314,6 +3315,7 @@ void CPgoalie(int16_t y, struct Team *a1, struct Team *a2)
  * opponent's. */
 void CompLine(struct Team *a2, struct Team *a1)
 {
+    if (RULE(RULE_PCLINES)) { pclines_compline(a2, a1); return; }   /* (rules: NHL 95 PC's CompLine and coach, mods/pclines.c) */
     int16_t d1 = (int16_t)(a2->tmap - a1->tmap);
     if (d1 != 0) {
         uint16_t d0 = 3;
@@ -3424,9 +3426,9 @@ static void fo_window(int draw)
         uint16_t l0 = team_struct(0)->tmline, l1 = team_struct(1)->tmline;
         if (!(g.gmode & (1 << gmdir))) { uint16_t t = l0; l0 = l1; l1 = t; }
         printsmallz(str_puckfaceoff2_3, sizeof str_puckfaceoff2_3);
-        Fprintsmall(SYM_linelist, l0);
+        if (RULE(RULE_PCLINES)) pclines_name(l0); else Fprintsmall(SYM_linelist, l0);   /* (rules: a PC forward line's name) */
         g.printx += 4;
-        Fprintsmall(SYM_linelist, l1);
+        if (RULE(RULE_PCLINES)) pclines_name(l1); else Fprintsmall(SYM_linelist, l1);
     }
 }
 

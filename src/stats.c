@@ -469,7 +469,7 @@ void EncodeTeamLines(struct Team *tm)
 void TeamRosterScreen(struct Team *tm)
 {
     SetupScreen(0xD, 0x17);
-    g.SelectedPlayerIdx = (uint16_t)(1 + tm->tmline);
+    g.SelectedPlayerIdx = (uint16_t)(1 + (RULE(RULE_PCLINES) ? pclines_edit(tm) : tm->tmline));   /* (rules: a PC forward line opens its line set) */
     g.DispAttribCtr = 0;
     for (;;) {                                            /* .redraw */
         printz(str_TeamRosterScreen_1, sizeof str_TeamRosterScreen_1);

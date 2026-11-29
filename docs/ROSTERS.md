@@ -182,6 +182,11 @@ A row a team's line: `team`, `line`, then the roster place of each position: `G`
 `PK2` and `L8`. Each cell is a player's number, or his name where two share a number; empty is
 nobody. A team with no lines gets them made from its roster's order.
 
+A row `F4` gives the team's fourth forward line (only `LW`, `C` and `RW`) for NHL 95 PC's lines
+(the game menu's Lines option): there a team plays four forward lines, the first three the
+forwards of `SC1`, `SC2` and `CHK`, and three D pairs, those lines' D, a new pair coming on with
+each new forward line. A team with no `F4` row gets its best three forwards not on those lines.
+
 ### colours.csv
 
 A row a palette: `team`, `palette`, `colours`. The palettes are `home` and `away` (the jerseys,
