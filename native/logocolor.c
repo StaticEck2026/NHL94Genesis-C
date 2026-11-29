@@ -146,7 +146,7 @@ static uint32_t over(uint32_t c, uint32_t under, int k, int fade)
     return out;
 }
 
-static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF; return r > g + 24 && r > b + 24; }
+static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF; return r > gr + 24 && r > b + 24; }
 
 /* a pixel of the rink that is a painted line (the red and blue lines, the circles), not the ice: what shows over the centre ice
  * picture, as the lines are painted over the logo on a real rink. The ice is grey or cyan (green and blue alike); the lines are not */
