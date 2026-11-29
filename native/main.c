@@ -588,6 +588,13 @@ static long holdtest_fired = -1;                          /* (the console frame 
 static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
                                                          * process, and a session whose rollback went back over it lost it: pencall's desync) */
+/* VOICE_COVERAGE=1 (headless, with --voice-clips and a game started): which matchup players of the roster set have their own scouting clip, once */
+static void coverage_frame(void)
+{
+    static int done;
+    if (!done++) voiceclips_coverage();
+}
+
 static void holdtest_frame(void)
 {
     int now = (int)g.Vcount;
@@ -1247,6 +1254,7 @@ int main(int argc, char **argv)
     if (voice_dir) {
         if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
         voiceclips_set(1);
+        if (SDL_getenv("VOICE_COVERAGE") && !test_frame_hook) test_frame_hook = coverage_frame;   /* (at the first frame of a game in play: the roster set is in play by then) */
     }
     if (announcer_file) {
         wav_rate = c.audio_rate ? c.audio_rate : 48000;

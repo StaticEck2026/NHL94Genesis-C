@@ -131,3 +131,4 @@ int voiceclips_scout_paragraph(int n) { (void)n; return -1; }
 int16_t *voiceclips_scout_copy(int idx, long *len) { (void)idx; *len = 0; return NULL; }
 int voiceclips_scout_frames(int idx) { (void)idx; return 0; }
 const uint8_t *voiceclips_scout_text(int idx) { (void)idx; return NULL; }
+void voiceclips_coverage(void) {}

@@ -77,8 +77,8 @@ def make_clips(d, with_teams=True):
     wav(os.path.join(d, 'g', 'host.wav'), 11025, 0.8, freq=550)
     wav(os.path.join(d, 'g', 'scout.wav'), 16276, SCOUT_S, freq=330)
 
-    def row(clip, role, kind, sett, team, file, text='Words.', number='', slot=''):
-        rows.append([clip, role, kind, sett, team, slot, number, '', text, '1.00', file, ''])
+    def row(clip, role, kind, sett, team, file, text='Words.', number='', slot='', player=''):
+        rows.append([clip, role, kind, sett, team, slot, number, player, text, '1.00', file, ''])
     row('FIGHTING.PEN', 'rink-announcer', 'PEN', 'all sets', '', 'g/rink.wav', 'for fighting.')
     row('INSTIGAT.PEN', 'rink-announcer', 'PEN', 'all sets', '', 'g/rink.wav', 'for instigating.')
     row('4MIN.COR', 'rink-announcer', 'COR', 'all sets', '', 'g/rink.wav', 'Four minutes.')
@@ -98,14 +98,19 @@ def make_clips(d, with_teams=True):
                 'Welcome to %s, the made-up welcome of %s.' % (t['arena'], a))
             row('OPE/%sT.PCM' % a, 'scouting-host', 'team', sset, a, 'g/scout.wav', 'The made-up write-up of team %s.' % a)
         seen = set()
-        for p in players:
-            key = (p.get('team'), p.get('number'))
-            if not p.get('team') or not p.get('number') or key in seen:
+        for i, p in enumerate(players):
+            key = (p.get('team'), p.get('name'))
+            if not p.get('team') or not p.get('name') or key in seen:
                 continue
             seen.add(key)
             sset = '2026 Olympics' if p['team'] in ('CAN', 'USA', 'SWE', 'FIN', 'CZE', 'SUI', 'GER', 'SVK', 'LAT', 'DEN', 'ITA', 'FRA') else '2025-26 Opening Night'
-            row('OPE/%s%s.PCM' % (p['team'], p['number']), 'scouting-host', 'player', sset, p['team'], 'g/scout.wav',
-                'The made-up write-up of number %s of %s.' % (p['number'], p['team']), number=p['number'], slot='C')
+            # (a player's clip is found by his name: the number and slot columns are wrong on purpose, and FLA's names are spelt
+            #  longer than the roster's, as the clips spell the names the cartridge cuts down)
+            name = p['name'] + p['name'][-1] if p['team'] == 'FLA' else p['name']
+            row('OPE/%s%d.PCM' % (p['team'], i), 'scouting-host', 'player', sset, p['team'], 'g/scout.wav',
+                'The made-up write-up of %s of %s.' % (name, p['team']), number='0', slot='G', player=name)
+        row('OPE/FLADECOY.PCM', 'scouting-host', 'player', '2025-26 Opening Night', 'FLA', 'g/scout.wav',
+            'No such player.', number='0', slot='C', player='Nobody Atall')
     # the bad rows: each refused, with its reason
     wav(os.path.join(d, 'g', 'rate.wav'), 22050, 0.5)
     wav(os.path.join(d, 'g', 'stereo.wav'), 11025, 0.5, channels=2)
@@ -296,6 +301,25 @@ def main():
                 want[r[0]] = r[8]
     check(texts and len(texts) == len(new) and all(t == want.get(c) for t, (_, c) in zip(texts, new)),
           'its words are the row\'s (%s)' % (texts[:1] or None))
+
+    # (d2) every matchup player of the set has his own clip, found by his name (FLA's spelt longer), and the clip of no player is
+    #      no one's
+    cov = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '2500', '--input', 'full.txt'] + common + ['--voice-clips', clips],
+                         cwd=OUT, env=dict(os.environ, VOICE_COVERAGE='1'), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
+    lines = re.findall(r'voice coverage (2025-26 Opening Night|2026 Olympics) (\S+) (.+): (\S+)$', cov, re.M)
+    names = {}
+    with open(os.path.join(clips, 'clips.csv'), encoding='utf-8', newline='') as f:
+        for r in csv.reader(f):
+            if len(r) >= 8 and r[2] == 'player':
+                names[r[0]] = r[7]
+    none = [l for l in lines if l[3] == 'none']
+    wrong = [l for l in lines if l[3] != 'none' and names.get(l[3]) not in (l[2], l[2] + l[2][-1])]
+    fla = [l for l in lines if l[1] == 'FLA' and l[3] != 'none']
+    check(lines and not none and not wrong, 'every matchup player says his own clip, by name (%d players, %d none, %d not his)'
+          % (len(lines), len(none), len(wrong)))
+    check(len(fla) == 6, "FLA's, spelt longer in the folder, are still his (%d of 6)" % len(fla))
+    check(re.search(r'voice coverage orphan .* FLA OPE/FLADECOY.PCM', cov) and 'FLADECOY' not in ''.join(l[3] for l in lines),
+          'a clip of no player on the team is no one\'s')
 
     # (e) the capture with the voice
     w = os.path.join(OUT, 'goal.wav')
