@@ -30,10 +30,11 @@ played by the port. This file is the whole brief. Read it, then the repo's own r
 
 ## 1. What is in `mods/voice-clips/`
 
-* `clips.csv`: 1,484 rows. Columns: `clip, role, kind, set, team, slot, number, player, text said, length in seconds, game file, master file`.
-* `rink-announcer/game/*.wav` (45), `highlights-host/game/*.wav` (75): 11025 Hz, 16-bit, mono. `scouting-host/game/*.wav` (1,364): 16276 Hz,
+* `clips.csv`: 1,699 rows. Columns: `clip, role, kind, set, team, slot, number, player, text said, length in seconds, game file, master file`.
+* `rink-announcer/game/*.wav` (45), `highlights-host/game/*.wav` (75): 11025 Hz, 16-bit, mono. `scouting-host/game/*.wav` (1,539): 16276 Hz,
   16-bit, mono. Level matched to the retail clips of each voice and band limited like them (they are not packed: unpack nothing).
   `rink-announcer/master`, `highlights-host/master`: 44100 Hz masters, for tests and listening only; the port plays the `game` files.
+* Rows with slot `X` (modern players beyond a matchup's six) have no number; two rows may share one `game file`. Find a scouting player by his name.
 * A file name is the clip name with `/` turned into `_` and `.PCM` dropped (`OPE/ANALW.PCM` is `OPE_ANALW.wav`, `SEA.TEA` is
   `SEA_TEA.wav`). Always look a clip up in `clips.csv`; never build a path by hand.
 * `clips.csv` is the index. Parse it with a small, strict CSV reader (quoted fields, `""`, no embedded newlines in these rows) and
@@ -109,7 +110,7 @@ nation codes `CAN CZE DEN FIN FRA GER ITA LAT SUI SVK SWE USA`).
   `--voice-clips DIR` override. It reads `clips.csv`, checks the header, keeps only rows whose `game file` exists and has a valid
   header (RIFF/WAVE, PCM, 1 channel, 16 bit, the rate that role expects), and builds hash tables:
   `(role, clip)` and, for scouting players, `(set, team, slot)` and `(set, team, number)`.
-* Clips are read lazily on first use (the Sega CD set is 710 MB: never load it all), through a small LRU of decoded `int16_t`
+* Clips are read lazily on first use (the Sega CD set is about 805 MB: never load it all), through a small LRU of decoded `int16_t`
   buffers capped at a few MB; a rink or highlights clip is tiny and may stay. A clip is read on a worker thread and the game thread
   never waits on a file: if a clip is not ready when asked for, treat it as missing for that moment (section 3.5). Validate every
   length before use (`len > size - at`, never `at + len > size`); the clips are hostile data like any file; cap a clip at 40 s.
