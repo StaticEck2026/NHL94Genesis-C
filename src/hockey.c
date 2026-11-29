@@ -454,6 +454,7 @@ void Pausemode(void)
     view_rink_mode();                                     /* (the wide view's 40 columns again) */
     g.disflags |= HI(dfclock);
     g.sflags &= (uint16_t)~HI(sfpz);
+    if (g.sflags & HI(sfhor)) g.Hscroll = (uint16_t)view_shift();   /* (the wide view: the penalty screen's 256 in the middle again; SetHor, paused, left it at the left) */
     printscores1();
     setvideo();
     g.palcount = 0x18;

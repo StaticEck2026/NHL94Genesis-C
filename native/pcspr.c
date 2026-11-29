@@ -1267,7 +1267,7 @@ int pcspr_logos(void) { return LGO.L[0].have || LGO.L[1].have ? 1 + LGO.L[1].hav
  * The cartridge's picture is the VDP's, back to front: the backdrop, plane B's low tiles (the rink: its ice, lines and crest), plane
  * A's low tiles, the low sprites (the last in the link order at the back), plane B's high tiles, plane A's high tiles (the near boards,
  * the face off and penalty windows, the PK / PP banner, the clock and score boxes; the window plane in its area), the high sprites.
- * Each of the PC's pictures goes in at the place the cartridge's own would have:
+ * Each of the PC's pictures goes in at the place the cartridge's own would have (the flag after the benches' men and the floors):
  *   the centre ice logo and line   plane B, the crest's cells: under every sprite and every high tile;
  *   a skater, goalie or net        his own sprite's place in the link order, at its priority;
  *   the referee                    a low sprite, in the link order by his depth among the PC's skaters;
@@ -1968,6 +1968,12 @@ static void logo_draw(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         }
 }
 
+/* the flag is up: the anthem on the rink, as pcspr_present draws (its files found, a game's screen, the display on) */
+static int flag_now(const mdrt_vdp *v)
+{
+    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && in_game() && (v->s.reg[1] & 0x40) && !fade_black;
+}
+
 /* the anthem's flag over the middle of the ice, between the two lines of players, waving (the PC's four pictures, each shown for two steps of 12/100 s) */
 static void flag_draw(uint32_t *pic, int w, int h, int pitch)
 {
@@ -2242,7 +2248,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     while (rk < n && list[rk].y >= R.sy) rk++;
     int ref_before = rk < n ? list[rk].first : n ? entry_after(&list[n - 1]) : -1;
     if (!n) memcpy(pres, P.ring[0].pres, sizeof pres);           /* (no PC skater shown: the newest frame's presenter) */
-    if (n <= 0) { logo_draw(vdp, px, pitch_px, pic, w, h, pitch, drop); pres_draw(pres, pic, w, h, pitch, drop); ref_draw(pic, w, h, pitch, drop, ref_before); flag_draw(pic, w, h, pitch); return; }
+    if (n <= 0) { logo_draw(vdp, px, pitch_px, pic, w, h, pitch, drop); pres_draw(pres, pic, w, h, pitch, drop); ref_draw(pic, w, h, pitch, drop, ref_before); return; }
     static mdrt_vdp hidden;
     static uint16_t clean[320 * 240];
     hidden = *vdp;                                               /* (the VDP without the cartridge sprites the PC's replace: the logo goes under the PC's, on the rink they uncover) */
@@ -2289,7 +2295,6 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
             }
         if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before);
     }
-    flag_draw(pic, w, h, pitch);
 }
 
 /* The host's layers over a finished picture: the PC's pictures (pcspr_present), the PC's bench players (bench_draw), the PC's bench floors (benchfloor.c), then white ice (whiteice.c). Both look for the
@@ -2322,6 +2327,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     memset(layers_restored, 0, sizeof layers_restored);
     fade_update(vdp);
     whiteice_fade_rink(fade_rink);
+    benchfloor_fade_rink(fade_rink);
     int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
     if (led) vdp = pcled_hide(vdp, &px, &pitch_px, pic, w, h, pitch);   /* (the cartridge's boxes the PC's overlays replace: pcled.c) */
     int layers = led || whiteice_on() || benchfloor_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
@@ -2333,6 +2339,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         if (mark) mark_end(pic, w, h, pitch);
         if (w <= 320 && h <= 240) benchfloor_present(vdp, pic, w, h, pitch);
         whiteice_present(pic, w, h, pitch);
+        if (w <= 320 && h <= 240 && flag_now(vdp)) { mark_begin(pic, w, h, pitch); flag_draw(pic, w, h, pitch); mark_end(pic, w, h, pitch); }   /* (over the benches' men too: Abdul) */
         if (led) { mark_begin(pic, w, h, pitch); pcled_draw(pic, w, h, pitch); mark_end(pic, w, h, pitch); }
         return;
     }
@@ -2358,6 +2365,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     mark_end(upic, w, h, 320);
     benchfloor_present(&u, upic, w, h, 320);
     whiteice_present(upic, w, h, 320);
+    if (flag_now(vdp)) { mark_begin(upic, w, h, 320); flag_draw(upic, w, h, 320); mark_end(upic, w, h, 320); }
     if (led) { mark_begin(upic, w, h, 320); pcled_draw(upic, w, h, 320); mark_end(upic, w, h, 320); }
     fade_on = 1;
     for (int y = 0; y < h; y++)

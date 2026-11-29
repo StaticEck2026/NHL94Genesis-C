@@ -446,6 +446,14 @@ int native_menu_rows(int rect[][4], int max, int *n, int *sel, int *lr)
 }
 
 /* the humans after the select-sides screen: pad j (n of them) plays team[j] (1 home, 2 visitor), as the game's own cont1team ... cont4team. Not in a demo. */
+static int later_team[4], later_n;
+static volatile int later_set;
+void native_seats_later(const int team[4], int n)
+{
+    for (int i = 0; i < 4; i++) later_team[i] = i < n ? team[i] : 0;
+    later_n = n;
+    __atomic_store_n(&later_set, 1, __ATOMIC_RELEASE);
+}
 int native_apply_seats(const int team[4], int n)
 {
     if (g.OptNOP == 0 || n <= 0) return 0;
@@ -477,7 +485,7 @@ void NI __cyg_profile_func_enter(void *fn, void *site)
 {
     (void)site;
     if (native_in_vblank()) return;
-    if (fn == (void *)DoGameFrame) { native_play_frames++; in_readsetup = 0; }
+    if (fn == (void *)DoGameFrame) { native_play_frames++; in_readsetup = 0; if (__atomic_exchange_n(&later_set, 0, __ATOMIC_ACQUIRE)) native_apply_seats(later_team, later_n); }   /* (a select-sides screen in the middle of a game: its seating from the next frame on) */
     else if (fn == (void *)HandleMenuInput) { menu_kind = 1; native_menu_calls++; }
     else if (fn == (void *)ReadSetupPads) { menu_kind = 2; in_readsetup++; native_menu_calls++; }
     else if (fn == (void *)waitxsr || fn == (void *)Pausemode) { menu_kind = 1; in_readsetup++; native_menu_calls++; }

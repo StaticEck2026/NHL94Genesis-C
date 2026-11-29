@@ -97,7 +97,9 @@ static int sprite_at(const mdrt_vdp *v, int sx, int sy)
     return 0;
 }
 
-static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))) && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }
+static volatile int fade_rink;
+void benchfloor_fade_rink(int v) { fade_rink = v != 0; }
+static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz)) || fade_rink) && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }   /* (fade_rink: through a fade too, as white ice: Abdul) */
 
 /* for the PC's bench players (pcspr.c), drawn on the same plane B rink */
 int benchfloor_view(void) { return rink_up() && !(g.sflags4 & HI(4)); }

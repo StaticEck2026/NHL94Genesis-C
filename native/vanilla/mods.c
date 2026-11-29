@@ -126,6 +126,7 @@ int cup_presenter_pc(void) { return -1; }
 
 /* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }
+void ticker_after_init(void) {}
 
 /* mods/goalie.c and mods/anims.c: other games' goalie saves. The cartridge's goaliesave makes every save, the goalie hops the boards in
  * his own, and every frame is a cartridge frame. */

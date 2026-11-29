@@ -124,6 +124,19 @@ static int load_font(uint8_t *b, long n, font *f)
     return 0x20 + 4L * (f->last - f->first + 1) <= n;
 }
 
+/* a period label (PerLabels' or PerLabels2's entry pd) as text: the small font's 12h-14h its ST, ND, RD */
+static void per_label(uint32_t list, int pd, char *out, int size)
+{
+    const uint8_t *lb = rom_ptr(AdvanceStringPtr(list, (uint16_t)pd));
+    int n = rd16(lb) - 2, k = 0;
+    for (int i = 0; i < n && k < size - 3; i++) {
+        uint8_t c = lb[2 + i];
+        if (c >= 0x12 && c <= 0x14) { out[k++] = "SNR"[c - 0x12]; out[k++] = "TDD"[c - 0x12]; }
+        else if (c > ' ' && c < 0x7F) out[k++] = (char)c;
+    }
+    out[k] = 0;
+}
+
 static int glyph_w(const font *f, int k) { return f->wt ? f->wt[k] : f->cw; }
 
 /* fputchar: a string's width in the font (each character's width and the spacing) */
@@ -583,14 +596,7 @@ static void read_board(void)
     int pd = g.gsp;
     uint32_t list = SYM_PerLabels;
     if (g.gmode2 & HI(1)) { pd = 4; list = SYM_PerLabels2; }
-    const uint8_t *lb = rom_ptr(AdvanceStringPtr(list, (uint16_t)pd));
-    int n = rd16(lb) - 2, k = 0;
-    for (int i = 0; i < n && k < (int)sizeof s->cper - 3; i++) {
-        uint8_t c = lb[2 + i];
-        if (c >= 0x12 && c <= 0x14) { s->cper[k++] = "SNR"[c - 0x12]; s->cper[k++] = "TDD"[c - 0x12]; }
-        else if (c > ' ' && c < 0x7F) s->cper[k++] = (char)c;
-    }
-    s->cper[k] = 0;
+    per_label(list, pd, s->cper, sizeof s->cper);
     if (g.gsp != 4) {
         int t = (int16_t)((g.gmode2 & HI(1)) ? g.shootoutclock : g.gameclock);
         if (t < 0) t = 0;
@@ -1078,15 +1084,35 @@ static void led_text(const char *t, int x, int y)
 }
 /* a short box as the PC's call banner is (DrawCallBanner: the text and 2 either side, 9 high, a 4 pixel black frame): its text's
  * own lines at x, y the face's top left */
-static void led_short(const char *const *t, int n, int x, int y)
+static void led_short_in(const char *const *t, int n, int x, int y, int minw)
 {
     int w = 0;
     for (int i = 0; i < n; i++) w += text_width(&A.f2, t[i]) + (i ? 6 : 0);
+    int tw = w;
+    if (w < minw) w = minw;                               /* (a fixed width: the text in its middle) */
     int x2 = x + w + 4;
     pc_FillRect(x - 4, y - 4, x2 - x + 8, 9 + 8, 0);
     pc_FillRect(x, y, x2 - x, 9, 0x10);
     pc_DitherRect(x, y, x2 - x, 9, 9);
-    for (int i = 0, at = x + 2; i < n; at += text_width(&A.f2, t[i]) + 6, i++) led_text(t[i], at, y + 1);
+    for (int i = 0, at = x + 2 + (w - tw) / 2; i < n; at += text_width(&A.f2, t[i]) + 6, i++) led_text(t[i], at, y + 1);
+}
+static void led_short(const char *const *t, int n, int x, int y) { led_short_in(t, n, x, y, 0); }
+/* the short clock's text at its widest (Abdul: the box keeps one width): the widest period label, then the clock with the
+ * widest digit in each place, its minutes' tens when the period is 10 minutes or more */
+static int clock_max_w(void)
+{
+    char l[8];
+    int lw = 0, dw = 0;
+    for (int pd = 0; pd <= 4; pd++) {
+        per_label(SYM_PerLabels, pd, l, sizeof l);
+        if (text_width(&A.f2, l) > lw) lw = text_width(&A.f2, l);
+    }
+    per_label(SYM_PerLabels2, 4, l, sizeof l);
+    if (text_width(&A.f2, l) > lw) lw = text_width(&A.f2, l);
+    for (char d = '0'; d <= '9'; d++) { char c[2] = { d, 0 }; if (text_width(&A.f2, c) > dw) dw = text_width(&A.f2, c); }
+    int total = (int16_t)g.PerTimeTotal, now = (int16_t)g.gameclock;
+    int digits = (total >= 600 || now >= 600) ? 4 : 3;
+    return lw + text_width(&A.f2, " ") + text_width(&A.f2, ":") + digits * dw;
 }
 static int led_short_w(const char *const *t, int n)
 {
@@ -1104,7 +1130,8 @@ static void led_box(const obox *b, const state *s)
     snprintf(t, sizeof t, "%s %s", s->cper, s->cclock);
     if (style == PCLED_CLOCK_LED_SHORT && b->kind == BX_CLOCK) {        /* (the short one: as tall as the banner, its bottom the box's, in the box's middle) */
         const char *l[1] = { t };
-        led_short(l, 1, bx + (W - led_short_w(l, 1)) / 2 + 4, by + H - 4 - 9);
+        int mw = clock_max_w(), bw = mw + 4 + 8;
+        led_short_in(l, 1, bx + (W - bw) / 2 + 4, by + H - 4 - 9, mw);
         return;
     }
     if (b->kind == BX_SCORE && opt(PCLED_SCORE) == PCLED_SCORE_ONE) {           /* (Score box: one line, as tall as the banner: the away team's then the home team's) */
