@@ -1155,7 +1155,7 @@ static void wide_view(void)
     rules[RULE_VIEW] = 0;
     CHECK(view_play_more() == 0 && view_more() == 0 && view_hpos() == 0x3C);
 
-    /* the state's part: version 17 keeps 1 and 2; 16 is it with the referee's part before his picture; version 15 is that with the walk
+    /* the state's part: version 18 is 19 without NHL 95 PC lines' part; version 17 keeps 1 and 2; 16 is it with the referee's part before his picture; version 15 is that with the walk
      * before the announcer's byte; version 14 is that
      * without the goalie's part; version 13's 1 (the wide view played by) loads as 2 */
     classic_rules();
@@ -1167,9 +1167,13 @@ static void wide_view(void)
         classic_rules();
         rules[RULE_VIEW] = (uint8_t)view;
         size_t n = rules_state_save(NULL, NULL);
-        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 18);
+        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 19);
         classic_rules();
         CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view);
+        n -= PCLINES_STATE_SIZE;                           /* (version 18: without NHL 95 PC lines' part) */
+        st[0] = 18;
+        classic_rules();
+        CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view && rules_state_load(NULL, st, n + PCLINES_STATE_SIZE) < 0);
         n -= PASS_STATE_SIZE;                              /* (version 17: without the one-timer's part) */
         st[0] = 17;
         classic_rules();
@@ -1192,7 +1196,7 @@ static void wide_view(void)
         classic_rules();
         CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == (view ? 2 : 0));
     }
-    st[0] = 19;
+    st[0] = 20;
     CHECK(rules_state_load(NULL, st, rules_state_save(NULL, NULL)) < 0);
     classic_rules();
 }
