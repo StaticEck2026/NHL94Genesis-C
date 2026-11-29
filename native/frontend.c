@@ -1977,6 +1977,21 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
             }
             SDL_AtomicSet(&sides_state, 0);
         }
+        {   /* the select-sides screen opened in the middle of a game (Input, Select sides): its seating then too, as a new game's (Abdul: the mouse
+             * added as the away side did nothing) */
+            static int mid;
+            int up = ob_pads_sides_active() && !SDL_AtomicGet(&sides_state);
+            if (up) mid = 1;
+            else if (mid && !ob_pads_sides_active()) {
+                mid = 0;
+                if (!native_net_on() && !F.session && native_play_frames) {
+                    int team[4], n = 0;
+                    for (int p = 0; p < 4 && p < MDRT_PADS; p++)
+                        if (ob_pads_seated(p)) { seat_pad[n] = p; team[n] = (p & 1) ? 1 : 2; n++; }
+                    if (n) { native_seats_later(team, n); seat_n = n; }
+                }
+            }
+        }
         int in_play = 0;
         {   /* the mouse steers in play (the game's frames are running) and steps through the menus otherwise */
             static unsigned seen_frames;
