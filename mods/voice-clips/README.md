@@ -18,11 +18,14 @@ not clones of anyone, and nothing in this folder comes from any game's audio, sc
 ```
 mods/voice-clips/
   clips.csv                      every clip: where it is used, the words said, its length, its files
-  rink-announcer/game/*.wav      what the port plays (level matched, band limited, at the game's own rate)
-  rink-announcer/master/*.wav    44100 Hz masters (rink and highlights only: the scouting masters are 2 GB and stay out)
-  highlights-host/game|master/*.wav
-  scouting-host/game/*.wav
+  rink-announcer/game/*.flac     what the port plays (level matched, band limited, at the game's own rate)
+  rink-announcer/master/*.flac   44100 Hz masters (rink and highlights only: the scouting masters are 2 GB and stay out)
+  highlights-host/game|master/*.flac
+  scouting-host/game/*.flac
   CLAUDE_PROMPT.md               the brief for implementing the clips in the port
+  CLAUDE_FLAC_PROMPT.md          the brief for reading the FLAC files in the port's loader (dr_flac)
+  pcm_sha256.csv                 every file's rate, sample count and SHA-256 of its decoded 16-bit PCM (what a decoder must give)
+  tools/convert_flac.py          the WAV to FLAC conversion and its two-decoder check (needs ffmpeg and python soundfile)
 ```
 
 `clips.csv` columns: `clip` (the list's name, `SEA.TEA`, `OPE/ANALW.PCM`), `role`, `kind` (`TEA FRM PEN COR RNK AWA HOM`, and
@@ -30,7 +33,7 @@ for the scouting host `welcome`, `team`, `player`), `set` (`modern sets`, `all s
 `2025-26 Opening Night`, `2025-26 Trade Deadline`, `Current`, `2026 Olympics`), `team` (the roster set's abbreviation), `slot` and
 `number` (a scouting player's matchup slot, and his jersey number), `player`, `text said`, `length in seconds`, `game file`,
 `master file` (paths from this folder). A file name is the clip name with `/` as `_` and `.PCM` dropped (`OPE/ANALW.PCM` is
-`OPE_ANALW.wav`; `SEA.TEA` is `SEA_TEA.wav`).
+`OPE_ANALW.flac`; `SEA.TEA` is `SEA_TEA.flac`).
 
 ## Scouting clip names
 
@@ -53,4 +56,17 @@ The Olympic coaches have no clip (`EA-NHL-Tools/Voice-Clips/missing/ron_barr_seg
 No retail clips are here, and the port needs the player's own copies for the words these clips do not replace (numbers, "goal
 number", "take you now to"): NHL 95 PC's `XBRUCE2.VIV` and `XRBARR2.VIV`, and the Sega CD disc. The text, facts, scripts and
 style sheets that made the clips are in EA-NHL-Tools (`Voice-Clips/generated/`). `CLAUDE_PROMPT.md` is the brief for
-the port's side. The files here are mono 16-bit PCM WAV, about 830 MB in all (the Sega CD game files are about 805 MB of it).
+the port's side. The files here are mono 16-bit FLAC (lossless), 525 MB in all (the Sega CD game files are about 514 MB of it).
+
+## Format: FLAC, not WAV
+
+Every file is **lossless FLAC** (ffmpeg's flac encoder, compression level 12, no tags), 60.6% of the size of the WAVs they replace
+(865.7 MB to 524.5 MB; `game file` and `master file` in `clips.csv` name `.flac` files). The sample rate (11025, 16276 or 44100 Hz),
+the mono layout and the 16-bit samples are unchanged. Each of the 1,779 files was checked against its WAV before the WAV was
+removed: the decoded PCM (by ffmpeg, and again by libsndfile) is byte for byte the WAV's data chunk, with the same rate, channel
+count and sample count. A player or a port that decodes a file therefore gets exactly the samples the WAV had; nothing about the
+voices changed. `pcm_sha256.csv` lists, for every file, the SHA-256 of that PCM (little-endian `int16`, no header): a loader's decode
+must reproduce it.
+
+The port's loader (`native/voiceclips.c`, PR #288) reads WAV only. Until it also decodes FLAC (`CLAUDE_FLAC_PROMPT.md` is the brief)
+it refuses every row of this folder, so **do not merge this folder's FLAC change before that loader change**, or merge them together.
