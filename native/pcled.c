@@ -1115,6 +1115,7 @@ static void led_box(const obox *b, const state *s)
         led_short(l, 2, bx + W - led_short_w(l, 2) + 4, by + H - 4 - 9);   /* (its right edge the box's) */
         return;
     }
+    if (b->kind == BX_SCORE) { by += 4; H -= 4; }      /* (two lines: one row of unlit dots under the home team, as over the away team, the bottom where it was: Abdul) */
     pc_FillRect(bx, by, W, H, 0);
     pc_FillRect(bx + 4, by + 4, W - 8, H - 8, 0x10);
     pc_DitherRect(bx + 4, by + 4, W - 8, H - 8, 9);
@@ -1246,7 +1247,7 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
             if (getenv("PCLED_LOG")) fprintf(stderr, "pcled: prefmes box x %d-%d y %d-%d (w %d)\n", boxes[i].x0, boxes[i].x1, boxes[i].y0, boxes[i].y1, w);
         }
     if (prefmes_w != w) prefmes_cx = -1;
-    if (opt(PCLED_BOARD) && s.ovltimer >= 0) pc_DrawTextOverlay(&s, ox, oy);
+    if (opt(PCLED_BOARD) && s.ovltimer >= 0 && !s.hor) pc_DrawTextOverlay(&s, ox, oy);   /* (not on the penalty screen's horizontal rink: the cartridge's own board is up there, Abdul) */
     else if (opt(PCLED_POPUP) && s.bannermsg != -1) {
         /* in the cartridge's place for its text (penalty94.asm prefmes): on the vertical rink framed under the referee's window
          * (RefsMap at plane A's 2, 2: str_prefmes_2 at column 5, row 10, the frame 3 rows), on the horizontal rink its line at

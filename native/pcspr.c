@@ -625,7 +625,9 @@ static void fade_update(const mdrt_vdp *vdp)
     int lit_cur = 0, lit_tgt = 0, lit_st = 0;
     for (int i = 0; i < 64; i++)
         for (int k = 0; k < 3; k++) { lit_cur += lvl(vdp->s.cram[i], k); lit_tgt += lvl(g.palfadenew[i], k); lit_st += have_steady ? lvl(steady[i], k) : 0; }
-    int fading = (int16_t)g.palcount >= 0;
+    /* (a fade whose colours have arrived, palcount not yet run out: steady, not a fade down from the colours before it, which
+     * dimmed the pictures to black for its last frames after every fade up, #297) */
+    int fading = (int16_t)g.palcount >= 0 && memcmp(vdp->s.cram, g.palfadenew, sizeof vdp->s.cram) != 0;
     int before = lit_st > 0 ? 1 : lit_tgt > 0 ? 2 : 0;      /* (the colours the fade comes from: the steady ones, else palfadenew) */
     if (!fading && !(before && lit_cur * 8 < (before == 1 ? lit_st : lit_tgt))) {   /* (no fade, and not left black by one: forceblack keeps palfadenew) */
         memcpy(steady, vdp->s.cram, sizeof steady);

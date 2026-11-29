@@ -37,6 +37,7 @@ enum { VC_SILENT = -2, VC_SILENT_FRAMES = 120 };            /* scout_paragraph: 
 void voiceclips_scout_begin(int disc);                     /* disc 0: not the disc's report (nothing new is said) */
 int voiceclips_scout_paragraph(int n);
 int16_t *voiceclips_scout_copy(int idx, long *len);        /* a copy of its samples (16276 Hz mono, SDL_free it); NULL not ready */
+int voiceclips_verify(const char *csv);                     /* (--voice-verify FILE) every file of a pcm_sha256.csv decoded and compared: 0 all equal */
 void voiceclips_coverage(void);                            /* (VOICE_COVERAGE=1) which matchup players have their own clip */
 int voiceclips_scout_frames(int idx);                      /* its length in game frames (60 a second) */
 const uint8_t *voiceclips_scout_text(int idx);             /* its words for the text player: ASCII, "\r\n" at the end */

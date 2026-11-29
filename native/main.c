@@ -851,7 +851,7 @@ static void write_ppm(const char *path)
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
     else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
-    FILE *f = fopen(path, "wb");
+    FILE *f = path ? fopen(path, "wb") : NULL;        /* (no path: composed, as the window composes every frame, and not written) */
     if (!f) return;
     fprintf(f, "P6\n%d %d\n255\n", w, h);
     for (int i = 0; i < h; i++)
@@ -897,10 +897,14 @@ void native_frame_done(long frame, int wait)
         if (v != watched[i] || frame == 1) printf("nhl94: frame %ld: $%06X = $%04X\n", frame, (unsigned)watch[i], v);
         watched[i] = v;
     }
+    static long shots_from = -2;
+    if (shots_from == -2) shots_from = getenv("NHL94_SHOTS_FROM") ? atol(getenv("NHL94_SHOTS_FROM")) : 0;   /* (a test's frames: written from this one on) */
     if (shots_dir && frame % shots_every == 0) {
         char path[512];
         snprintf(path, sizeof path, "%s/f%06ld.ppm", shots_dir, frame);
-        write_ppm(path);
+        /* (before the first frame a test keeps, every frame composed all the same: the host's pictures carry state from frame
+         * to frame, the fades' most of all, as in the window) */
+        write_ppm(frame >= shots_from ? path : NULL);
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */
         restart_frame = -1;
@@ -935,6 +939,7 @@ static int pcsfx_on;                                      /* the PC sounds join 
 static const char *pcsfx_file;                             /* --pc-sfx FILE: the PC siren and horn from this PCFF001.DIG (their sound joins the --wav) */
 static int pcsiren_cli;                                   /* --pc-siren: the PC siren and horn from the files beside the program, as the Game page's rows (none found: the cartridge's; the announcer's wait is --rule goal_siren's) */
 static const char *announcer_file;                        /* --announcer FILE: the rink announcer, from this XBRUCE2.VIV (its voice joins the --wav) */
+static const char *voice_verify;                          /* --voice-verify FILE.csv (headless, with --voice-clips): every file decoded, against its SHA-256; then exits */
 static const char *voice_dir;                             /* --voice-clips DIR: the new voice clips from this folder, the row on (they join the announcer's and the disc's voices) */
 static int sfxall_cli;                                    /* --all-sounds: the Sound limit row's all sounds (sfxall.c: no sound cut or refused); SFXALL_CHECK / SFXALL_LOG (tests) run its copy too */
 static int segacd_sfx_flag;                               /* --segacd-sfx: the disc's sound effects (rendered before the run starts) */
@@ -1056,6 +1061,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-anthem-wav") && i + 1 < argc) pcsong_wav = argv[++i];
         else if (!strcmp(argv[i], "--announcer") && i + 1 < argc) announcer_file = argv[++i];
         else if (!strcmp(argv[i], "--voice-clips") && i + 1 < argc) voice_dir = argv[++i];
+        else if (!strcmp(argv[i], "--voice-verify") && i + 1 < argc) voice_verify = argv[++i];
         else if (!strcmp(argv[i], "--voice-log")) voiceclips_set_log(1);   /* (VOICE_LOG=1 too: a line a clip said, or MISSING and what) */
         else if (!strcmp(argv[i], "--pc-sfx") && i + 1 < argc) { pcsfx_file = argv[++i]; rules_arg("goal_siren=1"); }   /* (RULE_SIREN: the announcer's wait for it) */
         else if (!strcmp(argv[i], "--pc-siren")) pcsiren_cli = 1;
@@ -1267,6 +1273,7 @@ int main(int argc, char **argv)
     if (voice_dir) {
         if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
         voiceclips_set(1);
+        if (voice_verify) return voiceclips_verify(voice_verify);
         if (SDL_getenv("VOICE_COVERAGE") && !test_frame_hook) test_frame_hook = coverage_frame;   /* (at the first frame of a game in play: the roster set is in play by then) */
     }
     if (announcer_file) {

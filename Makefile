@@ -15,6 +15,7 @@
 #                       hacks on the 32-team template (../roms or HACKS=) extracted
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
 #   make logocolortest  full-colour logos and centre ice: only where the game draws them, under the players, through fades
+#   make fadetest       every frame of the fades: no flicker as one ends, the centre ice back from the pause
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
@@ -73,6 +74,10 @@ scouttest: build/nhl94$(EXE)
 logocolortest: build/nhl94$(EXE)
 	$(PY) tools/logocolortest.py
 
+# fades frame by frame with the host's pictures on: no flicker as a fade ends, the centre ice back from the pause (tools/fadetest.py)
+fadetest: build/nhl94$(EXE)
+	$(PY) tools/fadetest.py
+
 # the new voice clips (native/voiceclips.c): a made-up clips folder, bank and disc (tools/voicetest.py)
 voicetest: build/nhl94$(EXE)
 	$(PY) tools/voicetest.py
@@ -106,7 +111,7 @@ NATIVE := $(wildcard native/*.c)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c flacdec.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
 SRC    := $(wildcard src/*.c) mods/pascript.c                    # (the announcer's lines: native/announcer.c says them)
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
@@ -155,6 +160,10 @@ $(OBJ)/native/%.o: native/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(H
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) -c $< -o $@
 $(OBJ)/native/clock.o: native/costs.inc
+# dr_flac (ext/dr_flac, third-party, unmodified): its own object, its header a system one so -Werror and the warnings stay off it
+$(OBJ)/native/flacdec.o: native/flacdec.c native/flacdec.h ext/dr_flac/dr_flac.h
+	@mkdir -p $(dir $@)
+	$(CC) $(NFLAGS) -isystem ext/dr_flac -c $< -o $@
 $(OBJ)/native/net.o: build/build_id.h
 NFLAGS += -Ibuild $(OVERBAR_DEFS)
 # the build's identity, which netplay's peers compare (the same code on both): the commit, "-dirty"
@@ -322,5 +331,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest fadetest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

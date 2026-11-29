@@ -167,9 +167,10 @@ def pattern(bands, ground, parted=False):
     if not g: return tuple(ground), tuple(ground)
     return tuple(g[0]), tuple(g[len(g) // 2])
 
-def read(img, kind='main', row=0, body=None):
+def read(img, kind='main', row=0, body=None, name=''):
     """the design of the jersey in row row of the picture (kind main or special); body: its body colour when known (jerseys.py's,
-    read round the crest)"""
+    read round the crest); name: a special's file. The sock, the pants and the helmet are read from their own pieces (cutout.py:
+    Abdul 2026-11-29, each piece cut out first), the fixed lines where a piece is not found"""
     a = full = np.asarray(img.convert('RGB')); m = MINRUN[kind]
     L, rh = layout(a.shape[0]) if kind == 'main' else (SPECIAL, 0)
     if kind == 'main': y0 = row_top(full, row, rh); a = a[y0:y0 + rh]
@@ -190,13 +191,29 @@ def read(img, kind='main', row=0, body=None):
     cuff = rest.pop()[0] if rest and rest[-1][1] >= total * 0.25 else upper
     o, mid = pattern([c for c, _ in rest], upper)
     sleeve = [o, mid, o]
-    so = sn(runs(a, L['sock'], m))
+    try:
+        import cutout; P = cutout.pieces(img, kind, row, name)
+    except Exception: P = {}
+    def masked(k):                                                # (the picture with all but piece k the backdrop)
+        q = P.get(k)
+        return None if q is None or not q.any() else np.where(q[..., None], full, full[:, 1:2])
+    ms = masked('sock')
+    if ms is not None:
+        ys, xs = np.nonzero(P['sock']); cx = int(np.median(xs))
+        so = sn(runs(ms, (cx, ys.min(), cx, ys.max()), m))
+    else: so = sn(runs(a, L['sock'], m))
     if so and so[0][1] < 4 and len(so) > 1: so.pop(0)              # (its top's edge)
     base = max(so[:max(1, len(so) // 2)], key=lambda r: r[1])[0] if so else body
     i = next((j for j, r in enumerate(so) if r[0] == base), 0)
     sock = list(pattern([r[0] for r in so[i + 1:]], base))
-    pants, pstripes = pants_of(full, kind, row, m)
-    if pants is None and kind == 'main': pants, pstripes = pants_of(full, kind, 0, m)   # (the home pants, worn with it)
+    mp = masked('pants')
+    if mp is not None:
+        import cutout; pants = cutout.mode_of(full, P['pants']); ys, xs = np.nonzero(P['pants'])
+        yl = ys.min() + (ys.max() - ys.min()) * 3 // 4
+        pstripes = [c for c, _ in runs(mp, (xs.min(), yl, xs.max(), yl), m) if far(c, pants) and not (max(c) - min(c) < 30 and 40 < lum(c) < 150)][:2]   # (not the pants' grey seams)
+    else:
+        pants, pstripes = pants_of(full, kind, row, m)
+        if pants is None and kind == 'main': pants, pstripes = pants_of(full, kind, 0, m)   # (the home pants, worn with it)
     piping = None                                                 # (a line round the shoulder yoke: Nashville's gold on navy)
     if kind == 'main':
         pr = runs(a, (120, 8, 120, 75), 1); seen = False
@@ -206,7 +223,9 @@ def read(img, kind='main', row=0, body=None):
                 q = snap(c, pal, 120)
                 if q in pal and max(q) - min(q) >= 80 and abs(lum(q) - lum(body)) > 60: piping = q   # (not a drawn seam)
                 break
-    helmet = (helmet_of(full, y0, y0 + rh) if kind == 'main' and rh == 225 else None) or mode(a, L['helmet'])
+    import cutout
+    helmet = (cutout.mode_of(full, P.get('helmet'), .4) if P.get('helmet') is not None else None) \
+        or (helmet_of(full, y0, y0 + rh) if kind == 'main' and rh == 225 else None) or mode(a, L['helmet'])   # (its shell: the top of it)
     return dict(piping=piping, body=body, yoke=yoke, sleeve=sleeve, upper=upper, cuff=cuff, waist=waist, pants=pants,
                 pstripes=pstripes, sock_base=base, sock=sock, helmet=helmet)
 

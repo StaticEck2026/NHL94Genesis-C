@@ -179,7 +179,7 @@ def design_of(season, team, src, pants):
         if not os.path.exists(f): return None
         im, kind, row = Image.open(f), 'special', 0
         if im.size != (230, 120): return None
-    d = design.read(im, kind, row, src.get('body'))
+    d = design.read(im, kind, row, src.get('body'), src.get('file', ''))
     if d['body'] is None: return None
     if d['pants'] is None: d['pants'] = tuple(pants)
     return d
@@ -235,6 +235,17 @@ def crest_pic(season, team, src, body):
     bg = np.abs(c - a[y0:y1, 1:2].astype(float)).sum(2) < 20
     c[bg] = body
     off = (np.abs(c - np.array(body, float)).sum(2) > 90) & ~bg
+    try:                                                     # (the crest as cut out: cutout.py, Abdul's OK 2026-11-29)
+        import cutout
+        img = jerseys.main_img(season, jerseys.NICK[team]) if 'row' in src else Image.open(os.path.join(uniforms.W, 'uni', season, src['file']))
+        cm = cutout.pieces(img, 'main' if 'row' in src else 'special', src.get('row', 0), src.get('file', '')).get('crest')
+        if cm is not None and cm.any():
+            full = np.asarray(img.convert('RGB')); yy = design.row_top(full, src['row'], 225) if 'row' in src else 0
+            if 'row' in src: cm = cm[yy:yy + 225]
+            ys_, xs_ = np.nonzero(cm)
+            x0, y0, x1, y1 = xs_.min(), ys_.min(), xs_.max() + 1, ys_.max() + 1
+            c = a[y0:y1, x0:x1].astype(float); off = cm[y0:y1, x0:x1].copy(); c[~off] = body
+    except Exception: pass
     ys, xs = np.nonzero(off)
     if len(ys) < 12: return None
     ya, yb, xa, xb = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1

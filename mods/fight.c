@@ -145,6 +145,11 @@ static void clear_message_line(void)
     eraser(0x28, 5, 0x7FF);
 }
 
+/* the fight's middle: 93's xc1 / yc1, which nothing else moves while 93's fight goes on (sfslock). In 94 with NHL 95 PC's
+ * referee the view follows him to the penalty box (mods/referee.c sets xc1 / yc1 to his place each frame), and the fighters,
+ * skating to yc1, went with him up the ice (Abdul). So the fight keeps its own */
+static int16_t fight_xc, fight_yc;
+
 /* logic93.asm:chkhit. Fighter a3 against a0: when his frame changed, a punch frame in reach hits. */
 static void chkhit(struct SortObj *a3, struct SortObj *a0)
 {
@@ -152,12 +157,12 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
     uint16_t f = a3->frame;
     if (f == SPFfight + 2) {                              /* the gloves are dropped */
         a3->pflags2 &= (uint8_t)~(1 << pf2npc);
-        int16_t d0 = (int16_t)g.xc1;
+        int16_t d0 = fight_xc;
         if (d0 >= 90) d0 = 90;
         if (d0 <= -90) d0 = -90;
         d0 >>= 2;
         if (d0 == 0) d0 = 1;
-        int16_t y = (int16_t)((int16_t)g.yc1 >> 2);
+        int16_t y = (int16_t)(fight_yc >> 2);
         g.glovecords = (uint16_t)(((uint8_t)d0 << 8) | (uint8_t)y);
         return;
     }
@@ -234,7 +239,8 @@ void assfight(struct Team *tm, struct SortObj *o)
     o->temp4 = (int16_t)((uint16_t)o->temp4 - (uint16_t)elapsed);
     if (o->temp3 < 0) return;
     struct SortObj *a0 = opponent(o);
-    g.xc1 = (uint16_t)(((int16_t)o->Xpos + (int16_t)a0->Xpos) >> 1);
+    fight_xc = (int16_t)(((int16_t)o->Xpos + (int16_t)a0->Xpos) >> 1);
+    g.xc1 = (uint16_t)fight_xc;
     if (!PFLAG(o, pfjoycon)) {                            /* a computer fighter punches when the opponent is in range */
         int was = (o->pflags2 >> pf2aip) & 1;
         o->pflags2 |= 1 << pf2aip;
@@ -252,13 +258,13 @@ void assfight(struct Team *tm, struct SortObj *o)
     }
     chkhit(o, a0);
     if (o->SPA == SPAfheld_ || (o->SPA != SPAfight_ && !PFLAG(o, pfjoycon))) {      /* (held: always; in the ready stance or human: not) */
-        int16_t d0 = (int16_t)(g.xc1 + 0xA);
+        int16_t d0 = (int16_t)(fight_xc + 0xA);
         if (o->facedir == 2) d0 = (int16_t)(d0 - 0x14);
         d0 = (int16_t)(d0 - o->Xpos);
         d0 = (int16_t)((uint16_t)d0 << 5);
         o->Xvel = (int16_t)(o->Xvel + d0);
     }
-    int16_t d1 = (int16_t)((uint16_t)(int16_t)(g.yc1 - o->Ypos) << 8);
+    int16_t d1 = (int16_t)((uint16_t)(int16_t)(fight_yc - o->Ypos) << 8);
     if (d1 >= 0x1000) d1 = 0x1000;
     if (d1 <= -0x1000) d1 = (int16_t)0xF000;
     o->Yvel = d1;
@@ -277,14 +283,14 @@ void assfwatch(struct Team *tm, struct SortObj *o)
     o->temp1 = (int16_t)(o->temp1 - elapsed);
     if (o->temp1 < 0) {
         o->temp1 = (int16_t)(o->temp1 + 0x3C);
-        int16_t dx = (int16_t)(o->Xpos - (int16_t)g.xc1), dy = (int16_t)(o->Ypos - (int16_t)g.yc1);
+        int16_t dx = (int16_t)(o->Xpos - fight_xc), dy = (int16_t)(o->Ypos - fight_yc);
         uint16_t d2 = Sroot((uint32_t)((int32_t)dx * dx + (int32_t)dy * dy));
         if (d2 == 0) d2 = 1;
-        int32_t x = (int32_t)dx * 0x50 / (int16_t)d2 + (int16_t)g.xc1;
+        int32_t x = (int32_t)dx * 0x50 / (int16_t)d2 + fight_xc;
         if (x >= 0x7E) x = 0x7E;
         if (x <= -0x7E) x = -0x7E;
         o->temp3 = (int16_t)x;
-        o->temp4 = (int16_t)((int32_t)dy * 0x50 / (int16_t)d2 + (int16_t)g.yc1);
+        o->temp4 = (int16_t)((int32_t)dy * 0x50 / (int16_t)d2 + fight_yc);
     }
     skateto(o->temp3, o->temp4, NULL, o);
     check4check(o);
@@ -299,7 +305,7 @@ void fightinput(uint16_t d0, uint16_t d1, struct SortObj *o)
     if (o->SPA == SPAfight_) return;
     uint16_t d2 = d0;
     if (!(d2 & 8)) playeracc((int16_t)(d2 & 7), o);
-    int16_t t = (int16_t)(g.xc1 + 0xC);
+    int16_t t = (int16_t)(fight_xc + 0xC);
     if (o->facedir == 2) t = (int16_t)(t - 0x18);
     t = (int16_t)(t - o->Xpos);
     if ((int16_t)(o->Xvel ^ t) < 0) {
@@ -417,6 +423,8 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
     set_puck_carrier((uint16_t)a3->SCnum);
     g.yc1 = (uint16_t)(((int16_t)a3->Ypos + (int16_t)a2->Ypos) >> 1);
+    fight_yc = (int16_t)g.yc1;
+    fight_xc = (int16_t)(((int16_t)a3->Xpos + (int16_t)a2->Xpos) >> 1);
     g.sflags |= HI(sfslock);
     int16_t d1 = 2;
     if (a3->Xpos >= a2->Xpos) d1 ^= 7;

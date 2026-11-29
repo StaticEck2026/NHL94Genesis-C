@@ -1420,7 +1420,7 @@ void SetPlList(struct Team *team)
             int8_t pos = (int8_t)*sub++;
             if (pos < 0)
                 break;
-            if (TryAddPlayerToList(team, team->tmlines[0][pos], d4)) { ok = 1; break; }   /* (the first line set's slot) */
+            if (TryAddPlayerToList(team, (&team->tmlines[0][0])[pos], d4)) { ok = 1; break; }   /* (the line sets as one block, as the cartridge reads them: a sublist entry past 7 is the next line's slot) */
         }
         if (!ok) {
             int16_t d3 = (int16_t)GetPlayerCount(team);
