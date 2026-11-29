@@ -2153,6 +2153,7 @@ long rosters_next_package(uint8_t **out)
 int rosters_next_is_cartridge(void) { return !next_dir[0]; }
 uint64_t rosters_hash(void) { return now.hash; }
 const char *rosters_dir(void) { return now.dir; }
+int rosters_classic_teams(void) { return !now.dir[0] || is_builtin(now.dir); }
 const char *rosters_name(void) { return now.name[0] ? now.name : "NHL '94"; }
 
 void rosters_power_on(void)

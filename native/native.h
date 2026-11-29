@@ -286,6 +286,9 @@ int rosters_unread(void);                /* the roster sets in rosters/ the list
 const char *rosters_list_dir(int i, char *out, size_t size);
 void rosters_set_base(const char *base);   /* (the program's folder, with its separator: rosters/ there when the working folder has none) */
 const char *rosters_root(void);
+/* the teams in play are the cartridge's or a built-in set's (the Sega CD's, 1993-94's): what the disc's scouting write-ups and Ron
+ * Barr's clips are of (segacd.c); 0 for a folder's or a package's (2025-26's: the disc's 1993-94 Oilers, Keenan's Rangers) */
+int rosters_classic_teams(void);
 void rosters_files(int i, char *text, size_t size);
 int rosters_add(const char *path, char *why, size_t why_size);
 /* a player's overall rating as his card shows it, from his 14 ratings and number (ratings.c);

@@ -323,7 +323,11 @@ static int scout_hook(int what)
         size = ob_cd_file_size(S.cd, name);
         return size > 0 ? (int)((size * 60 + VOICE_RATE - 1) / VOICE_RATE) : 0;
     }
-    int on = SDL_AtomicGet(&S.voice) && segacd_disc() && !SDL_AtomicGet(&S.session) && scout_load() && ST.n > 0xEA + 0x1B;
+    /* (the disc's write-ups and his clips are of its own teams: a roster set of other teams gets the disc's report only with the New
+     * voice clips row, whose clips are its teams' and which says nothing for a paragraph it has no clip for; without the row, the
+     * cartridge's report, never the disc's 1993-94 teams' words, #290) */
+    int on = SDL_AtomicGet(&S.voice) && segacd_disc() && !SDL_AtomicGet(&S.session) && (rosters_classic_teams() || voiceclips_on())
+             && scout_load() && ST.n > 0xEA + 0x1B;
     S.vc_cur = -1;
     voiceclips_scout_begin(on);                           /* (the New voice clips row: a roster set's teams' welcome, write-ups and players) */
     return on;
@@ -408,6 +412,7 @@ static void paragraph(int n, int vc)
     if (vc < 0 && (!clip_name(n, name, sizeof name) || ob_cd_file_size(S.cd, name) <= 0)) return;
     if (S.clip && S.clip_id == n && S.clip_vc == vc) return;   /* (a frame played again) */
     for (int i = 0; i < S.nqueue; i++) if (S.queue[i] == n && S.queue_vc[i] == vc) return;
+    if (vc < 0 && cd_log()) fprintf(stderr, "segacd: frame %ld say %s\n", native_frames(), name);   /* (the disc's clip for it, to be heard) */
     if (!S.clip) clip_load(n, vc);
     else if (S.nqueue < (int)(sizeof S.queue / sizeof S.queue[0])) { S.queue_vc[S.nqueue] = vc; S.queue[S.nqueue++] = n; }
 }
@@ -453,6 +458,9 @@ void segacd_event(int ev, uint16_t n)
         break;
     case CD_EV_PARAGRAPH:
         S.vc_cur = voiceclips_scout_paragraph(n);         /* (the New voice clips row: this paragraph's new clip, words and length; -1 the disc's) */
+        /* (a roster set of other teams: its welcome and its teams' and players' write-ups ($1A, from $26) are said by a new clip or not
+         * at all, never by the disc's, whose are its own 1993-94 teams': a clip not read yet, a set the clips were not made for, #290) */
+        if (S.vc_cur == -1 && !rosters_classic_teams() && (n == 0x1A || n >= 0x26)) S.vc_cur = VC_SILENT;
         S.vc_cur_n = n;
         S.vc_typed = 0;
         if (S.vc_cur != VC_SILENT) paragraph(n, S.vc_cur);   /* (VC_SILENT: nothing said) */

@@ -16,6 +16,8 @@ out/, and nhl94 runs headless there (the disc is looked for in the working folde
      talks stops his voice that frame and the picture fades out once, never brighter again, until the
      game's next song (the wide rink's new width faded the old picture out, then flashed it back, over and
      over: 0.3.x builds before this test).
+  5. A roster set of other teams (mods/rosters-modern's 2025-26): none of the disc's words about its own 1993-94 teams (Keenan's
+     Rangers, Ranford's Oilers, #290): no team's welcome, no team's or player's write-up from the disc (his greeting may stay).
 """
 import os
 import re
@@ -92,16 +94,18 @@ def make_disc(path):
         f.write(img)
 
 
-def run(script, frames):
+def run(script, frames, extra=(), voices=None):
     with open(os.path.join(OUT, 'input.txt'), 'w') as f:
         f.write(script + '\n')
     env = dict(os.environ, SEGACD_LOG='1')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(frames), '--input', 'input.txt', '--segacd-voice', '1',
-                        '--sram', 'scout.srm'], cwd=OUT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                        '--sram', 'scout.srm'] + list(extra), cwd=OUT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         sys.exit('nhl94 failed (%d):\n%s' % (r.returncode, r.stderr[-2000:]))
     if not re.search(r'Sega CD disc: .*scout\.iso', r.stderr):
         sys.exit('the made-up disc was not the one found (a disc beside build/nhl94 comes first):\n' + r.stderr[-2000:])
+    if voices is not None:
+        voices.extend(re.findall(r'segacd: frame \d+ say (\S+)', r.stderr))
     return [(int(m.group(1)), m.group(2), int(m.group(3), 16))
             for m in re.finditer(r'segacd: frame (\d+) (\w+) ([0-9A-F]+)', r.stderr)]
 
@@ -155,6 +159,15 @@ def main():
         gaps = [b - a for a, b in zip(voiced, voiced[1:])]
         check(len(gaps) >= 4 and all(clip <= g <= clip + 60 for g in gaps[:4]),
               'each next paragraph after the clip before it (%d frames), no longer: %s' % (clip, gaps[:4]))
+    heard = []
+    run('1200:START,1206:,1320:START,1326:', 2400, ['--rosters', os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')], heard)
+
+    def teams_words(v):                                   # (the made-up disc: paragraph n is line n, RON<n + 1>; welcomes by team)
+        m = re.match(r'RON(\d{4})\.PCM$', v)
+        return v[:-4] in TEAMS or (m and (int(m.group(1)) - 1 == 0x1A or int(m.group(1)) - 1 >= 0x26))
+    bad = [v for v in heard if teams_words(v)]
+    check(not bad, "a roster set of other teams: none of the disc's words about its 1993-94 teams (%d clips heard%s)"
+          % (len(heard), ', these: %s' % bad[:4] if bad else ''))
     ev = run('1200:START,1206:,1320:START,1326:,1700:START,1706:', 2000)
     off = [f for f, e, n in ev if e == 'turnoff' and f > 1700]
     song = [f for f, e, n in ev if e == 'song' and f > 1700]

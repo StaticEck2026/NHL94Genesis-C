@@ -100,6 +100,7 @@ int rosters_list(const char *const **names, const char *const **labels) { static
 const char *rosters_list_dir(int i, char *out, size_t size) { (void)i; (void)out; (void)size; return NULL; }
 void rosters_set_base(const char *base) { (void)base; }
 const char *rosters_root(void) { return "rosters"; }
+int rosters_classic_teams(void) { return 1; }
 
 /* native/fightrate.c (RULE_FIGHT_RATINGS): not in this build; the cartridge's fighting values */
 #include "fightrate.h"
