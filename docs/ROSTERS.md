@@ -246,7 +246,7 @@ over them in any editor.
 | `ice/ABBR.png` | 48 x 32 | the rink's colours; only the centre ice is read back, the rest shows where it goes |
 | `ice/rgba/ABBR.png` | up to 128 x 128 | any (RGBA): with the Game page's **Centre ice logo** on Realistic, drawn centred on the game's own centre ice at the game's own pixels, under the players and the rink's lines, faded a little into the ice (white ice too); the faceoff circle's ring in it is drawn over the game's own (116 x 94: the ring 84 x 68 at its outside, the lettering round it) |
 | `ice/text/ABBR.png` | as `ice/rgba` | any (RGBA): the arena's name and the marks round the centre ice, over `ice/rgba` with **Centre ice arena text** on |
-| `ice/line/ABBR.png` | up to 256 x 4 | any (RGBA): the centre red line along the rink, centred on the centre dot, its top row the benches' side; with **Centre red line** on Realistic, in place of the game's own from the boards to the boards and through the logo |
+| `ice/line/ABBR.png` | up to 256 x 6 | any (RGBA): the centre red line along the rink, centred on the centre dot, its top row the benches' side (the game's 4 rows and its dithered row each side, all replaced); with **Centre red line** on Realistic, in place of the game's own from the boards to the boards and through the logo |
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
 | `photos/colour/NAME.png` | 48 x 48 | any: shown in place of the grey one with the Game page's **Colour player photos** on (no PC files needed); one that cannot be read is left grey |
 | `game/NAME.png` | the asset's own | the asset's own |

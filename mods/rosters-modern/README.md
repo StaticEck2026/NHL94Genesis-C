@@ -33,7 +33,7 @@ Run them in this order from the repository's folder. Each one caches what it dow
 4c. `centre.py` (after `logos.py` and `tfo.py`; needs scipy): each team's centre ice as the team paints it that season, cut
    from the reference in layers: the logo with the faceoff circle's ring in its own colour (a disc reaching the ring, the logo's
    own white kept, a logo painted outside the circle kept there) `ice/rgba/<TEAM>.png` 116 x 94, the arena's lettering
-   `ice/text/<TEAM>.png` (the Centre ice arena text option), the centre red line `ice/line/<TEAM>.png` 256 x 4 (the Centre red
+   `ice/text/<TEAM>.png` (the Centre ice arena text option), the centre red line `ice/line/<TEAM>.png` 256 x 6 (the Centre red
    line option), and `ice/<TEAM>.png` (the game's own 48 x 32 centre ice in the cartridge's palette).
 4d. `classic.py` (after `tfo.py`): the same for the cartridge's teams in 1992-93 and 1993-94, for the cartridge's, the Sega
    CD's and the built-in 1993-94 roster sets: `centre-ice/<season>/<ABBR>.png`, `text/`, `line/` (kept here in

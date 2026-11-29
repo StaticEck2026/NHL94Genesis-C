@@ -5,7 +5,7 @@ and the Sega CD's (1992-93) and the built-in 1993-94 ones, each team's centre ic
 makes the modern sets' (thefaceoff.net's archive the reference, the game's turn and squash; its layers cut from it):
   centre-ice/<season>/<ABBR>.png        the logo and ring, 116 x 94, full colour, ABBR the cartridge's team
   centre-ice/<season>/text/<ABBR>.png   the arena's name round it (Centre ice arena text)
-  centre-ice/<season>/line/<ABBR>.png   the season's centre red line, 256 x 4 (Centre red line: Realistic)
+  centre-ice/<season>/line/<ABBR>.png   the season's centre red line, 256 x 6 (Centre red line: Realistic)
 The game reads them from rosters/centre-ice/ next to it (rosters.c classic_ice): NHL's art, so never in the repository.
 A team with no centre ice that season (Anaheim and Florida before 1993-94) takes the next season's; Dallas in 1992-93 is the
 Minnesota North Stars. Needs tfo.py's list (tfo/list.json) and pictures."""

@@ -216,12 +216,12 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name);
  * game's own pictures' indexes they go over; NULL: the roster set has none. *gen changes whenever the roster set does */
 #define ROSTERS_FULL_ICE (16 * 8 * 16 * 8)
 #define ROSTERS_LINE_W 256              /* (the centre red line's picture: as long as the rink is wide, centred on the centre dot) */
-#define ROSTERS_LINE_H 4                /* (the game's red line's rows) */
+#define ROSTERS_LINE_H 6                /* (the game's red line's rows: its 4 and a dithered row each side) */
 struct rosters_full {
     uint8_t logo_px[ART_LOGO * ART_LOGO], ice_px[ROSTERS_FULL_ICE];
     uint32_t logo[ART_LOGO * ART_LOGO], ice[ROSTERS_FULL_ICE];   /* ARGB; ice: ice_rw x ice_rh, centred on the game's centre ice */
     uint32_t text[ROSTERS_FULL_ICE];                              /* (the arena's name round it: as ice, art/ice/text) */
-    uint32_t line[ROSTERS_LINE_W * ROSTERS_LINE_H];               /* (the season's centre red line, art/ice/line: line_w x 4) */
+    uint32_t line[ROSTERS_LINE_W * ROSTERS_LINE_H];               /* (the season's centre red line, art/ice/line: line_w x 6) */
     int ice_w, ice_h, ice_rw, ice_rh, has_logo, has_ice, has_text, line_w; /* (ice_w x ice_h: the game's own centre ice, ice_px) */
 };
 const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);

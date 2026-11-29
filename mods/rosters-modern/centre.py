@@ -17,7 +17,7 @@ The game's rink runs up the screen with the benches on the left, so the referenc
 the benches' side) and squashed as the game draws the faceoff circle (84 x 68 of its pixels at the ring's outside). Pictures:
   logos/<season>/ice/rgba/<TEAM>.png  116 x 94, the logo and ring, centred on the game's own centre ice (logocolor.c)
   logos/<season>/ice/text/<TEAM>.png  116 x 94, the lettering, the same place
-  logos/<season>/ice/line/<TEAM>.png  256 x 4, the red line along the rink, centred on the centre dot (its top row the benches' side)
+  logos/<season>/ice/line/<TEAM>.png  256 x 6, the red line along the rink, centred on the centre dot (its top row the benches' side)
   logos/<season>/ice/<TEAM>.png       48 x 32, the game's own centre ice (the cartridge's centre ice palette, as rosters.c reads
                                       it): the logo's middle in the 16 colours, what the Cartridge centre ice shows, and what
                                       logocolor.c finds the full-colour pictures by
@@ -31,13 +31,13 @@ import logos
 CART_ICE = os.environ.get('CART_ICE', 'out/rosters/cartridge/art/ice/ANH.png')
 C = (499.5, 500.0)              # (the reference's centre dot)
 RING = (352, 378)               # (its faceoff circle's ring, 361 to 365, with its soft edges)
-HOLE = 200000                   # (a hole in a logo bigger than this: the bare ice inside a ring, not the logo's white)
+HOLE = 230000                   # (a hole in a logo bigger than this: the bare ice inside a ring, not the logo's white)
 R_MAX = 500                     # (as far out as anything is taken: the lettering outside the ring)
 GW, GH = 116, 94                # (the pictures: the game's pixels round its centre ice)
 SX, SY = 42 / 365, 34 / 365     # (the reference's pixels to the game's: across the rink, along it; the ring's outside to the game's)
 IW, IH = 48, 32                 # (the game's own centre ice)
 LINE = (476, 524)               # (the reference's red line, its edges with it)
-LINE_H = 4                      # (the game's red line: 4 rows)
+LINE_H = 6                      # (the game's red line: 4 rows, and a dithered row each side of it)
 LINE_W = 256                    # (the line's picture: as long as the rink is wide either side of the centre)
 BAND = (480, 520)               # (the band of the reference squashed to them: the line's 25 to about 2.5 rows)
 FADE = 0.85                     # (paint on ice, not a sticker: logocolor.c blends it this much over the ice; noted for the sheets)
@@ -66,38 +66,29 @@ def disk(r):
     return x * x + y * y <= r * r
 
 def line_tile(a, ice):
-    """the red line along the game's rink, LINE_W of its pixels centred on the centre dot: each of its rows the reference's band
-    there (turned: the reference's top to the left, its right to the top; squashed to the game's 4 rows), where something else is
-    painted over it (the logo, the lettering) the line's typical row alike (solid or open there), past the reference's ends
-    the line reflected; the bare ice clear"""
+    """the red line along the game's rink as pixel art (Abdul 2026-11-29: crisp, solid or the traditional open design, never
+    blurred): LINE_W of the game's pixels centred on the centre dot, LINE_H rows (the game's line and its dithered edges, all of
+    it replaced): its edges clear, its 4 middle rows the line in the reference's red, solid where the reference's line is solid
+    there, open (its outer rows only) where it is open; inside the circle, where the logo is over it, as its middle is; past the
+    reference's ends the line reflected"""
     band = a[:, BAND[0]:BAND[1]]
     d = np.sqrt(((band - ice) ** 2).sum(-1))
     outer = np.r_[0:100, 900:1000]
     paint = band[outer][d[outer] > 60]
     if len(paint) < 50: return None
     red = np.median(paint, 0)
-    t = np.clip((((band - ice) * (red - ice)).sum(-1)) / max(((red - ice) ** 2).sum(), 1), 0, 1)
-    off = np.sqrt(((band - (ice + t[..., None] * (red - ice))) ** 2).sum(-1))   # (from the line's own colours: ice to red)
-    known = (off < 30).all(1) & (np.abs(np.arange(1000) - C[1]) > 370)         # (outside the circle: inside it, the logo's own)
-    if known.sum() < 40: return None
     mid = band.shape[1] // 2
-    solid = np.sqrt(((band[:, mid - 3:mid + 3].mean(1) - red) ** 2).sum(-1)) < 60  # (the line's middle red: solid; else open)
-    ys = np.nonzero(known)[0]
-    line = band.copy()
-    for k in (False, True):                                                      # (inside the circle: the line's typical row there)
-        same = ys[solid[ys] == k]
-        pool = same if len(same) else ys
-        line[~known & (solid == k)] = np.median(band[pool], 0)
+    solid = np.sqrt(((band[:, mid - 3:mid + 3].mean(1) - red) ** 2).sum(-1)) < 70   # (the line's middle red: solid; else open)
     n = LINE_W * 8
-    ry = C[1] + ((np.arange(n) + 0.5) / 8 - LINE_W / 2) / SX                   # (each eighth of a game pixel's reference row)
-    ry = np.round(ry).astype(int)
+    ry = np.round(C[1] + ((np.arange(n) + 0.5) / 8 - LINE_W / 2) / SX).astype(int)   # (each eighth of a game pixel's reference row)
     while (ry < 0).any() or (ry > 999).any():                                    # (reflected at the reference's ends)
         ry = np.where(ry < 0, -ry - 1, ry); ry = np.where(ry > 999, 1999 - ry, ry)
-    rows = line[ry]                                                         # (n along, the band across)
-    al = np.clip((np.sqrt(((rows - ice) ** 2).sum(-1)) - 15) / 45, 0, 1)
-    im = np.rot90(np.dstack([rows, al * 255]).clip(0, 255).astype(np.uint8), 1)   # (anticlockwise: across up the screen, along to the right)
-    big = Image.fromarray(np.ascontiguousarray(im), 'RGBA').resize((n, LINE_H * 8), Image.LANCZOS)
-    return logos.average(big, LINE_W, LINE_H, 8)
+    full = solid[ry].reshape(LINE_W, 8).mean(1) >= 0.5
+    out = np.zeros((LINE_H, LINE_W, 4), np.uint8)
+    c = np.r_[np.round(red).clip(0, 255), 255].astype(np.uint8)
+    out[1, :] = out[LINE_H - 2, :] = c                                           # (its edges: always)
+    out[2:LINE_H - 2, full] = c                                                  # (its middle: where solid)
+    return Image.fromarray(out[::-1].copy(), 'RGBA')
 
 def layers(path, report=None):
     """the reference cut into the logo (with the ring) and the text: two 1000 x 1000 RGBA, and the line's tile"""
@@ -135,28 +126,38 @@ def layers(path, report=None):
     crossing = ndimage.binary_opening(across > 0.95, np.ones(3, bool))
     parts = paint & ~(ring & ~crossing[ang])
     lab, n = ndimage.label(parts, np.ones((3, 3), bool))
-    logo = np.zeros_like(paint); text = np.zeros_like(paint)
+    logo = np.zeros_like(paint); text = np.zeros_like(paint); big_logo = logo
     if n:
         sl = ndimage.find_objects(lab)
         rmin = ndimage.minimum(RR, lab, range(1, n + 1)); rmax = ndimage.maximum(RR, lab, range(1, n + 1))
         size = ndimage.sum(parts, lab, range(1, n + 1))
-        is_logo = np.zeros(n + 1, bool)
+        is_logo = np.zeros(n + 1, bool); is_big = np.zeros(n + 1, bool)
         for i in range(n):
             big = max(sl[i][0].stop - sl[i][0].start, sl[i][1].stop - sl[i][1].start)
+            is_big[i + 1] = big >= 150
             if rmin[i] >= RING[0] - 4:  is_logo[i + 1] = big >= 150 and size[i] > 4000      # (outside: a logo, or lettering)
             elif rmax[i] < RING[1]:     is_logo[i + 1] = rmin[i] < 230 or big >= 120             # (inside: the logo, or lettering round it)
             else:                       is_logo[i + 1] = True                                    # (across the ring: a logo)
             if size[i] < 30: is_logo[i + 1] = False
         logo = is_logo[lab] & parts
+        big_logo = is_big[lab] & logo
         text = ~is_logo[lab] & (lab > 0) & ~(ring & ~crossing[ang])
-    # the logo's own white (paint, not ice) kept: closed, its holes filled; a disc all of it inside the ring
-    closed = ndimage.binary_closing(logo, disk(6))
+    # the logo's own white (paint, not ice) kept: a big logo's holes filled (not a small mark's: its middle is the ice), not a hole
+    # as big as the bare ice round a logo inside a ring; a solid disc all of it inside the ring
+    fill = big_logo.copy()
+    ang2 = np.round((ANG + np.pi) / (2 * np.pi) * 720).astype(int) % 720
+    rim, gap = (RR > 338) & (RR < 358), (RR > 318) & (RR < 334)
+    has = np.bincount(ang2[rim], weights=paint[rim], minlength=720) > 0
+    clear = np.bincount(ang2[gap], weights=paint[gap], minlength=720) == 0
+    if (has & clear).mean() > 0.25:                            # (a thin circle round the logo, inside the ring: an outline, not a disc)
+        fill &= ~((RR > 334) & (RR < 362))
+    closed = ndimage.binary_closing(fill, disk(6))
     holes, nh = ndimage.label(ndimage.binary_fill_holes(closed) & ~closed)
     if nh:                                                     # (not the bare ice a ring of lettering goes round: the circle's own)
         hs = ndimage.sum(holes > 0, holes, range(1, nh + 1))
         closed |= np.r_[False, hs < HOLE][holes] & (holes > 0)
-    core = closed & (RR < R_MAX)
-    if disc: core |= RR < 362
+    core = (closed | logo) & (RR < R_MAX)
+    if disc and paint[inner].mean() > 0.85: core |= RR < 362
     soft = np.clip((d - 15) / 45, 0, 1)
     al_logo = np.where(core, 1.0, soft * ndimage.binary_dilation(logo, disk(3)))
     # the ring, the reference's own colour, as thick as the game's (1 to 2 of its pixels: about 13 of the reference's)
