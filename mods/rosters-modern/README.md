@@ -28,8 +28,16 @@ Run them in this order from the repository's folder. Each one caches what it dow
 4. `logos.py`: each team's logo from nhl.com's SVG: the game's own 16-colour logo (`<season>/`), and the same logo in
    full colour at the game's 48 x 48, clear round it: `rgba/` from the light SVG (the main menu, on white) and
    `dark/` from the dark SVG (the score box, on black); the Olympic flags too.
-4b. `centre.py` (after `logos.py`): each team's centre ice, the logo alone turned as it is painted on the ice (its top
-   toward the benches): `ice/rgba/<TEAM>.png` in full colour and `ice/<TEAM>.png` in the cartridge's centre ice palette.
+4b. `tfo.py`: thefaceoff.net's NHL centre ice archive, the reference for each team's centre ice: its list and the pictures
+   of the sets' seasons (`tfo/`).
+4c. `centre.py` (after `logos.py` and `tfo.py`): each team's centre ice as the team paints it that season, logo only (no
+   text round it), drawn from nhl.com's SVG where the reference shows a logo nhl.com has, else cut from the reference; sized
+   to the faceoff circle and turned as the game's rink runs (its top toward the benches): `ice/rgba/<TEAM>.png` (80 x 64,
+   full colour) and `ice/<TEAM>.png` (the game's own 48 x 32 centre ice in the cartridge's palette). `SEASON` lists the teams
+   whose centre ice is not the primary logo.
+4d. `classic.py` (after `tfo.py`): the same for the cartridge's teams in 1992-93 and 1993-94, for the cartridge's, the Sega
+   CD's and the built-in 1993-94 roster sets: `centre-ice/<season>/<ABBR>.png` (kept here in `centre-ice/`), which the
+   game reads from `rosters/centre-ice/` next to it: copy the folder there.
 5. `jerseys.py`: each team's home, away and alternate jerseys (body, stripes, pants) from nhluniforms.com's pages.
 6. `photos.py`: each player's head shot of that season and team (a goalie: his NHL action shot cropped to his masked
    head, when it shows him with that team), on the cards' dark background, as the game's 8-grey photo

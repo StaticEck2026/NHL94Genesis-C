@@ -266,7 +266,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                     continue;
                 }
                 uint32_t c = F->ice[dy * F->ice_rw + dx];
-                if (!(c >> 24)) continue;
+                if (!(c >> 24) && !own) continue;           /* (the game's own centre ice under the picture's clear: the ice) */
                 *o = blend(c, ice.now, ice.best);
             }
         }

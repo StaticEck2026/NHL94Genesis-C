@@ -1773,6 +1773,32 @@ const uint8_t *rosters_colour_photo(uint32_t pic)
     return NULL;
 }
 
+/* the classic seasons' centre ice in full colour (Centre ice logo: Realistic), for the cartridge's roster set and the built-in ones:
+ * rosters/centre-ice/<season>/ABBR.png (up to 128 x 128, centred on the centre ice), ABBR the cartridge's team whose centre ice it
+ * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder (mods/rosters-modern/classic.py makes it) */
+static int is_builtin(const char *dir);
+static int builtin_of(const char *dir);
+static void classic_ice(const char *season)
+{
+    const struct romsrc *cs = cart_src();
+    for (int a = 0; a < CART_TEAMS; a++) {
+        char path[300];
+        mdrt_png p;
+        snprintf(path, sizeof path, "rosters/centre-ice/%s/%s.png", season, cart_abbr[a]);
+        if (art_load(path, &p, 0, 0) <= 0) continue;
+        int w, h;
+        uint16_t pal[16];
+        static uint8_t px[ICE_MAX];
+        if (p.width > 128 || p.height > 128 || art_ice(cs, a, px, &w, &h, pal) < 0 || w * h > ROSTERS_FULL_ICE ||
+            (!extra.full && !(extra.full = calloc(ROSTERS_MAX, sizeof *extra.full)))) { mdrt_png_free(&p); continue; }
+        struct rosters_full *F = &extra.full[a];
+        memcpy(F->ice_px, px, (size_t)(w * h));
+        memcpy(F->ice, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height));
+        F->ice_w = w; F->ice_h = h; F->ice_rw = p.width; F->ice_rh = p.height; F->has_ice = 1;
+        mdrt_png_free(&p);
+    }
+}
+
 static void use_cartridge(void)
 {
     extra_free();
@@ -1785,6 +1811,7 @@ static void use_cartridge(void)
     now.hash = 0;
     art_map_make();
     olympics_apply();                                     /* (its draws: the Olympic tournament's none) */
+    classic_ice("1992-93");                               /* (the cartridge's season) */
 }
 
 static void use_built(struct built *B, const char *dir, const char *name)
@@ -1818,6 +1845,7 @@ static void use_built(struct built *B, const char *dir, const char *name)
     B->tables = NULL;
     art_map_make();
     olympics_apply();                                     /* (the Olympic tournament's draw, when it is on) */
+    if (!extra.full && is_builtin(dir)) classic_ice(builtin_of(dir) ? "1993-94" : "1992-93");   /* (the Sega CD's: the cartridge's season) */
 }
 
 static atomic_flag reading = ATOMIC_FLAG_INIT;   /* (one roster set read at a time: below) */

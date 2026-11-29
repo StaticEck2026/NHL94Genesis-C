@@ -80,7 +80,7 @@ rosters/my-rosters/
     logos/ABBR.png      a team's logo
     logos/rgba/ABBR.png its logo in full colour (the main menu)
     logos/dark/ABBR.png its logo in full colour for black (the score box); ABBR_alt1.png ... its alternate jerseys' crests
-    ice/rgba/ABBR.png   its centre ice in full colour
+    ice/rgba/ABBR.png   its centre ice in full colour (Centre ice logo: Realistic)
     banners/ABBR.png    a team's name banners
     ice/ABBR.png        a team's centre ice
     photos/NAME.png     a player's photo
@@ -242,10 +242,16 @@ over them in any editor.
 | `logos/dark/ABBR_alt1.png` ... `_alt3` | 48 x 48 | any (RGBA): the crest of the `colours.csv` jersey alt1 ... alt3, for the score box while the team wears that jersey; none: its logo |
 | `banners/ABBR.png` | 88 x 32 | the top half: the playoff bracket's and the game's top bar's banner, colours 0-63 (four lines of 16, one line to each 8 x 8 cell); the bottom half: the setup screen's banner, colours 64-79 (65-68 are the team's own) |
 | `ice/ABBR.png` | 48 x 32 | the rink's colours; only the centre ice is read back, the rest shows where it goes |
-| `ice/rgba/ABBR.png` | as `ice/ABBR.png` | any (RGBA): drawn over the centre ice the way `logos/rgba` is over the logo, blended into the ice (white ice too) |
+| `ice/rgba/ABBR.png` | up to 128 x 128 | any (RGBA): with the Game page's **Centre ice logo** on Realistic, drawn centred on the game's own centre ice at the game's own pixels, under the players and the rink's lines, blended into the ice (white ice too); 80 x 64 fills the faceoff circle |
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
 | `photos/colour/NAME.png` | 48 x 48 | any: shown in place of the grey one with the Game page's **Colour player photos** on (no PC files needed); one that cannot be read is left grey |
 | `game/NAME.png` | the asset's own | the asset's own |
+
+The full-colour pictures show only with their options on (the Game page): **Full-colour logos** for `logos/rgba`
+(on in the Recommended preset), **Centre ice logo: Realistic** for `ice/rgba` (Recommended). The score box takes
+`logos/dark`. The cartridge's own rosters, the Sega CD's and the built-in 1993-94 ones have their realistic centre ice in
+`rosters/centre-ice/1992-93/ABBR.png` and `rosters/centre-ice/1993-94/ABBR.png` (ABBR the cartridge's team: ANH, BOS ... WPG),
+made by `mods/rosters-modern/classic.py`.
 
 How a picture is read back: an indexed PNG keeps each pixel's palette place, so an editor that
 leaves the palette as it is (most do) changes nothing you did not draw. A PNG that is not indexed,
