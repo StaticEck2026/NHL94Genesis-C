@@ -16,7 +16,7 @@ import csv, io
 import numpy as np
 import uniforms
 
-PCN = 'BOS BUF CGY CHI DET EDM HFD LA DAL MTL NJ NYI NYR OTW PHI PIT QUE STL SJ TB TOR VAN WSH WPG ASE ASW FLA ANH'.split()
+PCN = 'BOS BUF CGY CHI DET EDM HFD LA DAL MTL NJ NYI NYR OTW PHI PIT QUE STL SJ TB TOR VAN WSH WPG ANH FLA ASW ASE'.split()   # (95 PC's awards table's order)
 FIRST = 0x90                                             # (the uniform's colour numbers: 0x90 ... 0xFF)
 PANTS = (0xB1, 0xB4)                                     # (the pants' colour numbers: the most of the legs)
 BODY = 0xA5                                              # (the jersey's body, its most used shade)
@@ -223,9 +223,10 @@ def crest(folder, team, name, body):
 # nearest the slot's
 MODERN = [('CAR', 'home', 'HFD', 0), ('LAK', 'home', 'LA', 0), ('LAK', 'away', 'LA', 1), ('DAL', 'alt', 'DAL', 0),
           ('NSH', 'home', 'MTL', 0), ('MIN', 'away', 'NJ', 0), ('NYI', 'home', 'NYI', 0), ('NYI', 'away', 'NYI', 1),
-          ('NYR', 'alt', 'NYR', 0), ('NYR', 'alt', 'NYR', 1), ('GER', 'home', 'OTW', 0), ('UTA', 'home', 'QUE', 0),
+          ('NYR', 'Centennial', 'NYR', 0), ('NYR', 'Winter Classic', 'NYR', 1), ('GER', 'home', 'OTW', 0), ('UTA', 'home', 'QUE', 0),
           ('UTA', 'away', 'QUE', 1), ('SEA', 'home', 'STL', 0), ('SEA', 'away', 'STL', 1), ('TOR', 'home', 'TOR', 0),
-          ('TOR', 'away', 'TOR', 1), ('VAN', 'alt', 'VAN', 0), ('VGK', 'home', 'WSH', 0), ('WPG', 'alt', 'WPG', 0)]
+          ('TOR', 'away', 'TOR', 1), ('VAN', 'alt', 'VAN', 0), ('VGK', 'home', 'WSH', 0), ('WPG', 'alt', 'WPG', 0),
+          ('ANA', 'home', 'ANH', 0), ('ANA', 'away', 'ANH', 1), ('FLA', 'home', 'FLA', 0), ('FLA', 'away', 'FLA', 1)]
 
 def modern_records(pc):
     """{(side, PC team): Abdul's record} from pcmodern.txt over the disc's"""
@@ -270,10 +271,11 @@ def rows(pc, season, team, art, folder=None):
             for r in range(4):
                 for k in range(5): cs[CREST[r][k] - FIRST] = [int(round(x)) for x in c[r, k]]
         out.append((name, side, cs))
-    return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)})
+    return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season)
 
-def modern(pc, team, out, pals):
-    """the rows with Abdul's modern jerseys (MODERN) in place of those built"""
+def modern(pc, team, out, pals, names={}, season=''):
+    """the rows with Abdul's modern jerseys (MODERN) in place of those built: home, away, the alternate nearest its body, or the
+    special of that name and body colour (none that season: not used). Anaheim's away (his is 2025-26's) wears the orange helmet from 2026-27 on."""
     recs = getattr(pc, 'modern', None)
     if recs is None: recs = pc.modern = modern_records(pc)
     out = list(out); taken = set()
@@ -281,10 +283,15 @@ def modern(pc, team, out, pals):
         if t != team: continue
         rec = recs[(side, PCN.index(slot))]; cs = rec_colours(rec); body = cs[0xA5 - FIRST]
         if which in ('home', 'away'): k = next((i for i, r in enumerate(out) if r[0] == which), None)
+        elif which != 'alt': k = next((i for i, r in enumerate(out) if names.get(r[0]) == which    # (and its colour: the Rangers'
+                                      and sum(abs(a - b) for a, b in zip(g2rgb(pals[r[0]][12]), body)) < 150), None)   # centennial is cream in 2025-26)
         else:
             alts = [i for i, r in enumerate(out) if r[0].startswith('alt') and i not in taken]
             k = min(alts, key=lambda i: sum((a - b) ** 2 for a, b in zip(g2rgb(pals[out[i][0]][12]), body)), default=None)
         if k is None: continue
+        if team == 'ANA' and side == 1 and season >= '2026-27':
+            home = rec_colours(recs[(0, PCN.index(slot))])
+            for v in (0xBE, 0xBF): cs[v - FIRST] = home[v - FIRST]
         taken.add(k); out[k] = (out[k][0], side, cs)
         if os.environ.get('PCJ_LOG'): print('modern:', team, out[k][0], 'from', slot, 'home' if side == 0 else 'away', file=sys.stderr)
     return out

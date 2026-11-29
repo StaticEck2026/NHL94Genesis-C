@@ -486,10 +486,10 @@ static int finder(void *arg)
 }
 
 /* the PC's palette record of each of the cartridge's teams (the art's order: ANA BOS BUF ... WSH WPG ASE ASW). The records are in the
- * PC's own team order: BOS BUF CGY CHI DET EDM HFD LA DAL MTL NJ NYI NYR OTT PHI PIT QUE STL SJ TB TOR VAN WSH WPG, then
- * two All-Star records, Florida and Anaheim */
+ * PC's own team order (95 PC's awards table): BOS BUF CGY CHI DET EDM HFD LA DAL MTL NJ NYI NYR OTT PHI PIT QUE STL SJ TB TOR VAN
+ * WSH WPG ANH FLA, then the All-Stars West and East */
 static const uint8_t pc_team[NTEAMS] = {
-    26, 0, 1, 2, 3, 8, 4, 5, 25, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 27,
+    24, 0, 1, 2, 3, 8, 4, 5, 25, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 27, 26,
 };
 
 /* side's team's record (0 the home team, 1 the visitors) and its colours in pal (P.pal with the team's 64 at 0x80). A roster set's

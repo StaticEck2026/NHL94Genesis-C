@@ -183,7 +183,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     /* WPG home */
     { 0, 23, 369, 0x8C },
     { 0, 23, 372, 0x8F },
-    /* ASE home */
+    /* ANH home */
     { 0, 24,  51, 0x36 },
     { 0, 24,  52, 0x36 },
     { 0, 24,  53, 0x36 },
@@ -249,7 +249,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 0, 24, 434, 0x9B },
     { 0, 24, 435, 0x96 },
     { 0, 24, 436, 0x96 },
-    /* ASW home */
+    /* FLA home */
     { 0, 25,   7, 0x09 },
     { 0, 25,   8, 0x1B },
     { 0, 25,  81, 0x34 },
@@ -318,7 +318,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 0, 25, 434, 0xA5 },
     { 0, 25, 435, 0xA0 },
     { 0, 25, 436, 0xA0 },
-    /* FLA home */
+    /* ASW home */
     { 0, 26,  15, 0x1B },
     { 0, 26,  17, 0x1B },
     { 0, 26, 339, 0x91 },
@@ -369,7 +369,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 0, 26, 419, 0x84 },
     { 0, 26, 420, 0x8F },
     { 0, 26, 434, 0x84 },
-    /* ANH home */
+    /* ASE home */
     { 0, 27, 336, 0x94 },
     { 0, 27, 339, 0x83 },
     { 0, 27, 341, 0x94 },
@@ -578,7 +578,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 1, 23, 370, 0x8A },
     { 1, 23, 371, 0x8A },
     { 1, 23, 372, 0x8F },
-    /* ASE away */
+    /* ANH away */
     { 1, 24,  87, 0x09 },
     { 1, 24,  88, 0x1B },
     { 1, 24,  89, 0x24 },
@@ -651,7 +651,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 1, 24, 433, 0x99 },
     { 1, 24, 435, 0x99 },
     { 1, 24, 436, 0x99 },
-    /* ASW away */
+    /* FLA away */
     { 1, 25,  13, 0x09 },
     { 1, 25,  14, 0x1B },
     { 1, 25,  51, 0x34 },
@@ -724,7 +724,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 1, 25, 434, 0xAA },
     { 1, 25, 435, 0x91 },
     { 1, 25, 436, 0x91 },
-    /* FLA away */
+    /* ASW away */
     { 1, 26,  15, 0x1B },
     { 1, 26,  17, 0x1B },
     { 1, 26, 339, 0x91 },
@@ -775,7 +775,7 @@ static const struct { uint8_t side, team; uint16_t at; uint8_t value; } fix[] = 
     { 1, 26, 419, 0x84 },
     { 1, 26, 420, 0x8F },
     { 1, 26, 434, 0x84 },
-    /* ANH away */
+    /* ASE away */
     { 1, 27, 336, 0x94 },
     { 1, 27, 339, 0x83 },
     { 1, 27, 341, 0x94 },

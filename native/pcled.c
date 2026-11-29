@@ -266,7 +266,7 @@ static const int8_t penbannertab[31] = { -1, -1, -1, 2, 2, 2, 5, -1, 4, 6, -1, 6
 static const char *const bannerstrs[8] = { "RETURN GOALIE", "PULL GOALIE", "FACE-OFF", "2 LINE PASS", "OFFSIDE", "ICING", "PENALTY", "PENALTY SHOT" };
 
 /* the cartridge's teams in its art's order (ANA BOS ... WSH WPG ASE ASW): the PC's palette record (pcspr.c's pc_team) and crest */
-static const uint8_t pc_team[NTEAMS] = { 26, 0, 1, 2, 3, 8, 4, 5, 25, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 24, 27 };
+static const uint8_t pc_team[NTEAMS] = { 24, 0, 1, 2, 3, 8, 4, 5, 25, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 17, 19, 20, 21, 22, 23, 27, 26 };
 static const char *const crest_of[NTEAMS] = { "ANA ", "BOS ", "BUF ", "CGY ", "CHI ", "DAL ", "DET ", "EDM ", "FLA ", "HFD ", "LA  ", "MTL ",
                                               "NJ  ", "NYI ", "NYR ", "OTT ", "PHI ", "PIT ", "QUE ", "SJ  ", "STL ", "TB  ", "TOR ", "VAN ",
                                               "WSH ", "WPG ", "ASE ", "ASW " };
