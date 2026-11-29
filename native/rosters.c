@@ -537,6 +537,7 @@ static int read_ini(const char *dir, struct folder *L)
         char *v = eq + 1;
         while (*v == ' ' || *v == '\t') v++;
         if (!strcmp(line, "name")) r = text(v, L->name, (int)sizeof L->name - 1, "name") < 0 ? -1 : 0;
+        else if (!strcmp(line, "order")) r = 0;              /* (the list's order: by_order) */
         else if (!strcmp(line, "playoff_teams")) r = num(v, 18, PLAYOFF_MAX, "playoff_teams", &L->playoff_teams);
         else if (!strcmp(line, "hiscore_screen")) {
             int at[4], n = sscanf(v, "%d,%d %d,%d", &at[0], &at[1], &at[2], &at[3]);
@@ -2294,7 +2295,34 @@ static char list_name[LIST_MAX][512], list_label[LIST_MAX][40];   /* (a folder o
 static const char *list_names[LIST_MAX], *list_labels[LIST_MAX];
 static int list_n;
 
-static int by_name(const void *a, const void *b) { return strcmp(a, b); }
+
+/* a folder's place in the list: rosters.ini's "order = N" (lowest first), else after those, by its name (Abdul 2026-11-29: the modern sets
+ * by season, Opening Night before the Trade Deadline). Read before the list is made, as the folders' names sort */
+static const char *order_root;
+static int set_order(const char *name)
+{
+    char path[600], line[200];
+    snprintf(path, sizeof path, "%.300s/%.200s/rosters.ini", order_root, name);
+    FILE *f = fopen(path, "r");
+    int o = 1 << 20;
+    while (f && fgets(line, sizeof line, f)) {
+        char *p = line;
+        while (*p == ' ' || *p == '\t') p++;
+        if (strncmp(p, "order", 5)) continue;
+        p += 5;
+        while (*p == ' ' || *p == '\t') p++;
+        if (*p++ != '=') continue;
+        o = atoi(p);
+        break;
+    }
+    if (f) fclose(f);
+    return o;
+}
+static int by_order(const void *a, const void *b)
+{
+    int oa = set_order(a), ob = set_order(b);
+    return oa != ob ? (oa < ob ? -1 : 1) : strcmp(a, b);
+}
 
 /* a roster set as the Rosters page tells of it, kept when the list is made (before the cartridge is
  * loaded, perhaps: the players' overall ratings are reckoned when the page asks, with its weights) */
@@ -2712,7 +2740,8 @@ int rosters_list(const char *const **names, const char *const **labels)
         if (stat(path, &st) == 0 || is_package(e->d_name)) snprintf(found[nf++], sizeof found[0], "%.63s", e->d_name);   /* (a folder, or a package) */
     }
     if (d) closedir(d);
-    qsort(found, (size_t)nf, sizeof found[0], by_name);
+    order_root = root;
+    qsort(found, (size_t)nf, sizeof found[0], by_order);
     for (int i = 0; i < nf && n < LIST_MAX; i++) {
         char dir[600];
         struct folder *L;

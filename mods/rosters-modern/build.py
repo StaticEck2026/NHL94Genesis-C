@@ -14,7 +14,8 @@ M = W + '/'
 CART = M + 'cart/'
 SETS = {'opening': ('2025-26 Opening Night', 'opening', '2025-26', 20252026),
         'deadline': ('2025-26 Trade Deadline', 'deadline', '2025-26', 20252026),
-        'current': ('Current (Nov 2026)', 'current', '2026-27', 20262027)}
+        'current': ('26-27 Current', 'current', '2026-27', 20262027)}
+ORDER = {'opening': 1, 'deadline': 2, 'opening27': 3, 'current': 4}   # (rosters.ini's order: the game's list by season, Abdul 2026-11-29)
 EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'current': (20262027, 20252026)}
 # the cartridge team whose songs, matchup colours and banner art a team borrows
 ART = {'ANA': 'ANH', 'BOS': 'BOS', 'BUF': 'BUF', 'CAR': 'HFD', 'CBJ': 'NYR', 'CGY': 'CGY', 'CHI': 'CHI', 'COL': 'QUE',
@@ -306,7 +307,7 @@ def build(key, out):
         os.makedirs(os.path.join(out, 'art', sub), exist_ok=True)
         for t in teams:
             for f in sorted(f for f in os.listdir(src) if pick(t, f)): shutil.copy(src + f, os.path.join(out, 'art', sub, f))
-    open(os.path.join(out, 'rosters.ini'), 'w').write(f"# {title}: the NHL's own rosters and stats (api-web.nhle.com), made by mods/rosters-modern\nname = {title}\nplayoff_teams = 32\n")
+    open(os.path.join(out, 'rosters.ini'), 'w').write(f"# {title}: the NHL's own rosters and stats (api-web.nhle.com), made by mods/rosters-modern\nname = {title}\norder = {ORDER[key]}\nplayoff_teams = 32\n")
     return report
 
 if __name__ == '__main__':
