@@ -13,7 +13,21 @@ from PIL import Image
 L=np.array([0,52,87,116,144,172,206,255])
 def snap(c): c=np.asarray(c,float); return L[np.abs(c[...,None]-L).argmin(-1)]
 def lin(c): c=np.asarray(c,float)/255; return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
-def indexed(rgb, first=5, n=9):
+def solids(im, most=6):
+    """the logo's own flat colours (the SVG's fills, the most used of its opaque pixels), not white or black: kept as they are
+    so the small logo's colours stay the team's (a navy and a red, not the greys and pinks its anti-aliased edges average to)"""
+    a=np.asarray(im); px=a[a[...,3]==255][:,:3]
+    if not len(px): return []
+    s=snap(px).astype(int); keys,cnt=np.unique(s[:,0]*65536+s[:,1]*256+s[:,2],return_counts=True)
+    out=[]
+    for k in keys[np.argsort(-cnt)]:
+        c=np.array([k>>16,(k>>8)&255,k&255])
+        if cnt[list(keys).index(k)]<0.01*len(px): break
+        if (c==255).all() or (c==0).all(): continue
+        out.append(c)
+        if len(out)>=most: break
+    return out
+def indexed(rgb, first=5, n=9, keep=()):
     """rgb (48 x 48) as the logo's indexes: 5 white and 6 black (the setup screen's banners share the logo's palette line: 1-4
     their team's colours, 5 and 6 their letters', as the cartridge's own logos keep them), then the n colours 7-15 that fit it
     best (k-means in linear light, at the Genesis's levels)"""
@@ -21,14 +35,15 @@ def indexed(rgb, first=5, n=9):
     fixed=lin(np.array([[255,255,255],[0,0,0]]))
     q=Image.fromarray(rgb.astype(np.uint8)).quantize(colors=n+2, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     c=lin(np.array(q.getpalette()[:3*(n+2)]).reshape(-1,3))
-    c=c[np.argsort(((c[:,None]-fixed[None])**2*w).sum(-1).min(1))[::-1][:n]].copy()   # (the n furthest from white and black)
+    kp=[np.asarray(k,float) for k in keep][:n]; fixed=np.vstack([fixed]+[lin(k)[None] for k in kp]); n-=len(kp)
+    c=c[np.argsort(((c[:,None]-fixed[None])**2*w).sum(-1).min(1))[::-1][:n]].copy()   # (the n furthest from those kept)
     for _ in range(12):
         a=((px[:,None]-np.vstack([fixed,c])[None])**2*w).sum(-1).argmin(1)
         for k in range(n):
-            m=a==k+2
+            m=a==k+len(fixed)
             if m.any(): c[k]=px[m].mean(0)
     pal=snap(np.where(c<=0.0031308,c*12.92,1.055*np.clip(c,0,1)**(1/2.4)-0.055)*255)
-    pal=np.vstack([[255,255,255],[0,0,0],pal])
+    pal=np.vstack([[255,255,255],[0,0,0]]+[k[None] for k in kp]+[pal])
     d=((px[:,None]-lin(pal)[None])**2*w).sum(-1); idx=(d.argmin(1)+first).reshape(rgb.shape[:2])
     P=Image.fromarray(idx.astype(np.uint8),'P')
     full=[[0,0,0]]*first+pal.astype(int).tolist(); full+=[[0,0,0]]*(16-len(full))
@@ -61,7 +76,7 @@ def drop_marks(im):
 def make(svg, S=48, first=5, pad=1):
     png=cairosvg.svg2png(bytestring=svg, output_width=1024)
     im=Image.open(io.BytesIO(png)).convert('RGBA')
-    im=drop_marks(im)
+    im=drop_marks(im); keep=solids(im)
     bb=im.getbbox(); im=im.crop(bb)
     w,h=im.size; T=(S-2*pad)*8; sc=T/max(w,h)
     im=im.resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
@@ -69,7 +84,29 @@ def make(svg, S=48, first=5, pad=1):
     # area average in linear light: the anti-aliasing
     a=lin(np.asarray(big)[...,:3]).reshape(S,8,S,8,3).mean((1,3))
     rgb=(np.where(a<=0.0031308,a*12.92,1.055*a**(1/2.4)-0.055)*255).clip(0,255)
-    return indexed(rgb, first)
+    return indexed(rgb, first, keep=keep)
+
+def unlin(a): return (np.where(a<=0.0031308,a*12.92,1.055*np.clip(a,0,1)**(1/2.4)-0.055)*255).clip(0,255)
+def average(big, W, H, f=8):
+    """big (W*f x H*f RGBA) averaged down to W x H in linear light, colour weighted by its cover (the anti-aliasing): RGBA"""
+    a=np.asarray(big).astype(float); al=a[...,3:]/255; c=lin(a[...,:3])*al
+    c=c.reshape(H,f,W,f,3).mean((1,3)); al=al.reshape(H,f,W,f,1).mean((1,3))
+    rgb=unlin(np.where(al>0,c/np.maximum(al,1e-9),0))
+    return Image.fromarray(np.dstack([rgb,al[...,0]*255]).round().astype(np.uint8),'RGBA')
+def rgba(svg, W=48, H=48, pad=1, rotate=0):
+    """the logo in full colour, W x H (the game's own pixels: no more), clear round it, its edges anti-aliased by their cover so
+    it blends into whatever it is drawn on (logocolor.c blends it into the frame); rotate: degrees anticlockwise"""
+    png=cairosvg.svg2png(bytestring=svg, output_width=1024)
+    im=drop_marks(Image.open(io.BytesIO(png)).convert('RGBA'))
+    if rotate: im=im.rotate(rotate, expand=True, resample=Image.BICUBIC)
+    im=im.crop(im.getbbox())
+    w,h=im.size; f=8; sc=min((W-2*pad)*f/w,(H-2*pad)*f/h)
+    im=im.resize((max(1,round(w*sc)),max(1,round(h*sc))),Image.LANCZOS)
+    big=Image.new('RGBA',(W*f,H*f),(0,0,0,0)); big.alpha_composite(im,((W*f-im.width)//2,(H*f-im.height)//2))
+    return average(big, W, H, f)
+def on(im, bg):
+    """an RGBA logo shown on a background colour (to look at it as the game shows it)"""
+    b=Image.new('RGBA',im.size,tuple(bg)+(255,)); b.alpha_composite(im); return b.convert('RGB')
 
 def flag(svg, S=48, first=5):
     png=cairosvg.svg2png(bytestring=svg, output_width=1200); im=Image.open(io.BytesIO(png)).convert('RGB')
@@ -95,4 +132,7 @@ if __name__=='__main__':
         for t in T:
             svg=dl(f'https://assets.nhle.com/logos/nhl/svg/{t}_light.svg{q}',f'svg/{t}_{season}.svg')
             make(svg).save(f'{season}/{t}.png')
+            os.makedirs(f'{season}/rgba',exist_ok=True); rgba(svg).save(f'{season}/rgba/{t}.png')   # (full colour, on white: art/logos/rgba)
+            dk=dl(f'https://assets.nhle.com/logos/nhl/svg/{t}_dark.svg{q}',f'svg/{t}_{season}_dark.svg')
+            os.makedirs(f'{season}/dark',exist_ok=True); rgba(dk).save(f'{season}/dark/{t}.png')      # (full colour, on black: art/logos/dark)
     print('ok')

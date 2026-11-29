@@ -403,6 +403,7 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         wide_line(v, y, M, replay ? WIDE_BS : WIDE_ALL, idx);   /* (the instant replay's rink: plane A holds its icons) */
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
+    if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */
     return ow;
 }
 

@@ -12,3 +12,6 @@ int benchfloor_view(void);                 /* a game's rink up in the normal vie
 int benchfloor_rink(const struct mdrt_vdp *vdp, int sx, int sy, int *px, int *r);
 int benchfloor_front(const struct mdrt_vdp *vdp, int sx, int sy);
 uint32_t benchfloor_floor(int px, int r);
+/* the 16:9 sides (pcspr.c pclayers_sides): columns x0..x1 of the screen, which may be past its edges (pic: the screen's column 0) */
+void benchfloor_cols(const struct mdrt_vdp *vdp, uint32_t *pic, int pitch, int x0, int x1, int h, int front,
+                     uint32_t (*want)(const struct mdrt_vdp *, int), uint32_t (*put)(uint32_t));

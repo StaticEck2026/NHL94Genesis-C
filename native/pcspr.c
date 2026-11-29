@@ -1958,17 +1958,25 @@ static void flag_draw(uint32_t *pic, int w, int h, int pitch)
 /* The benches' players. The cartridge paints eleven men on each bench into its rink (plane B: the away team's in its palette line 3,
  * the upper bench; the home team's in line 2, the lower), still. NHL 95 PC's benches are rink objects (SetRinkObject, DrawRinkObjects:
  * slot 12h the home bench, 13h the away): a seated row of men whose heads turn, who drink from a bottle and squirt it, and who stand and
- * cheer when their team scores (SetBoxDoorObject). Here, with the PC sprites on, the painted men are cleared to the bench's floor and
- * eight of the PC's seated men (picture 382, mirrored to face the ice, as its penalty boxes seat him: his back on the bench's back
- * wall at plane x 32, his knees at the boards) are drawn 10 rows apart, the eighth on the bench's end; standing, the PC's 380 / 381 to
- * the skates. The PC's bench logic runs on the host's own random numbers (DecayCrowdLevel: a free slot waits a random time, then picks
+ * cheer (SetBoxDoorObject: a goal, a big check, the game won; bn_tick). Here, with the PC sprites on, the painted men are cleared to
+ * the bench's floor and eight of the PC's seated men (picture 382, mirrored to face the ice, as its penalty boxes seat him: his back on
+ * the bench's back wall at plane x 32, his knees at the boards) are drawn about 10 rows apart (BENCH), the eighth on the bench's end;
+ * standing, the PC's 380 / 381 to the skates. In the 4:3 rink and the wide view's 320 (16:9), and in the 16:9 sides of the instant
+ * replay's 256 (pclayers_sides). The PC's bench logic runs on the host's own random numbers (DecayCrowdLevel: a free slot waits a random time, then picks
  * one of 17 objects: a head turn of one man, a drink, a squirt; its frames every 0Ch ticks, the PC's 30 a second). Drawn only, so
  * nothing in the game changes: frame hashes, replays and online play are the same with it on or off. Only on the normal view's rink,
  * where the picture shows plane B (plane A clear, no sprite over it). */
-enum { BN_MEN = 8, BN_GAP = 10, BN_XOFF = 27, BN_X0 = 26, BN_X1 = 48, BN_R0 = -140, BN_ROWS = 260 };
+enum { BN_MEN = 8, BN_XOFF = 27, BN_X0 = 26, BN_X1 = 48, BN_R0 = -140, BN_ROWS = 260 };
+/* The two benches are painted alike, 136 rows apart: the back's trim, the painted men from the row after it (9, -127), the seat's tan
+ * end (91 ... 96, -45 ... -40), its edge and the black of its front (97 ... 102, -39 ... -34), then the floor. Below the home bench
+ * its gate's hatch starts at row 105; below the away bench the floor goes on into the gap. So the men fill rows 9 ... 104 (-127 ...
+ * -32): the first man's head right under the trim, the eighth man's hips on the seat's tan end and his skates on the floor above
+ * the gate. Seated (27 rows) they are 10 rows apart but one 9; standing (to the skates: 30 rows, the second frame 2 rows up) a
+ * little closer, 9 or 10. */
 static const struct { int16_t top, bottom, clr0, clr1; uint8_t line; } BENCH[2] = {   /* [0] the home bench (lower), [1] the away (upper) */
-    { 14, 113, 9, 102, 2 }, { -122, -23, -127, -34, 3 },     /* (the first man's top, the last row drawn; the painted men's rows) */
+    { 9, 104, 9, 102, 2 }, { -127, -23, -127, -34, 3 },      /* (the first man's top, the last row drawn; the painted men's rows) */
 };
+static const uint8_t bn_seat_at[BN_MEN] = { 0, 10, 20, 30, 39, 49, 59, 69 }, bn_stand_at[BN_MEN] = { 0, 9, 18, 27, 37, 46, 55, 64 };
 static const uint8_t bn_cheer[] = { 97, 97, 98, 98, 97, 97, 98, 98, 99, 99 };   /* (the PC's animations 210 ... 243: frame numbers) */
 static const uint8_t bn_still[] = { 99, 99, 99, 99, 99, 99 };
 static const uint8_t bn_drink[] = { 103, 103, 103, 103, 104, 104 };
@@ -1976,7 +1984,8 @@ static const uint8_t bn_back[] = { 101, 101, 101 }, bn_down[] = { 102, 102, 102 
 static const uint8_t bn_turn_man[7] = { 1, 1, 3, 4, 5, 6, 7 };   /* (the PC's 7 head turn objects, by their row on its bench, on the 8 men) */
 static struct {
     int seen, acc;
-    uint16_t vcount, score[2];
+    uint16_t vcount, score[2], spa[12];
+    int ended, drawn, cup;
     uint32_t rnd;
     struct { int live, step, timer, len, man; const uint8_t *seq; } s[2];
 } BN;
@@ -1991,14 +2000,46 @@ static void bn_spawn(int k)
     else if (id < 16) bn_set(k, bn_down, 3, bn_turn_man[id - 9]);
     else bn_set(k, bn_sip, 4, -1);
 }
+/* NHL 95 PC stands a bench (SetBoxDoorObject: object 87h on the home bench, 88h on the away) at three moments, each seen here in the
+ * game's state as the picture is drawn (the game is not told of it):
+ *   a goal (findpc's goal routine, SetBoxDoorObject(the scorer's side)): the team's score up;
+ *   a big check (FallDown: the victim not facing sideways, the hitter a skater checking hard: SPA 993h, the PC's flip, and
+ *     SetBoxDoorObject(the hitter's side)): a skater's animation turned to the cartridge's flip (SPAflip, picked by its FallDown at
+ *     the same place), so the hitter's bench, the other team's;
+ *   the game's end (clockcont_0, a decided game: SetBoxDoorObject(the away team leads)): the game over (gmode bit 6) with a winner;
+ *   the Stanley Cup handed over (assboxenter, 49D3A: the presenter's temp1 C8h, SPAgvcup / SPAgetcup, assexit, then
+ *     SetBoxDoorObject(the skater's pflags 40h)): with RULE_CUP, the presenter's temp1 turned to C8h (mods/cup.c), so the bench of
+ *     the skater given the cup (his temp2). */
 static void bn_tick(void)
 {
     if (!g.demoflag) { BN.seen = 0; return; }
-    for (int i = 0; i < 2; i++) {                                /* a goal: the scorers' bench stands (SetBoxDoorObject: 87h, 88h) */
+    int replay = (g.sflags2 & HI(sf2replay)) != 0;              /* (the instant replay's flips are the past's) */
+    for (int i = 0; i < 2; i++) {                                /* a goal: the scorers' bench stands */
         uint16_t sc = team_struct(i)->tmscore;
-        if (BN.seen && sc > BN.score[i]) bn_set(i, bn_cheer, 10, -1);
+        if (BN.seen && sc > BN.score[i]) { bn_set(i, bn_cheer, 10, -1); if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: a goal\n", i); }
         BN.score[i] = sc;
     }
+    for (int i = 0; i < 12; i++) {                               /* a big check: the hitter's bench */
+        const struct SortObj *o = sortobj(i);
+        if (BN.seen && !replay && o->SPA == SPAflip && BN.spa[i] != SPAflip) {
+            bn_set((o->pflags & (1 << pfteam)) ? 0 : 1, bn_cheer, 10, -1);
+            if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: a big check (frame %u)\n", (o->pflags & (1 << pfteam)) ? 0 : 1, (unsigned)g.Vcount);
+        }
+        BN.spa[i] = o->SPA;
+    }
+    int ended = (g.gmode & 0x40) != 0;                           /* the game's end: the winners' bench */
+    if (BN.seen && ended && !BN.ended && team_struct(0)->tmscore != team_struct(1)->tmscore) {
+        bn_set(team_struct(1)->tmscore > team_struct(0)->tmscore, bn_cheer, 10, -1);
+        if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: the game won\n", team_struct(1)->tmscore > team_struct(0)->tmscore);
+    }
+    BN.ended = ended;
+    int given = cup_on() && sortobj(15)->temp1 == 0xC8;          /* the cup handed over: the winners' bench once more */
+    if (BN.seen && given && !BN.cup && sortobj(15)->temp2 >= 0 && sortobj(15)->temp2 < 12) {
+        int k = (sortobj(sortobj(15)->temp2)->pflags & (1 << pfteam)) != 0;
+        bn_set(k, bn_cheer, 10, -1);
+        if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: the cup given (frame %u)\n", k, (unsigned)g.Vcount);
+    }
+    BN.cup = given;
     int d = (uint16_t)(g.Vcount - BN.vcount);
     if (!BN.seen || d > 600) {                                   /* (a new game, or the clock went back: quiet benches) */
         BN.seen = 1; BN.acc = 0;
@@ -2030,13 +2071,39 @@ static int bn_seat_px(const spr *s, int j, int i, int turn)
     }
     return crest_flip(s->px[j * s->w + (s->w - 1 - i)]);
 }
+static uint32_t bn_ov[BN_ROWS][BN_X1 - BN_X0];                  /* the men in rink coordinates: plane x BN_X0.., rows BN_R0.. */
+/* the screen's columns [x0, x1) (pic: its column 0; past its edges for the 16:9 sides): the men from bn_ov, the painted men cleared.
+ * want / put as benchfloor_cols's */
+static void bench_cols(const mdrt_vdp *vdp, uint32_t *pic, int pitch, int x0, int x1, int h, int front,
+                       uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
+{
+    uint32_t back = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[vdp->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
+    for (int y = 0; y < h; y++)
+        for (int x = x0; x < x1; x++) {
+            int px, r, b = benchfloor_rink(vdp, x, y, &px, &r);
+            if (px < BN_X0 || px >= BN_X1 || r < BN_R0 || r >= BN_R0 + BN_ROWS) continue;
+            uint32_t c = bn_ov[r - BN_R0][px - BN_X0];
+            if (!c) {                                            /* (no man here: a painted man's pixel goes to the floor) */
+                int k = (b >> 4) == BENCH[1].line ? 1 : (b >> 4) == BENCH[0].line ? 0 : -1;
+                if (k < 0 || (b & 15) == 0 || (b & 15) == 14 || px < 32 || r < BENCH[k].clr0 || r > BENCH[k].clr1) continue;
+                c = benchfloor_floor(px, r);
+                if (!c) c = want_of ? want_of(vdp, vdp->s.reg[7] & 0x3F) : back;
+                else if (put) c = put(c);
+            } else if (put) c = put(c);
+            uint32_t *d = &pic[(long)y * pitch + x];
+            uint32_t want = want_of ? want_of(vdp, b ? b : vdp->s.reg[7] & 0x3F) : b ? 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[b], MDRT_RGB_GPGX) : back;
+            if ((*d | 0xFF000000u) != (want | 0xFF000000u) || (front && benchfloor_front(vdp, x, y))) continue;   /* (covered: a skater, the HUD) */
+            *d = c;
+        }
+}
 static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
     bn_tick();
+    BN.drawn = 0;
     if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !benchfloor_view() || w > 320 || h > 240) return;
     if (!(vdp->s.reg[1] & 0x40) || fade_black || !P.f[380].px || !P.f[381].px || !P.f[382].px) return;
-    static uint32_t ov[BN_ROWS][BN_X1 - BN_X0];                  /* the men in rink coordinates: plane x BN_X0.., rows BN_R0.. */
-    memset(ov, 0, sizeof ov);
+    uint32_t (*ov)[BN_X1 - BN_X0] = bn_ov;
+    memset(bn_ov, 0, sizeof bn_ov);
     const char *force = getenv("PCBENCH_FRAME");                 /* (a test: both benches on one frame, 97 ... 104) */
     for (int k = 0; k < 2; k++) {
         int team = (int)rosters_art(team_struct(k)->tmteam);
@@ -2056,7 +2123,7 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
                 for (int j = 0; j < 30 && j < s->h; j++)
                     for (int i = 0; i < s->w; i++) {
                         int v = s->px[j * s->w + i];
-                        if (v != 255) bn_put(ov, BN_XOFF - 2 + i, top + m * BN_GAP - 3 - (fr == 98 ? 2 : 0) + j, bot, BN_X0, bn_rgb(rec, pal, v));
+                        if (v != 255) bn_put(ov, BN_XOFF - 2 + i, top + bn_stand_at[m] + (fr == 97 ? 2 : 0) + j, bot, BN_X0, bn_rgb(rec, pal, v));
                     }
             continue;
         }
@@ -2065,11 +2132,11 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
             for (int j = 0; j < s->h; j++)
                 for (int i = 0; i < s->w; i++) {
                     int v = bn_seat_px(s, j, i, (fr == 101 || fr == 102) && m == man ? fr : 0);
-                    if (v != 255) bn_put(ov, BN_XOFF + i, top + m * BN_GAP + j, bot, 30, bn_rgb(rec, pal, v));
+                    if (v != 255) bn_put(ov, BN_XOFF + i, top + bn_seat_at[m] + j, bot, 30, bn_rgb(rec, pal, v));
                 }
         if (fr == 103 || fr == 104) {                            /* the last man drinks: the PC's bottle, then its stream */
             const spr *b = &BOB[fr - 103];
-            int t = top + (BN_MEN - 1) * BN_GAP - 1;
+            int t = top + bn_seat_at[BN_MEN - 1] - 1;
             for (int j = 0; j < b->h; j++)
                 for (int i = fr == 104 ? 18 : 0; i < b->w; i++) {
                     int v = b->px[j * b->w + i];
@@ -2081,23 +2148,8 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
                 }
         }
     }
-    uint32_t back = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[vdp->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) {
-            int px, r, b = benchfloor_rink(vdp, x, y, &px, &r);
-            if (px < BN_X0 || px >= BN_X1 || r < BN_R0 || r >= BN_R0 + BN_ROWS) continue;
-            uint32_t c = ov[r - BN_R0][px - BN_X0];
-            if (!c) {                                            /* (no man here: a painted man's pixel goes to the floor) */
-                int k = (b >> 4) == BENCH[1].line ? 1 : (b >> 4) == BENCH[0].line ? 0 : -1;
-                if (k < 0 || (b & 15) == 0 || (b & 15) == 14 || px < 32 || r < BENCH[k].clr0 || r > BENCH[k].clr1) continue;
-                c = benchfloor_floor(px, r);
-                if (!c) c = back;
-            }
-            uint32_t *d = &pic[(long)y * pitch + x];
-            uint32_t want = b ? 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[b], MDRT_RGB_GPGX) : back;
-            if ((*d | 0xFF000000u) != want || benchfloor_front(vdp, x, y)) continue;   /* (covered: a skater, the HUD) */
-            *d = c;
-        }
+    BN.drawn = 1;
+    bench_cols(vdp, pic, pitch, 0, w, h, 1, NULL, NULL);
 }
 
 /* Over the picture the game drew (px: its colours, pic: the same as RGB). The cartridge's own sprites of the objects the PC draws are
@@ -2241,6 +2293,19 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
             if (upic[y * 320 + x] != base[y * 320 + x]) pic[(long)y * pitch + x] = fade_level(upic[y * 320 + x]);
+}
+
+/* The 16:9 picture's sides drawn from the VDP past the screen's edges (wide.c: the instant replay's 256 rink in the wide view): the
+ * bench players and the bench floors there too, as in the middle (the men bench_draw placed this frame). The sides show the planes'
+ * colours through pclayers_rgb, and no plane A. */
+static uint32_t side_put(uint32_t c) { return fadec(c); }
+void pclayers_sides(const mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w, int h)
+{
+    if (!vdp || M <= 0 || fade_black || !(vdp->s.reg[1] & 0x40) || !benchfloor_view()) return;
+    uint32_t *pic = out + M;                                     /* (the screen's column 0) */
+    if (BN.drawn) { bench_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put); bench_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put); }
+    benchfloor_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put);
+    benchfloor_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put);
 }
 
 /* A colour RAM entry as the sides of the 16:9 picture show it (wide.c): white ice, through a fade as above. */
