@@ -163,6 +163,32 @@ static uint32_t over(uint32_t c, uint32_t under, int fade)
 
 static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF; return r > gr + 24 && r > b + 24; }
 
+/* a logo's fade this frame, per component (0 .. 256): its colours on the screen (the palette line the game drew it in) against the
+ * roster set's own for it (logo_colours: what the game loads there). The menus' fades and their palette loads are the game's own
+ * (cramfade, TeamIcons' palcount), not the rink's that pclayers follows: by that the logos went black for 2 to 4 frames as the
+ * setup screen and the matchups came up (#290, found frame by frame) */
+static void logo_fade(const mdrt_vdp *v, int team, int line, int k[3])
+{
+    const uint16_t *L = rosters_team((uint16_t)team)->logo_colours;
+    long cur[3] = { 0, 0, 0 }, unf[3] = { 0, 0, 0 };
+    for (int i = 1; i < 16; i++) {
+        uint32_t a = mdrt_vdp_rgb(v->s.cram[(line * 16 + i) & 63], MDRT_RGB_GPGX), b = mdrt_vdp_rgb(L[i], MDRT_RGB_GPGX);
+        for (int s = 0; s < 3; s++) { cur[s] += a >> (16 - 8 * s) & 255; unf[s] += b >> (16 - 8 * s) & 255; }
+    }
+    long ct = cur[0] + cur[1] + cur[2], ut = unf[0] + unf[1] + unf[2];
+    for (int s = 0; s < 3; s++) {
+        long r = unf[s] ? cur[s] * 256 / unf[s] : ut ? ct * 256 / ut : 256;   /* (a component the logo has none of: as the others) */
+        k[s] = r > 256 ? 256 : (int)r;
+    }
+}
+
+static uint32_t dim(uint32_t c, const int k[3])
+{
+    uint32_t o = c & 0xFF000000u;
+    for (int s = 0; s < 3; s++) o |= (uint32_t)((int)(c >> (16 - 8 * s) & 255) * k[s] / 256) << (16 - 8 * s);
+    return o;
+}
+
 static uint32_t blend(uint32_t c, uint32_t under)
 {
     uint32_t a = c >> 24, out = 0xFF000000u;
@@ -279,6 +305,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     if (!known_any || !(v->s.reg[1] & 0x40)) return;
     const mdrt_vdp *shown = pclayers_vdp();              /* (the PC's skaters: the VDP without the cartridge's sprites they replace) */
     const uint8_t *drawn = pclayers_drawn();             /* (and the pixels they drew: theirs, never the picture's) */
+    const mdrt_vdp *v0 = v;                              /* (its colours as shown: the copy pclayers gives has them without a fade) */
     if (shown) v = shown;
     static const struct tile *chr[2048];
     int any = 0;
@@ -303,6 +330,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     static uint32_t at[WIDE_MAX_W];
     if (w > WIDE_MAX_W) w = WIDE_MAX_W;
     int logos = 0;
+    int fade_team[4] = { -1, -1, -1, -1 }, fade_k[4][3];   /* (each palette line's logo fade this frame: logo_fade) */
     for (int i = 0; i < nplaces; i++) logos |= places[i].kind == KIND_LOGO;
     for (int y = 0; logos && y < h; y++) {               /* the logos placed, a pixel at a time */
         wide_line_at(v, y, idx, at);
@@ -324,13 +352,15 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
             if (!clear && ((F->logo_px[at_px] & 15) != (idx[x] & 15) || (idx[x] >> 4) != (e >> 13 & 3))) continue;
             uint32_t c = F->logo[at_px], a = c >> 24;
             typeof(bg[0][0]) *B = &bg[T->kind][T->team];
-            if (a == 0 || clear) {                           /* (clear: the background, as this frame shows it without the fade) */
-                B->now = B->best = pclayers_unfaded(v, idx[x] ? idx[x] & 0x3F : v->s.reg[7] & 0x3F); B->seen = 1;
+            if (a == 0 || clear) {                           /* (clear: the background, as this frame shows it, its fade too) */
+                B->now = B->best = *o; B->seen = 1;
                 if (a == 0) continue;                        /* (an edge of the picture over a clear pixel: blended over it, below) */
             }
-            /* (over the background without the fade, then faded as the game's colours are: never brighter than the picture round it
-             * while it fades, #290) */
-            *o = pclayers_faded(blend(c, B->seen ? B->now : B->best ? B->best : *o));
+            int line = e >> 13 & 3, team = T->team;
+            if (fade_team[line] != team) { fade_team[line] = team; logo_fade(v0, team, line, fade_k[line]); }
+            /* (the picture faded as the game's own logo is, over the background as this frame shows it: never brighter than the
+             * picture round it while it fades, never black when the game's isn't, #290) */
+            *o = blend(dim(c, fade_k[line]), B->seen ? B->now : B->best ? B->best : *o);
         }
     }
     /* the centre ice: the one placed with the most cells shown (the home team's, which the game draws), as big as the roster set

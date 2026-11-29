@@ -11,9 +11,14 @@ and with --full-logos --real-ice. What the options changed must be:
   3. never a sprite's pixel: the players stay in front of the centre ice (it was drawn over them, #290); with NHL 95 PC's skaters
      too (--pc-sprites) when its disc is found beside build/nhl94 (two more runs; else that part is skipped);
   4. while the rink fades in, no brighter against the rink than when it is up (it stayed at full brightness on a dark rink, #290);
-  5. not a box of black (a fade's tint made the ice look like a line: the ice under the picture came out black, #290).
+  5. not a box of black (a fade's tint made the ice look like a line: the ice under the picture came out black, #290);
+  6. every frame from the setup screen to the opening faceoff (two more runs, each frame kept, deleted after): the pictures as
+     bright against the game's own logo and centre ice as in the frames round them. A glitch is often 1 to 3 frames, so the
+     shots every 4 frames above can miss it (Abdul); the logos went black for 2 to 4 frames as the setup screen and the
+     matchups came up, following the rink's fade instead of their own (#290).
 """
 import os
+import shutil
 import subprocess
 import sys
 
@@ -27,16 +32,17 @@ OUT = os.path.join(ROOT, 'out', 'logocolortest')
 SETUP = range(1240, 1324, 4)          # the setup screen (Start at 1320)
 GAME = range(2440, 2900, 4)           # the rink fading in, the opening faceoff, play
 LAST = 2900
+EVERY = range(1236, 2520)             # each frame: the setup screen, the scouting report, the matchups, the rink fading in, the faceoff
 
 
-def run(name, extra, env=None, log=None):
+def run(name, extra, env=None, log=None, last=LAST, every=4):
     d = os.path.join(OUT, name)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(OUT, name + '.ini'), 'w') as f:      # (the setup screen's: Edmonton at the Rangers, 2025-26's numbers)
         f.write('play_mode=0\nplayers=1\nteam1=16\nteam2=10\nperiod_length=0\ngoalies=0\nuser_records=1\npenalties=2\nline_changes=2\n')
-    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(LAST), '--input', SCRIPT, '--rosters', SET,
+    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', SCRIPT, '--rosters', SET,
                         '--setup-options', os.path.join(OUT, name + '.ini'), '--sram', os.path.join(OUT, name + '.srm'),
-                        '--shots', d, '--every', '4'] + extra, cwd=OUT, env=dict(os.environ, **(env or {})),
+                        '--shots', d, '--every', str(every)] + extra, cwd=OUT, env=dict(os.environ, **(env or {})),
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         sys.exit('nhl94 failed (%d):\n%s' % (r.returncode, r.stderr[-2000:]))
@@ -166,6 +172,30 @@ def main():
     check(not bright, 'while the rink fades in, no brighter than the rink%s'
           % (' (frame %d: the rink %d, the picture %d where %d)' % bright if bright else ''))
     check(not black, 'never a box of black%s' % (' (frame %d: %d of %d pixels)' % black if black else ''))
+
+    each_plain = run('each-plain', [], last=EVERY[-1] + 5, every=1)
+    each_full = run('each-full', ['--full-logos', '--real-ice'], last=EVERY[-1] + 5, every=1)
+
+    def against(f):                                       # (the pictures' brightness against the game's own at their pixels)
+        w, h, a = frame(each_plain, f)
+        _, _, b = frame(each_full, f)
+        at = [i for i in range(w * h) if a[i] != b[i]]
+        own = sum(lum(a[i]) for i in at)
+        return (len(at), sum(lum(b[i]) for i in at) / own if own else None, own / len(at) if at else 0)
+    R = {f: against(f) for f in range(EVERY[0] - 4, EVERY[-1] + 5)}
+    glitch = None
+    for f in EVERY:
+        n, r, own = R[f]
+        if n < 100 or r is None or own < 20:              # (a picture's few pixels, or a screen faded near black)
+            continue
+        rs = sorted(R[g][1] for g in (f - 4, f - 3, f + 3, f + 4) if R[g][0] >= 100 and R[g][1] is not None and R[g][2] >= 20)
+        if len(rs) >= 3 and abs(r - rs[len(rs) // 2]) > 0.4 * rs[len(rs) // 2]:
+            glitch = (f, r, rs[len(rs) // 2])
+            break
+    check(not glitch, 'each frame from the setup screen to the faceoff: the pictures as bright as the game\'s own round them%s'
+          % (' (frame %d: %.2f of the game\'s, around it %.2f)' % glitch if glitch else ''))
+    for d in (each_plain, each_full):                     # (a frame each: 1,300 pictures a run)
+        shutil.rmtree(d, ignore_errors=True)
     print('logocolortest: %s' % ('ok' if not fails else '%d failed' % fails))
     return 1 if fails else 0
 
