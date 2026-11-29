@@ -55,6 +55,7 @@ Run them in this order from the repository's folder. Each one caches what it dow
 8b. `pcjerseys.py <NHL95.iso or a folder with HOMEPALS.BIN, AWAYPALS.BIN and the .PPV banks> <set folder> <season>`:
    `pcjerseys.csv`, every `colours.csv` jersey for NHL 95 PC's sprites (see below).
 9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
+10. `allstar.py <NHL95.iso> sets/current`: adds the 2027 All-Star teams to the 2026-27 sets (again after a rebuild: it replaces its own).
 
 ## Where the lines come from
 
@@ -94,6 +95,15 @@ or darker as the PC's shade is. Numbers coloured alike on every team (skin, skat
 Teams whose jerseys are the same as in 1993-94 (BOS BUF CGY CHI DET EDM LAK MTL NJD NYI NYR OTT PHI TOR) use the
 cartridge's own palettes, the cartridge's dark jersey as home and its white as away (NYI with its waist stripes
 flipped). Vancouver's black, yellow and red jersey is its first alternate.
+
+## The 2027 All-Star teams
+
+The 2027 All-Star Game (Feb 5-6 2027, UBS Arena) is five teams: Canada, the United States, Sweden, Finland and the World.
+`allstar/rosters.csv` is NHL.com's projected rosters (July 2026, 9 skaters and 2 goalies each) until the real ones are
+named after the December fan vote. The game needs 9 forwards and 6 defensemen, so `allstar.py` fills each team out with
+its country's best other NHL players from the Olympic rosters (the World from the other Olympic countries), by their
+ratings in the set. Logos: the flags, and a globe for the World (`allstar/svg/WLD.svg`). They come after the 32 NHL
+teams, not for the cup.
 
 ## The Olympic teams (2026, Milano Cortina, men's)
 
