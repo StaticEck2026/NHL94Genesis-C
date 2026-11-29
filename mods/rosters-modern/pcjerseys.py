@@ -165,6 +165,7 @@ def painted(pc, art, side, d):
                  sock=d['sock_base'], kA=d['sock'][0], kB=d['sock'][1], helmet=d['helmet'] or d['body'])
     out = own(pc, art, side)
     for v, (part, k) in PARTS.items(): out[v - FIRST] = shade(parts[part], k)
+    if d.get('piping'): out[0xA0 - FIRST] = shade(d['piping'], .9)       # (the yoke's line, as Abdul's own jerseys draw it)
     return out
 
 def design_of(season, team, src, pants):
@@ -178,7 +179,7 @@ def design_of(season, team, src, pants):
         if not os.path.exists(f): return None
         im, kind, row = Image.open(f), 'special', 0
         if im.size != (230, 120): return None
-    d = design.read(im, kind, row, src.get('body'))
+    d = design.read(im, kind, row, src.get('body'), src.get('file', ''))
     if d['body'] is None: return None
     if d['pants'] is None: d['pants'] = tuple(pants)
     return d
@@ -213,12 +214,59 @@ def crest(folder, team, name, body):
             cw = wt[sl].reshape(-1, 1); out[r, k] = (rgb[sl].reshape(-1, 3) * cw).sum(0) / cw.sum()   # (the weighted average)
     return out
 
+CHEST = dict(main=(105, 30, 195, 120), special=(58, 18, 108, 56))   # (where the front jersey's crest is in a picture: x0 y0 x1 y1)
+
+def crest_pic(season, team, src, body):
+    """the crest as the jersey's own picture shows it (an alternate's or a special's: a wordmark, an anniversary crest, not the
+    team's logo, Abdul 2026-11-29): what of the chest is off the body colour, framed 5 by 4, as crest() averages it"""
+    import design, jerseys
+    from PIL import Image
+    if 'row' in src:
+        im = jerseys.main_img(season, jerseys.NICK[team]); a = np.asarray(im.convert('RGB')); L, rh = design.layout(a.shape[0])
+        if rh != 225: return None
+        y = design.row_top(a, src['row'], rh); a = a[y:y + rh]; box = CHEST['main']
+    else:
+        f = os.path.join(uniforms.W, 'uni', season, src['file'])
+        if not os.path.exists(f): return None
+        a = np.asarray(Image.open(f).convert('RGB'))
+        if a.shape[:2] != (120, 230): return None
+        box = CHEST['special']
+    x0, y0, x1, y1 = box; c = a[y0:y1, x0:x1].astype(float)
+    bg = np.abs(c - a[y0:y1, 1:2].astype(float)).sum(2) < 20
+    c[bg] = body
+    off = (np.abs(c - np.array(body, float)).sum(2) > 90) & ~bg
+    try:                                                     # (the crest as cut out: cutout.py, Abdul's OK 2026-11-29)
+        import cutout
+        img = jerseys.main_img(season, jerseys.NICK[team]) if 'row' in src else Image.open(os.path.join(uniforms.W, 'uni', season, src['file']))
+        cm = cutout.pieces(img, 'main' if 'row' in src else 'special', src.get('row', 0), src.get('file', '')).get('crest')
+        if cm is not None and cm.any():
+            full = np.asarray(img.convert('RGB')); yy = design.row_top(full, src['row'], 225) if 'row' in src else 0
+            if 'row' in src: cm = cm[yy:yy + 225]
+            ys_, xs_ = np.nonzero(cm)
+            x0, y0, x1, y1 = xs_.min(), ys_.min(), xs_.max() + 1, ys_.max() + 1
+            c = a[y0:y1, x0:x1].astype(float); off = cm[y0:y1, x0:x1].copy(); c[~off] = body
+    except Exception: pass
+    ys, xs = np.nonzero(off)
+    if len(ys) < 12: return None
+    ya, yb, xa, xb = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    w, h = xb - xa, yb - ya                                  # (framed 5:4, centred on it)
+    if w * 4 < h * 5: d = (h * 5 // 4 - w) // 2; xa, xb = xa - d, xb + d
+    else: d = (w * 4 // 5 - h) // 2; ya, yb = ya - d, yb + d
+    pad = np.pad(c, ((40, 40), (40, 40), (0, 0)), mode='edge')
+    rgb = pad[ya + 40:yb + 40, xa + 40:xb + 40]
+    hh, ww = rgb.shape[:2]; out = np.zeros((4, 5, 3)); wt = bold(rgb, max(1, ww // 5), max(1, hh // 4))
+    for r in range(4):
+        for k in range(5):
+            sl = (slice(r * hh // 4, max(r * hh // 4 + 1, (r + 1) * hh // 4)), slice(k * ww // 5, max(k * ww // 5 + 1, (k + 1) * ww // 5)))
+            cw = wt[sl].reshape(-1, 1); out[r, k] = (rgb[sl].reshape(-1, 3) * cw).sum(0) / cw.sum()
+    return out
+
 # Abdul's modern-era jerseys (2026-11-29), each made in one of the PC's slots (pcmodern.txt): which modern jersey each is.
 # (team, jersey, PC slot team, side): jersey 'home' or 'away', or 'alt' for the team's alternate (special or not) whose body is
 # nearest the slot's
 MODERN = [('CAR', 'home', 'HFD', 0), ('LAK', 'home', 'LA', 0), ('LAK', 'away', 'LA', 1), ('DAL', 'alt', 'DAL', 0),
           ('NSH', 'home', 'MTL', 0), ('MIN', 'away', 'NJ', 0), ('NYI', 'home', 'NYI', 0), ('NYI', 'away', 'NYI', 1),
-          ('NYR', 'Centennial', 'NYR', 0), ('NYR', 'Winter Classic', 'NYR', 1), ('GER', 'home', 'OTW', 0), ('UTA', 'home', 'QUE', 0),
+          ('NYR', 'alt', 'NYR', 0), ('NYR', 'Winter Classic', 'NYR', 1), ('GER', 'home', 'OTW', 0), ('UTA', 'home', 'QUE', 0),
           ('UTA', 'away', 'QUE', 1), ('SEA', 'home', 'STL', 0), ('SEA', 'away', 'STL', 1), ('TOR', 'home', 'TOR', 0),
           ('TOR', 'away', 'TOR', 1), ('VAN', 'alt', 'VAN', 0), ('VGK', 'home', 'WSH', 0), ('WPG', 'alt', 'WPG', 0),
           ('ANA', 'home', 'ANH', 0), ('ANA', 'away', 'ANH', 1), ('FLA', 'home', 'FLA', 0), ('FLA', 'away', 'FLA', 1)]
@@ -261,12 +309,27 @@ def rows(pc, season, team, art, folder=None):
         side = min((0, 1), key=lambda s: abs(light[s] - lum(src['body'])))
         d = design_of(season, team, src, uniforms.J[season][team]['pants']) if 'row' in src or 'file' in src else None
         cs = painted(pc, art, side, d) if d else recolour(pc, art, side, src)
-        c = crest(folder, team, name, src['body']) if folder else None
+        c = crest_pic(season, team, src, src['body']) if name not in ('home', 'away') and ('row' in src or 'file' in src) else None
+        if c is None: c = crest(folder, team, name, src['body']) if folder else None
         if c is not None:
             for r in range(4):
                 for k in range(5): cs[CREST[r][k] - FIRST] = [int(round(x)) for x in c[r, k]]
         out.append((name, side, cs))
+    for k, (name, side, cs) in enumerate(out):                          # (a design on an old PC jersey's template, recoloured)
+        tp = TEMPLATE.get((season, team, name))
+        if not tp: continue
+        rec, rs, cmap = tp; base = own(pc, rec, rs); new = [list(c) for c in cs]
+        for v in PARTS:
+            c = base[v - FIRST]; src = min(cmap, key=lambda a: sum(abs(int(x) - int(y)) for x, y in zip(a, c)))
+            new[v - FIRST] = shade(cmap[src], PARTS[v][1]) if lum(cmap[src]) >= 60 else [int(round(x * (.6 + .4 * PARTS[v][1]))) for x in cmap[src]]   # (shaded as the PC's own jerseys are: Abdul, the inaugural record has none)
+        out[k] = (name, rs, new)
     return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season)
+
+# alternates built on an old PC jersey's template (Abdul 2026-11-29: Florida's Hometown Remix is their inaugural jersey's
+# template in other colours): (season, team, jersey): (PC team, side, {the record's colour: the alternate's})
+TEMPLATE = {('2026-27', 'FLA', 'alt1'): ('FLA', 1, {(210, 36, 36): (255, 94, 141), (0, 36, 109): (0, 25, 56),
+                                                    (255, 255, 255): (255, 163, 106), (255, 255, 0): (255, 209, 48),
+                                                    (246, 230, 0): (255, 209, 48), (242, 250, 0): (255, 209, 48)})}
 
 def modern(pc, team, out, pals, names={}, season=''):
     """the rows with Abdul's modern jerseys (MODERN) in place of those built: home, away, the alternate nearest its body, or the
@@ -299,7 +362,18 @@ def modern(pc, team, out, pals, names={}, season=''):
             v, c = kv.split(':'); cs[int(v, 16) - FIRST] = [int(c[i:i + 2], 16) for i in (0, 2, 4)]
         out[k] = (out[k][0], 1 if lum(cs[0xA5 - FIRST]) > 128 else 0, cs)
         if os.environ.get('PCJ_LOG'): print('mockup:', team, f[1], file=sys.stderr)
+    for k, r in enumerate(out):                         # (an alternate wearing the crest of a jersey he made: his crest, its
+        src = CREST_FROM.get(team)                      #  ground the alternate's body; Abdul 2026-11-29, Vegas's black)
+        if not src or not r[0].startswith('alt'): continue                  # (Vegas: every alternate wears the V)
+        h = next((x for x in out if x[0] == src), None)
+        if h is None: continue
+        hb, ab = h[2][0xA5 - FIRST], r[2][0xA5 - FIRST]; cs = [list(c) for c in r[2]]
+        for v in [c for row in CREST for c in row]:
+            c = h[2][v - FIRST]; cs[v - FIRST] = list(ab) if sum(abs(int(x) - int(y)) for x, y in zip(c, hb)) < 60 else list(c)
+        out[k] = (r[0], r[1], cs)
     return out
+
+CREST_FROM = {'VGK': 'home'}
 
 if __name__ == '__main__':
     pc = PC(sys.argv[1]); folder, season = sys.argv[2], sys.argv[3]

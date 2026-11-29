@@ -15,14 +15,14 @@ D = W + '/uni/'
 NAMES = {
     ('2025-26', 'COL'): 'Nordiques', ('2025-26', 'STL'): '1990s Throwback', ('2025-26', 'BOS'): 'Stadium Series',
     ('2025-26', 'CAR'): 'Whalers', ('2025-26', 'TBL'): 'Stadium Series', ('2025-26', 'TOR'): 'St. Pats',
-    ('2025-26', 'FLA'): 'Winter Classic', ('2025-26', 'NYR'): 'Centennial', ('2025-26', 'SJS'): '35th Anniv.',
+    ('2025-26', 'FLA'): 'Winter Classic', ('2025-26', 'NYR'): 'Winter Classic', ('2025-26', 'SJS'): '35th Anniv.',
     ('2025-26', 'MIN'): '25th Anniv.',
     ('2026-27', 'CHI'): 'Centennial', ('2026-27', 'STL'): '1990s Throwback', ('2026-27', 'MTL'): 'Heritage Classic',
     ('2026-27', 'CGY'): 'C of Red', ('2026-27', 'VGK'): 'Original Grey', ('2026-27', 'CAR'): 'Whalers',
     ('2026-27', 'WPG'): 'Heritage Classic', ('2026-27', 'TOR'): 'St. Pats', ('2026-27', 'NYR'): 'Centennial'}
-# specials with no jersey picture of their own: (season, team) -> extra jerseys, as {name, body, trim, pants} (the Rangers' 2026
-# Winter Classic white, a vintage white of their centennial throwback: its colours as Abdul's handcrafted PC jersey has them)
-HAND = {('2025-26', 'NYR'): [dict(name='Winter Classic', body=[255, 246, 218], trim=[[0, 125, 230], [222, 36, 0]], pants=[202, 32, 0])]}
+# specials with no jersey picture of their own: (season, team) -> extra jerseys, as {name, body, trim, pants} (Abdul 2026-11-29:
+# the Rangers' 2025-26 cream special is their 2026 Winter Classic jersey; their blue row is the centennial one)
+HAND = {}
 # a picture that is a close-up, not a jersey: its colours by hand (the Blackhawks' centennial: red, white numbers trimmed gold)
 CLOSE = {('2026-27', 'CHI'): dict(body=[200, 30, 30], trim=[[250, 250, 250], [210, 160, 40]], pants=[10, 10, 10])}
 

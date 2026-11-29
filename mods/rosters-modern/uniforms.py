@@ -102,7 +102,15 @@ def special_rows(season, team, art):
 
 def names(season, team, art):
     """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
-    return {k: j['name'] for k, j in special_rows(season, team, art).items()}
+    out = {k: j['name'] for k, j in special_rows(season, team, art).items()}
+    srcs = sources(season, team, art)
+    for _, k, pal in main_rows(season, team, art):          # (a main picture's alternate with a name of its own)
+        r = srcs.get(tuple(pal), {}).get('row')
+        if k.startswith('alt') and (season, team, r) in ALT_NAMES: out[k] = ALT_NAMES[(season, team, r)]
+    return out
+
+# the main picture's alternates by name, (season, team, picture row from 0): Abdul 2026-11-29
+ALT_NAMES = {('2026-27', 'FLA', 2): 'Hometown Remix', ('2026-27', 'VGK', 2): 'Hometown Remix'}
 
 def main_rows(season, team, art):
     home, away, alts = jerseys(season, team)

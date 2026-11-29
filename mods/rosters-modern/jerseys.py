@@ -29,6 +29,11 @@ def analyse(im):
         # body: torso sides (avoid crest): two boxes
         torso=np.zeros_like(m); torso[15:160,55:160]=True
         body=cols(crop,m&torso)[0][0]
+        y1=design.row_top(a,r,225) if H%225==0 else y0                 # (the belly, under the crest: a jersey as grey as the
+        bp=a[y1+96:y1+112,105:185].reshape(-1,3).astype(int)            #  backdrop reads as its trim round the crest, Columbus's
+        k=bp//32; key=k[:,0]*64+k[:,1]*8+k[:,2]; u,c=np.unique(key,return_counts=True)   # 2026-27 grey, Abdul 2026-11-29)
+        belly=tuple(int(v) for v in bp[key==u[c.argmax()]].mean(0).round())
+        if sum(abs(int(p)-int(q)) for p,q in zip(belly,body))>150: body=belly
         al=cols(crop,m)
         def far(c,ref,t=60): return sum(abs(int(x)-int(y)) for x,y in zip(c,ref))>t
         trims=[c for c,n in al if far(c,body) and n>40]
