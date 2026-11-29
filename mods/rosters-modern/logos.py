@@ -1,8 +1,8 @@
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 """Each team's logo from nhl.com's SVG as the game's 48 x 48 logo (Abdul 2026-11-28: "Use anti aliasing, and more colors"):
 drawn on white as the cartridge's own logos are, its trademark marks left out, averaged down in linear light (the
-anti-aliasing), then the 11 colours the logo's palette has free (5-15: the setup screen keeps 1-4 for the banner) in the
-Genesis's levels. The Olympic flags (olympics/svg) the same way, pixel aligned, in a grey frame."""
+anti-aliasing), with white at 5 and black at 6 (the setup screen's banners share the logo's palette line: 1-4 their team's colours, 5 and 6
+their letters'), then the 9 colours 7-15 that fit it best, in the Genesis's levels. The Olympic flags (olympics/svg) the same way, pixel aligned, in a grey frame."""
 import subprocess
 T="ANA BOS BUF CAR CBJ CGY CHI COL DAL DET EDM FLA LAK MIN MTL NJD NSH NYI NYR OTT PHI PIT SEA SJS STL TBL TOR UTA VAN VGK WPG WSH".split()
 def dl(url,fn):
@@ -13,6 +13,26 @@ from PIL import Image
 L=np.array([0,52,87,116,144,172,206,255])
 def snap(c): c=np.asarray(c,float); return L[np.abs(c[...,None]-L).argmin(-1)]
 def lin(c): c=np.asarray(c,float)/255; return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
+def indexed(rgb, first=5, n=9):
+    """rgb (48 x 48) as the logo's indexes: 5 white and 6 black (the setup screen's banners share the logo's palette line: 1-4
+    their team's colours, 5 and 6 their letters', as the cartridge's own logos keep them), then the n colours 7-15 that fit it
+    best (k-means in linear light, at the Genesis's levels)"""
+    px=lin(rgb).reshape(-1,3); w=np.array([.3,.59,.11])
+    fixed=lin(np.array([[255,255,255],[0,0,0]]))
+    q=Image.fromarray(rgb.astype(np.uint8)).quantize(colors=n+2, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    c=lin(np.array(q.getpalette()[:3*(n+2)]).reshape(-1,3))
+    c=c[np.argsort(((c[:,None]-fixed[None])**2*w).sum(-1).min(1))[::-1][:n]].copy()   # (the n furthest from white and black)
+    for _ in range(12):
+        a=((px[:,None]-np.vstack([fixed,c])[None])**2*w).sum(-1).argmin(1)
+        for k in range(n):
+            m=a==k+2
+            if m.any(): c[k]=px[m].mean(0)
+    pal=snap(np.where(c<=0.0031308,c*12.92,1.055*np.clip(c,0,1)**(1/2.4)-0.055)*255)
+    pal=np.vstack([[255,255,255],[0,0,0],pal])
+    d=((px[:,None]-lin(pal)[None])**2*w).sum(-1); idx=(d.argmin(1)+first).reshape(rgb.shape[:2])
+    P=Image.fromarray(idx.astype(np.uint8),'P')
+    full=[[0,0,0]]*first+pal.astype(int).tolist(); full+=[[0,0,0]]*(16-len(full))
+    P.putpalette([int(v) for c in full for v in c]); return P
 def drop_marks(im):
     """the trademark marks (small separate pieces, tiny beside the logo): cleared"""
     from collections import deque
@@ -38,7 +58,7 @@ def drop_marks(im):
     if not kill: return im
     m=np.zeros(np.asarray(im).shape[:2],bool); m[:H,:W]=np.isin(lab,kill).repeat(f,0).repeat(f,1)
     arr=np.asarray(im).copy(); arr[m]=0; return Image.fromarray(arr)
-def make(svg, S=48, first=5, n=11, pad=1):
+def make(svg, S=48, first=5, pad=1):
     png=cairosvg.svg2png(bytestring=svg, output_width=1024)
     im=Image.open(io.BytesIO(png)).convert('RGBA')
     im=drop_marks(im)
@@ -49,19 +69,9 @@ def make(svg, S=48, first=5, n=11, pad=1):
     # area average in linear light: the anti-aliasing
     a=lin(np.asarray(big)[...,:3]).reshape(S,8,S,8,3).mean((1,3))
     rgb=(np.where(a<=0.0031308,a*12.92,1.055*a**(1/2.4)-0.055)*255).clip(0,255)
-    q=Image.fromarray(rgb.astype(np.uint8)).quantize(colors=n, method=Image.Quantize.MEDIANCUT, kmeans=8, dither=Image.Dither.NONE)
-    pal=np.array(q.getpalette()[:3*n]).reshape(-1,3)
-    pal=np.unique(snap(pal),axis=0)
-    # always pure white (the frame) in the palette
-    if not any((pal==255).all(1)): pal=np.vstack([pal[:n-1],[255,255,255]]) if len(pal)>=n else np.vstack([pal,[255,255,255]])
-    # each pixel to its nearest palette colour (linear light distance)
-    d=((lin(rgb)[:,:,None,:]-lin(pal)[None,None])**2*np.array([.3,.59,.11])).sum(-1)
-    idx=d.argmin(-1)+first
-    P=Image.fromarray(idx.astype(np.uint8),'P')
-    full=[[0,0,0]]*first+pal.tolist(); full+= [[0,0,0]]*(16-len(full))
-    P.putpalette([int(v) for c in full for v in c]); return P
+    return indexed(rgb, first)
 
-def flag(svg, S=48, first=5, n=11):
+def flag(svg, S=48, first=5):
     png=cairosvg.svg2png(bytestring=svg, output_width=1200); im=Image.open(io.BytesIO(png)).convert('RGB')
     w,h=im.size; W=S-4 if w>=h else None
     if w>=h: fw=S-4; fh=max(2,round(fw*h/w))
@@ -73,11 +83,7 @@ def flag(svg, S=48, first=5, n=11):
     canvas=np.full((S,S,3),255.0); y0=(S-fh)//2; x0=(S-fw)//2
     canvas[y0-1:y0+fh+1,x0-1:x0+fw+1]=(116,116,116)          # (a grey frame: the flag's white apart from the logo's)
     canvas[y0:y0+fh,x0:x0+fw]=rgb
-    q=Image.fromarray(canvas.astype(np.uint8)).quantize(colors=n, method=Image.Quantize.MEDIANCUT, kmeans=8, dither=Image.Dither.NONE)
-    pal=np.unique(snap(np.array(q.getpalette()[:3*n]).reshape(-1,3)),axis=0)
-    d=((lin(canvas)[:,:,None,:]-lin(pal)[None,None])**2*np.array([.3,.59,.11])).sum(-1)
-    P=Image.fromarray((d.argmin(-1)+first).astype(np.uint8),'P')
-    full=[[0,0,0]]*first+pal.tolist(); full+=[[0,0,0]]*(16-len(full)); P.putpalette([int(v) for c in full for v in c]); return P
+    return indexed(canvas, first)
 
 if __name__=='__main__':
     here=os.path.dirname(os.path.abspath(__file__))
