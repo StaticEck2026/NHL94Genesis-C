@@ -2791,9 +2791,30 @@ int rosters_banner(int team, uint32_t out[88 * 16])
     struct romsrc s;
     uint8_t px[ART_BANNER_H * ART_BANNER_W];
     uint16_t pal[ART_BANNER_COLOURS];
-    if (!rom_cart || team < 0) return -1;
+    if (!rom_cart || team < 0 || team >= ROSTERS_MAX) return -1;
+    /* the colours TeamIcons gives the banner of the team in play (TeamPalettes, the roster set's): 1 and 2 of its
+     * first, 3 and 4 of its second; 5 white */
+    const struct RosterTeam *R = rosters_team((uint16_t)team);
+    uint16_t ink[6] = { 0, R->matchup[0][1], R->matchup[0][2], R->matchup[1][3], R->matchup[1][4], 0xEEE };
+    if (team < rosters.teams && rosters.banner_tiles[team] && rosters.asset[ART_TeamBitmaps]) {
+        /* a roster set with banners of its own: the one DrawTeamBitmap DMAs for this team (22 tiles, row by row),
+         * in the setup screen's palette line 1 */
+        romsrc_game(&s);
+        uint32_t tiles = rosters.banner_tiles[team], base = rosters.asset[ART_TeamBitmaps], pp = base + rs32(&s, base);
+        uint16_t c[16];
+        for (int k = 0; k < 16; k++) c[k] = k >= 1 && k <= 5 ? ink[k] : rs16(&s, pp + 32 + 2u * (uint32_t)k);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 88; x++) {
+                uint8_t b = rs8(&s, tiles + 32u * (uint32_t)(y / 8 * 11 + x / 8) + 4u * (uint32_t)(y % 8) + (uint32_t)(x % 8 / 2));
+                out[y * 88 + x] = 0xFF000000u | art_rgb(c[x & 1 ? b & 15 : b >> 4]);
+            }
+        return 0;
+    }
+    /* else the cartridge's banner of the team's art team (the team's own number in the cartridge's set) */
+    int art = team < rosters.teams && rosters.block[team] < CART_TEAMS ? rosters.block[team] : team;
     romsrc_cartridge(&s, rom_cart);
-    if (art_banners(&s, team, px, pal) < 0) return -1;
+    if (art_banners(&s, art, px, pal) < 0) return -1;
+    for (int k = 1; k <= 5; k++) pal[ART_BANNER_SETUP + k] = ink[k];
     for (int k = 0; k < 88 * 16; k++) out[k] = 0xFF000000u | art_rgb(pal[px[88 * 16 + k] % ART_BANNER_COLOURS]);
     return 0;
 }

@@ -1705,6 +1705,7 @@ int frontend_sides_shot(const char *path)
     g.teams = 2; g.seats = 2; g.per_team = 2;
     g.team_name[0] = "Away"; g.team_name[1] = "Home";
     sides_team[0] = 10; sides_team[1] = 11;
+    if (getenv("SIDES_SHOT_TEAMS")) sscanf(getenv("SIDES_SHOT_TEAMS"), "%d,%d", &sides_team[0], &sides_team[1]);   /* (a test's two teams) */
     ob_sides_init(&sd, &g, 0, NULL, NULL);
     ob_sides_open(&sd);
     ob_sides_add(&sd, 0, "Keyboard");
