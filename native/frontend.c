@@ -840,8 +840,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_VOICECLIPS (CD_ROWS + 46)                      /* (the new voice clips, mods/voice-clips: voiceclips.c; each role follows its retail voice's row) */
 #define CD_ICETEXT (CD_ROWS + 47)                         /* (with Realistic centre ice: the arena's name round it, art/ice/text) */
 #define CD_ICELINE (CD_ROWS + 48)                         /* (with Realistic centre ice: the season's centre red line, art/ice/line) */
-#define CD_PCPOSES (CD_ROWS + 49)                         /* (NHL 95 PC's poses in the cartridge's style with its sprites: Abdul's backport, genposes.c) */
-#define CD_OPTS (CD_ROWS + 50)
+#define CD_OPTS (CD_ROWS + 49)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -974,7 +973,6 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_HATS) { hats_set(value); return; }
     if (index == CD_PCSPR) { pcspr_set(value); return; }
-    if (index == CD_PCPOSES) { pcspr_gen_set(value); return; }
     if (index == CD_PCREF) { pcspr_ref_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_PCREFPHYS) {                          /* (Visual only: the picture's; Full: RULE_REFEREE, a game rule) */
@@ -1179,11 +1177,6 @@ static void pcspr_no_file(void)
     static char label[64];
     if (done || !pcspr_searched()) return;
     done = 1;
-    if (!pcspr_gen_found()) {                             /* (the PC's poses in the cartridge's style: Abdul's backport folder) */
-        static char gp[96];
-        snprintf(gp, sizeof gp, "%s (no pc_to_genesis_backport folder found)", cd_opts[CD_PCPOSES].label);
-        cd_opts[CD_PCPOSES].label = gp;
-    }
     if (pcspr_found()) {                                  /* (the sprites are there: are the centre ice logos?) */
         static char lg[96];
         if (!pcspr_logos()) { snprintf(lg, sizeof lg, "%s (no logos in the NHL 95 PC files found)", cd_opts[CD_PCLOGO].label); cd_opts[CD_PCLOGO].label = lg; }
@@ -1372,7 +1365,6 @@ static void game_page_init(void)
     static const char *const pcsfx_vals[2] = { "Cartridge", "NHL 95 PC" };
     cd_opts[CD_PCSFX] = (ob_game_opt){ "pc_sfx", "Sound effects", pcsfx_vals, 2, 0, 0, 4 };   /* (NHL 95 PC's hits, boards, posts, puck, skates and whistles) */
     cd_opts[CD_PCSPR] = (ob_game_opt){ "pc_sprites", "PC player sprites", cd_off_on, 2, 0, 0, 4 };
-    cd_opts[CD_PCPOSES] = (ob_game_opt){ "pc_poses_genesis", "PC poses (Genesis sprites)", cd_off_on, 2, 0, 0, 4 };   /* (NHL 95 PC's frames the cartridge never had, in its style) */   /* (NHL 95 PC's skaters and goalies, the cartridge's where the PC has none) */
     cd_opts[CD_PCREF] = (ob_game_opt){ "pc_referee", "Referee on the ice", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's referee skating with the play and dropping the puck) */
     static const char *const ref_phys[3] = { "off", "visual only", "full" };   /* (an older ini's "on" is not one: the default, visual only) */
     cd_opts[CD_PCREFPHYS] = (ob_game_opt){ "pc_referee_bumps", "Referee physics", ref_phys, 3, 1, 0, 4 };   /* (NHL 95 PC's checkcx for the referee: his side only, or in play) */
@@ -1411,7 +1403,6 @@ static void game_page_init(void)
         game_help[CD_PCSFX] = "The game's sound effects. Cartridge: its own. NHL 95 PC: the PC game's, from its disc image, each where the PC game plays it: the checks, the boards and the glass, the posts, the puck off a body or a goalie, the stick, shots and passes, the skates, the whistle at a penalty, the penalty box's beeps and the face off's stick. The PC game's FM effects (the face off's whistle, the puck bouncing on the ice) are not played: the cartridge's stay there, as do the fights' hits. The siren, the horn and the crowd have their own rows.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
         game_help[CD_PCSPR] = "NHL 95 PC's skaters and goalies, from your NHL 95 PC files.";
-        game_help[CD_PCPOSES] = "With the cartridge's sprites: the poses only NHL 95 PC has (the anthem's line-up, its face off stances, the referee, the goalie's PC saves, the blocks, the Cup's presenter) drawn in the Genesis style, from the pc_to_genesis_backport folder (EA-NHL-Tools). Off: the cartridge's nearest frame, and the referee and presenter in NHL 95 PC's own art.";
         game_help[CD_PCREF] = "A referee skating on the ice, NHL 95 PC's, from your NHL 95 PC files.";
         game_help[CD_FIGHTCHEAT] = "A debug aid: with this on, typing F I G H T on the keyboard during a game makes the next check between two skaters start a fight (Fighting must be on). Off in online play.";
         game_help[CD_PCREFPHYS] = "The referee on the ice and the play, as in NHL 95 PC. Visual only: skaters who run into him bump him aside, and play is unchanged. Full: he is in play: skaters bounce off him, the puck deflects off him, a pad player's check knocks him down, and every third knock down is a roughing penalty (a game rule: online, the host's).";
@@ -1485,7 +1476,6 @@ static void game_page_init(void)
     pv[1][CD_PCREFPHYS] = 0;                                                   /* (the PC games' look: not the Sega CD's) */
     pv[2][CD_PCREFPHYS] = 1;                                                   /* (visual only in Recommended: Full changes play) */
     pv[1][CD_PCSPR] = 0;                                                       /* (the PC games' look: not the Sega CD's; off in Recommended until tried) */
-    pv[0][CD_PCPOSES] = pv[1][CD_PCPOSES] = 0; pv[2][CD_PCPOSES] = 1;         /* (the PC's poses in the cartridge's style: on in Recommended; off as the cartridge and the disc are) */
     pv[2][CD_HATS] = 1;                                                        /* (on in Recommended; it does nothing without the SNES ROM) */
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's grey floors: the Genesis's in Cartridge and Sega CD, the PC's in Recommended, Abdul) */
@@ -1525,7 +1515,7 @@ static void game_page_init(void)
         { CD_FAKESHOT + 2, 1 }, { CD_GOALIE, 1 }, { CD_PCTIMING, 1 }, { CD_BENCHFALL, 1 }, { CD_PENALTIES, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 },
         { CD_PCREF, 2 }, { CD_PCREFPHYS, 2 }, { CD_PENCALL, 2 },
-        { CD_PCSPR, 3 }, { CD_PCPOSES, 3 }, { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_BENCHFLOOR, 3 }, { CD_FULLLOGOS, 3 }, { CD_PCLOGO, 3 },
+        { CD_PCSPR, 3 }, { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_BENCHFLOOR, 3 }, { CD_FULLLOGOS, 3 }, { CD_PCLOGO, 3 },
         { CD_ICETEXT, 3 }, { CD_ICELINE, 3 }, { CD_HATS, 3 },
         { CD_PCCLOCK, 4 }, { CD_PCSCORE, 4 }, { CD_PCBOARD, 4 }, { CD_PCPOPUP, 4 }, { CD_TICKER, 4 }, { CD_STARS, 4 }, { CD_CUP, 4 },
         { CD_PCPHOTOS, 4 },

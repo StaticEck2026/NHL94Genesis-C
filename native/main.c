@@ -1259,7 +1259,7 @@ int main(int argc, char **argv)
     }
     if (pccrowd_cli) { pcsong_start(); pcsong_wait(); pcsong_rock_set(1); if (!netopt.on) pcsong_rock_sync(1); }   /* (a run alone: its cues rendered when needed, so the sound is the same each run) */   /* (the PC crowd's organ and rock cues at the whistles) */
     if (pclogo_cli) { if (!pcspr_cli && !pcref_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-logos: no NHL 95 PC files found\n"); return 2; } } pcspr_logo_set(pclogo_cli); }
-    if (pcposes_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_gen_found()) { fprintf(stderr, "--pc-poses: no pc_to_genesis_backport folder found\n"); return 2; } pcspr_gen_set(1); if (getenv("PCPOSES_REPORT")) pcspr_gen_report(); }
+    if (pcposes_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_gen_found()) { fprintf(stderr, "--pc-poses: no pc_to_genesis_backport folder found\n"); return 2; } if (getenv("PCPOSES_REPORT")) pcspr_gen_report(); }
     if (pcref_cli) { if (!pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-ref: no NHL 95 PC sprite files found\n"); return 2; } } pcspr_ref_set(1); pcspr_ref_phys_set(pcref_cli == 2); }
     if (headless && getenv("NHL94_TEST_REPLAYCAM")) native_replay_pass_hook = testcam_pass;   /* (test aid: the replay's right drag) */
     if (getenv("HOLDTEST")) {

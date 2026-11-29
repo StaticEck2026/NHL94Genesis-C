@@ -59,9 +59,8 @@ static struct {
 
 /* NHL 95 PC's poses in the cartridge's style (the Game page's "PC poses (Genesis sprites)", genposes.c): with the cartridge's sprites,
  * where the PC game shows a pose the cartridge has no art for, Abdul's redraw of the PC's frame in its place */
-static SDL_atomic_t GEN_on;
 static int gen_ref_num(int fr);
-static int gen_mode(void) { return SDL_AtomicGet(&GEN_on) && genposes_have() && !(SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found)); }
+static int gen_mode(void) { return genposes_have() && !(SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found)); }
 
 /* the centre ice logos of NHL 95 PC (<ABBR>.MAP / .TIL on the disc and RINK.PAL: tiles of 8 x 8 pixels of 256 colours, colour 255 clear) */
 #define NLOGOS 26
@@ -1313,6 +1312,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     int pf = pc_frame(shownfr);
     if (sc < 12 && !(g.sflags2 & HI(sf2replay))) {              /* (a replay keeps only the frames: pc_frame's for them) */
         int a = faceoff_frame(sc, sortobj(sc));
+        if (gm && !rules[RULE_FACEOFF]) a = -1;                 /* (the cartridge's style: its own face off, but for NHL 95 PC's, RULE_FACEOFF) */
         if (a < 0) a = board_live(sortobj(sc));
         if (a == -2) return 0;                                  /* (the cartridge's bench fall: its own sprite) */
         if (gm && a >= 0 && board_kind(sortobj(sc)->SPA) >= 0 && board_kind(sortobj(sc)->SPA) != 4 && board_kind(sortobj(sc)->SPA) != 5) a = -1;   /* (the cartridge's style: its own falls into the boards) */
@@ -1395,7 +1395,6 @@ void pcspr_gen_report(void)
     fprintf(stderr, "PC poses: %d frames: %d backport, %d another frame in its place, %d none\n", nb + nn + nm, nb, nn, nm);
 }
 
-void pcspr_gen_set(int on) { SDL_AtomicSet(&GEN_on, on ? 1 : 0); }
 int pcspr_gen_found(void) { return SDL_AtomicGet(&P.searched) && genposes_have(); }
 void pcspr_ref_set(int on) { SDL_AtomicSet(&R.on, on ? 1 : 0); }
 void pcspr_ref_phys_set(int on) { SDL_AtomicSet(&R.phys, on ? 1 : 0); }
