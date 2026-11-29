@@ -6,6 +6,9 @@
  *     injury box and the penalty shot box.
  *   Clock and score: its scoreboard's clock (DrawPanelClock), period, scores (DrawPanelScore), crests, line and line energy
  *     (DrawHudPanel, DrawEnergyBar) in place of the clock box and the score box.
+ *   Score box, NHL 92: not the PC's, NHL 92's look in the cartridge's own score box (asked for by the repository's owner): each
+ *     team's crest (crest.c: its logo for the jersey it wears, shrunk in full colour) over its score, the away team's on the left,
+ *     as NHL 92's printscores1 lays it out. It needs no PC files.
  *   Pop-up text: its call banners (DrawCallBanner 66FE2: OFFSIDE, ICING, PENALTY, FACE-OFF ...) in place of the referee
  *     window's text box (prefmes).
  *
@@ -27,6 +30,7 @@
 #include "rules.h"
 #include "symbols_gen.h"
 #include "pcled.h"
+#include "native.h"
 #include "pcspr.h"
 #include "wide.h"
 #include "cardcolor_xfer.h"
@@ -227,7 +231,8 @@ int pcled_searched(void) { return SDL_AtomicGet(&A.searched); }
 int pcled_found(void) { return SDL_AtomicGet(&A.searched) && SDL_AtomicGet(&A.found); }
 void pcled_set(int what, int value) { if (what >= 0 && what < PCLED_N) SDL_AtomicSet(&A.on[what], value < 0 ? 0 : value); }
 static int opt(int what) { return SDL_AtomicGet(&A.on[what]); }
-int pcled_active(void) { return pcled_found() && (opt(PCLED_BOARD) || opt(PCLED_CLOCK) || opt(PCLED_POPUP)); }
+static int score92(void) { return opt(PCLED_SCORE) == PCLED_SCORE_92 && opt(PCLED_CLOCK) != PCLED_CLOCK_PC; }   /* (NHL 95 PC's scoreboard has its own score) */
+int pcled_active(void) { return (pcled_found() && (opt(PCLED_BOARD) || opt(PCLED_CLOCK) || opt(PCLED_POPUP))) || score92(); }
 
 /* ---- the PC's data --------------------------------------------------------------------------- */
 
@@ -278,6 +283,9 @@ typedef struct {
     int score[2], art[2], line_on[2], energy[2], period, min, sec, hund;
     /* the cartridge's own clock and score boxes, for the LED choice: their period label, clock and abbreviations (printscores1, showclock) */
     char cper[8], cclock[8], abbr[2][8];
+    uint32_t crest[2][16 * 16];             /* the NHL 92 score box's: each team's crest for its jersey (crest.c), 0 its key */
+    uint32_t crest_key[2];
+    int crest_ok[2];
     int hor;                                /* the horizontal rink (sfhor): the penalty screen */
     int shown;                              /* a game's rink: the overlays are up */
 } state;
@@ -588,6 +596,16 @@ static void read_board(void)
         snprintf(s->cclock, sizeof s->cclock, "%d:%02d", t / 60 % 100, t % 60);
     }
     for (int i = 0; i < 2; i++) text_of(&rosters_team(team_struct(i)->tmteam)->abbr, s->abbr[i], sizeof s->abbr[i]);
+    if (score92() && (!(g.Vcount & 31) || !s->crest_ok[0] || !s->crest_ok[1]))   /* (the crests: again when the team, its jersey or the roster set changes) */
+        for (int i = 0; i < 2; i++) {
+            static uint32_t logo[48 * 48];
+            uint32_t key;
+            if (team_logo_for_jersey(team_struct(i)->tmteam, i, logo, &key) < 0) { s->crest_ok[i] = 0; continue; }
+            if (s->crest_ok[i] && key == s->crest_key[i]) continue;
+            crest_shrink(logo, 48, 48, 16, s->crest[i]);
+            s->crest_key[i] = key;
+            s->crest_ok[i] = 1;
+        }
 }
 
 void pcled_tick(void)
@@ -712,6 +730,8 @@ static obox boxes[16];
 static int nboxes;
 static uint16_t clockpic[40][72];                            /* the cartridge's clock box as shown (for the LED choice's logo), by the box's own pixels */
 static int clockpic_set;
+static uint16_t scorepic[40][64];                            /* the score box as shown (the NHL 92 one is made of it), its pixels seen */
+static uint8_t scorepic_seen[40][64];
 static int prefmes_cx = -1, prefmes_w;
 #define PREFMES_CX 44                                         /* (columns 1 to 9, under the referee's window at 2 to 8: 4:3 and 16:9 alike) */                                  /* the centre of the cartridge's last frame under the referee (the vertical rink) */
 
@@ -752,7 +772,8 @@ static void find_boxes(const mdrt_vdp *v, int plane, uint32_t base, int pw, int 
 
 static int wanted(int kind)
 {
-    if (kind == BX_CLOCK || kind == BX_SCORE) return opt(PCLED_CLOCK);
+    if (kind == BX_CLOCK) return opt(PCLED_CLOCK);
+    if (kind == BX_SCORE) return opt(PCLED_CLOCK) || score92();
     if (kind == BX_PREFMES) return opt(PCLED_POPUP);
     return opt(PCLED_BOARD);
 }
@@ -769,6 +790,7 @@ const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_
 {
     nboxes = 0;
     clockpic_set = 0;
+    memset(scorepic_seen, 0, sizeof scorepic_seen);
     if (!pcled_active() || !frame_on() || !in_rink() || w > 320 || h > 240) return vdp;
     int cells[4] = { 32, 64, 32, 128 };
     int pw = cells[vdp->s.reg[16] & 3], ph = cells[(vdp->s.reg[16] >> 4) & 3];
@@ -815,6 +837,10 @@ const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_
                     if (b->kind == BX_CLOCK) {
                         int lx = ((cx - b->cx + b->pw) % b->pw) * 8 + (WIDE_AT_X(at[x]) & 7), ly = ((cy - b->cy + b->ph) % b->ph) * 8 + (WIDE_AT_Y(at[x]) & 7);
                         if (lx < 72 && ly < 40) { clockpic[ly][lx] = c; clockpic_set = 1; }
+                    }
+                    if (b->kind == BX_SCORE) {
+                        int lx = ((cx - b->cx + b->pw) % b->pw) * 8 + (WIDE_AT_X(at[x]) & 7), ly = ((cy - b->cy + b->ph) % b->ph) * 8 + (WIDE_AT_Y(at[x]) & 7);
+                        if (lx < 64 && ly < 40) { scorepic[ly][lx] = c; scorepic_seen[ly][lx] = 1; }
                     }
                     break;
                 }
@@ -1080,7 +1106,7 @@ static void led_box(const obox *b, const state *s)
         led_short(l, 1, bx + (W - led_short_w(l, 1)) / 2 + 4, by + H - 4 - 9);
         return;
     }
-    if (b->kind == BX_SCORE && opt(PCLED_SCORE)) {           /* (Score box: one line, as tall as the banner: the away team's then the home team's) */
+    if (b->kind == BX_SCORE && opt(PCLED_SCORE) == PCLED_SCORE_ONE) {           /* (Score box: one line, as tall as the banner: the away team's then the home team's) */
         char a[16], h[16];
         snprintf(a, sizeof a, "%s %d", s->abbr[1], s->score[1] % 100);
         snprintf(h, sizeof h, "%s %d", s->abbr[0], s->score[0] % 100);
@@ -1148,6 +1174,36 @@ static void led_box(const obox *b, const state *s)
     led_text(t, bx + (W - text_width(&A.f2, t)) / 2, logo ? by + 7 : by + (H - 9) / 2);   /* (no logo, as in a power play: the line in the middle) */
 }
 
+/* the NHL 92 score box (penalty.asm printscores1, its 8 x 5 frame at column 24, row 23 as the cartridge's): the cartridge's box as
+ * it was, its inside cleared to its own colour, the away team's crest in columns 1-2 and the home team's in 5-6 of rows 1-2 (16 x 16,
+ * NHL 92's small logos' place: DoSmallLogo), each score under its crest on row 3, in the cartridge's own big digits (its score's
+ * two cells, moved: the away team's from row 1, the home team's from row 3) */
+static void box92(const obox *b, const state *s)
+{
+    int bx = b->x0, by = b->y0;
+    if (!scorepic_seen[20][12]) return;
+    uint32_t inside = 0xFF000000u | mdrt_vdp_rgb(scorepic[20][12], MDRT_RGB_GPGX);
+#define PIC(x, y) (0xFF000000u | mdrt_vdp_rgb(scorepic[y][x], MDRT_RGB_GPGX))
+    for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 64; x++) {
+            if (!scorepic_seen[y][x]) continue;
+            int in = x >= 8 && x < 56 && y >= 8 && y < 32;
+            uint32_t c = in ? inside : PIC(x, y);
+            if (y >= 24 && y < 32 && ((x >= 8 && x < 24) || (x >= 40 && x < 56))) {   /* (the scores) */
+                int sx = 40 + x - (x < 40 ? 8 : 40), sy = x < 40 ? y - 16 : y;
+                if (scorepic_seen[sy][sx]) c = PIC(sx, sy);
+            }
+            put(bx + x, by + y, c);
+        }
+#undef PIC
+    for (int side = 0; side < 2; side++) {
+        if (!s->crest_ok[side]) continue;
+        int cx = bx + (side ? 8 : 40);                    /* (side 1 the visitors: the left) */
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++) put(cx + x, by + 8 + y, s->crest[side][y * 16 + x]);
+    }
+}
+
 void pcled_draw(uint32_t *pic, int w, int h, int pitch)
 {
     if (!pcled_active() || !in_rink()) return;
@@ -1169,11 +1225,13 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
         }
     }
     int ox = wide_hor_frame(w) ? 32 : 0, oy = 0;          /* (the view: the 16:9 horizontal rink is the 256 in the middle) */
-    if (opt(PCLED_CLOCK)) {
+    if (opt(PCLED_CLOCK) || score92()) {
         int drawn = 0;
         for (int i = 0; i < nboxes; i++) {
             const obox *b = &boxes[i];
             if ((b->kind != BX_CLOCK && b->kind != BX_SCORE) || b->x1 < 0) continue;
+            if (b->kind == BX_SCORE && score92()) { box92(b, &s); continue; }
+            if (!opt(PCLED_CLOCK)) continue;
             if (opt(PCLED_CLOCK) >= PCLED_CLOCK_LED) { led_box(b, &s); continue; }
             if (!drawn++) draw_panel(&s);
             int y = (b->y0 + b->y1 + 1) / 2 - 16;

@@ -166,11 +166,14 @@ struct tables {
     uint32_t *colour_pic;                   /* the photos in colour (art/photos/colour/NAME.png): each one's picture, its 48 x 48 RGB */
     uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3];
     int colours;
+    uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO];   /* each team's alternate jerseys' crests (art/logos/dark/ABBR_alt1.png ..., or
+                                                             * art/logos/ABBR_alt1.png), then its logo for black (art/logos/dark/ABBR.png), 0xAARRGGBB: the picture's only */
+    uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1];
 };
 struct built { uint8_t *art; uint32_t size; struct rosters rosters; struct tables *tables; uint64_t hash; };
 static void built_free(struct built *B)
 {
-    if (B->tables) { free(B->tables->colour_pic); free(B->tables->colour_rgb); free(B->tables->full); }
+    if (B->tables) { free(B->tables->colour_pic); free(B->tables->colour_rgb); free(B->tables->full); free(B->tables->alt_logo); }
     free(B->art);
     free(B->tables);
     B->art = NULL;
@@ -793,6 +796,27 @@ static void colour_photos(const struct folder *L, const uint32_t *photo_at, stru
         T->colour_pic[T->colours++] = photo_at[k];
         mdrt_png_free(&p);
     }
+}
+
+/* the folder's alternate jerseys' crests (art/logos/ABBR_alt1.png ... _alt3.png, 48 x 48, as the logo; a jersey without one
+ * shows the team's logo): into T, by team and jersey. One that cannot be read is left out (the terminal says why) */
+static void alt_logos(const struct folder *L, struct tables *T)
+{
+    for (int t = 0; t < L->teams; t++)
+        for (int k = 0; k <= ALTS; k++) {
+            char name[LEN_ABBR + 8];
+            mdrt_png p;
+            if (k < ALTS) snprintf(name, sizeof name, "%s_alt%d", L->t[t].abbr, k + 1);
+            else snprintf(name, sizeof name, "%s", L->t[t].abbr);
+            int r = art_png(L->dir, "logos/dark", name, &p, ART_LOGO, ART_LOGO);   /* (drawn for black: the score box) */
+            if (!r && k < ALTS) r = art_png(L->dir, "logos", name, &p, ART_LOGO, ART_LOGO);
+            if (r < 0) fprintf(stderr, "%s: %s (its logo shown)\n", L->dir, err);
+            if (r <= 0) continue;
+            if (!T->alt_logo && !(T->alt_logo = calloc(ROSTERS_MAX, sizeof *T->alt_logo))) { mdrt_png_free(&p); return; }
+            memcpy(T->alt_logo[t][k], p.rgba, sizeof T->alt_logo[t][k]);
+            T->alt_logo_has[t][k] = 1;
+            mdrt_png_free(&p);
+        }
 }
 
 static int read_pictures(char *t, struct folder *L, const char *dir)
@@ -1659,6 +1683,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         memcpy(B->tables->f4[t], L->t[t].f4, 3);
     }
     if (L->dir[0] && L->dir[0] != '@') colour_photos(L, photo_at, B->tables), full_colour(L, B->tables);   /* (a folder's or a package's: the built-in sets have none) */
+    if (L->dir[0] && L->dir[0] != '@') alt_logos(L, B->tables);
     memcpy(B->tables->seats, L->seats, 16u * (uint32_t)L->rows);
     rs->table[RS_Teamblocksmap] = SYM_Teamblocksmap;
     for (int t = 0; t < L->teams; t++) rs->block[t] = (uint8_t)L->t[t].art;
@@ -1702,13 +1727,15 @@ static int pack_files(const char *dir, mdrt_zip_writer *w, int *count);
 static char next_dir[512];
 
 /* the roster set's in play: its teams' alternate jerseys, its photos in colour (use_built) */
-static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours; } extra;
+static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours;
+                uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO]; uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1]; } extra;
 
 static void extra_free(void)
 {
     free(extra.colour_pic);
     free(extra.colour_rgb);
     free(extra.full);
+    free(extra.alt_logo);
     uint64_t gen = extra.full_gen;
     memset(&extra, 0, sizeof extra);
     extra.full_gen = gen + 1;                              /* (logocolor.c: the pictures it knows are another set's now) */
@@ -1733,6 +1760,12 @@ const struct rosters_full *rosters_full_colour(int team, uint64_t *gen)
 {
     if (gen) *gen = extra.full_gen;
     return extra.full && team >= 0 && team < ROSTERS_MAX ? &extra.full[team] : NULL;
+}
+const uint32_t *rosters_alt_logo(uint16_t team, int k)
+{
+    if (k < 0) k = ALTS;                                  /* (-1: its logo for black) */
+    if (team >= ROSTERS_MAX || k > ALTS || !extra.alt_logo || !extra.alt_logo_has[team][k]) return NULL;
+    return extra.alt_logo[team][k];
 }
 const uint8_t *rosters_colour_photo(uint32_t pic)
 {
@@ -1779,6 +1812,8 @@ static void use_built(struct built *B, const char *dir, const char *name)
     extra.colour_pic = B->tables->colour_pic;
     extra.colour_rgb = B->tables->colour_rgb;
     extra.colours = B->tables->colours;
+    extra.alt_logo = B->tables->alt_logo;
+    memcpy(extra.alt_logo_has, B->tables->alt_logo_has, sizeof extra.alt_logo_has);
     free(B->tables);
     B->tables = NULL;
     art_map_make();
