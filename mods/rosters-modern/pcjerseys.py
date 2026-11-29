@@ -185,18 +185,13 @@ def design_of(season, team, src, pants):
 
 CREST = [[0xC0 + 16 * r + k for k in range(5)] for r in range(4)]   # (the chest's crest: 5 x 4, a colour number each; drawn slanted)
 
-def strong(px, body):
-    """a crest cell's colour: not the average (a thin outline or lettering averages away into the body, Abdul 2026-11-29) but the
-    colour of the cell that stands out most from the jersey, its share of the cell times how far it is from the body, when it
-    covers a tenth of the cell or more"""
-    q = (px // 48).astype(int); key = q[:, 0] * 36 + q[:, 1] * 6 + q[:, 2]
-    best, score = None, 0
-    for u in np.unique(key):
-        sel = px[key == u]; share = len(sel) / len(px)
-        if share < 0.1: continue
-        c = sel.mean(0); sc = share * float(np.abs(c - np.array(body, float)).sum())
-        if sc > score: best, score = c, sc
-    return best if best is not None else px.mean(0)
+def bold(rgb, cw, ch):
+    """each pixel's weight for averaging a crest cell: 1, up to 4 where it stands out from what is round it (a thin line, an
+    outline, a letter's stroke: Abdul 2026-11-29, anti-aliased with the fine detail kept bold, as the centre ice text)"""
+    from scipy.ndimage import uniform_filter
+    r = max(3, (min(cw, ch) // 2) | 1)
+    near = np.stack([uniform_filter(rgb[..., i], r, mode='nearest') for i in range(3)], -1)
+    return 1 + 3 * np.clip(np.abs(rgb - near).sum(-1) / 120, 0, 1)
 
 def crest(folder, team, name, body):
     """the jersey's crest as 4 rows of 5 colours on its body: its alternate's own (art/logos/dark/TEAM_altN.png), else the team's
@@ -211,11 +206,11 @@ def crest(folder, team, name, body):
     if not len(ys): return None
     a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     al = a[..., 3:] / 255; rgb = a[..., :3] * al + np.array(body, float) * (1 - al)      # (on the jersey)
-    h, w = rgb.shape[:2]; out = np.zeros((4, 5, 3))
+    h, w = rgb.shape[:2]; out = np.zeros((4, 5, 3)); wt = bold(rgb, w // 5, h // 4)
     for r in range(4):
         for k in range(5):
-            cell = rgb[r * h // 4:max(r * h // 4 + 1, (r + 1) * h // 4), k * w // 5:max(k * w // 5 + 1, (k + 1) * w // 5)].reshape(-1, 3)
-            out[r, k] = strong(cell, body)
+            sl = (slice(r * h // 4, max(r * h // 4 + 1, (r + 1) * h // 4)), slice(k * w // 5, max(k * w // 5 + 1, (k + 1) * w // 5)))
+            cw = wt[sl].reshape(-1, 1); out[r, k] = (rgb[sl].reshape(-1, 3) * cw).sum(0) / cw.sum()   # (the weighted average)
     return out
 
 # Abdul's modern-era jerseys (2026-11-29), each made in one of the PC's slots (pcmodern.txt): which modern jersey each is.
@@ -294,6 +289,16 @@ def modern(pc, team, out, pals, names={}, season=''):
             for v in (0xBE, 0xBF): cs[v - FIRST] = home[v - FIRST]
         taken.add(k); out[k] = (out[k][0], side, cs)
         if os.environ.get('PCJ_LOG'): print('modern:', team, out[k][0], 'from', slot, 'home' if side == 0 else 'away', file=sys.stderr)
+    for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pcmockups.txt')):   # (his mockups, over all)
+        f = line.split()
+        if line.startswith('#') or len(f) < 3 or f[0] != team: continue
+        k = next((i for i, r in enumerate(out) if r[0] == f[1]), None)
+        if k is None: continue
+        cs = [list(c) for c in out[k][2]]
+        for kv in f[2:]:
+            v, c = kv.split(':'); cs[int(v, 16) - FIRST] = [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+        out[k] = (out[k][0], 1 if lum(cs[0xA5 - FIRST]) > 128 else 0, cs)
+        if os.environ.get('PCJ_LOG'): print('mockup:', team, f[1], file=sys.stderr)
     return out
 
 if __name__ == '__main__':
