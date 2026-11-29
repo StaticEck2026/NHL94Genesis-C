@@ -167,6 +167,9 @@ void olympics_set(int value);
 void olympics_apply(void);
 const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
+const char *rosters_jersey_name(uint16_t team, int k);
+int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
+                                                                     * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);
 const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
@@ -176,6 +179,7 @@ const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's
  * that changes with what it is: 0, -1 */
 int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key);
 int native_jersey_alt(int team, int side);
+int native_jersey_worn(int team, int side);   /* the jersey team wears on side (0 home, 1 visitors): 0 home, 1 away, 2 + k alternate k */
 void native_jerseys_cli(int home, int away);   /* --jerseys H,V: each side's jersey (0 its usual, 1 ... its alternates, then its other one) */  /* frontend.c: the alternate jersey (1 ...) team wears on side as picked on the select-sides screen, 0 none */
 /* a logo shrunk to n x n (crest.c): full colour, anti-aliased (an area average in linear light, its alpha premultiplied), over black,
  * fitted by its outline, with a light rim where its edge is too dark to see on black, then sharpened a little; 0xFFRRGGBB */
@@ -215,10 +219,14 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name);
 /* a team's logo and centre ice in full colour (art/logos/rgba, art/ice/rgba: logocolor.c draws them over the game's own), with the
  * game's own pictures' indexes they go over; NULL: the roster set has none. *gen changes whenever the roster set does */
 #define ROSTERS_FULL_ICE (16 * 8 * 16 * 8)
+#define ROSTERS_LINE_W 256              /* (the centre red line's picture: as long as the rink is wide, centred on the centre dot) */
+#define ROSTERS_LINE_H 6                /* (the game's red line's rows: its 4 and a dithered row each side) */
 struct rosters_full {
     uint8_t logo_px[ART_LOGO * ART_LOGO], ice_px[ROSTERS_FULL_ICE];
     uint32_t logo[ART_LOGO * ART_LOGO], ice[ROSTERS_FULL_ICE];   /* ARGB; ice: ice_rw x ice_rh, centred on the game's centre ice */
-    int ice_w, ice_h, ice_rw, ice_rh, has_logo, has_ice;          /* (ice_w x ice_h: the game's own centre ice, ice_px) */
+    uint32_t text[ROSTERS_FULL_ICE];                              /* (the arena's name round it: as ice, art/ice/text) */
+    uint32_t line[ROSTERS_LINE_W * ROSTERS_LINE_H];               /* (the season's centre red line, art/ice/line: line_w x 6) */
+    int ice_w, ice_h, ice_rw, ice_rh, has_logo, has_ice, has_text, line_w; /* (ice_w x ice_h: the game's own centre ice, ice_px) */
 };
 const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);
 #define ART_PHOTO_BYTES (8 + 2 + 36 * 24)

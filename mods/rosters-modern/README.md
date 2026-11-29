@@ -30,15 +30,18 @@ Run them in this order from the repository's folder. Each one caches what it dow
    `dark/` from the dark SVG (the score box, on black); the Olympic flags too.
 4b. `tfo.py`: thefaceoff.net's NHL centre ice archive, the reference for each team's centre ice: its list and the pictures
    of the sets' seasons (`tfo/`).
-4c. `centre.py` (after `logos.py` and `tfo.py`): each team's centre ice as the team paints it that season, logo only (no
-   text round it), drawn from nhl.com's SVG where the reference shows a logo nhl.com has, else cut from the reference; sized
-   to the faceoff circle and turned as the game's rink runs (its top toward the benches): `ice/rgba/<TEAM>.png` (80 x 64,
-   full colour) and `ice/<TEAM>.png` (the game's own 48 x 32 centre ice in the cartridge's palette). `SEASON` lists the teams
-   whose centre ice is not the primary logo.
+4c. `centre.py` (after `logos.py` and `tfo.py`; needs scipy): each team's centre ice as the team paints it that season, cut
+   from the reference in layers: the logo with the faceoff circle's ring in its own colour (a disc reaching the ring, the logo's
+   own white kept, a logo painted outside the circle kept there) `ice/rgba/<TEAM>.png` 116 x 94, the arena's lettering
+   `ice/text/<TEAM>.png` (the Centre ice arena text option), the centre red line `ice/line/<TEAM>.png` 256 x 6 (the Centre red
+   line option), and `ice/<TEAM>.png` (the game's own 48 x 32 centre ice in the cartridge's palette).
 4d. `classic.py` (after `tfo.py`): the same for the cartridge's teams in 1992-93 and 1993-94, for the cartridge's, the Sega
-   CD's and the built-in 1993-94 roster sets: `centre-ice/<season>/<ABBR>.png` (kept here in `centre-ice/`), which the
-   game reads from `rosters/centre-ice/` next to it: copy the folder there.
+   CD's and the built-in 1993-94 roster sets: `centre-ice/<season>/<ABBR>.png`, `text/`, `line/` (kept here in
+   `centre-ice/`), which the game reads from `rosters/centre-ice/` next to it: copy the folder there.
 5. `jerseys.py`: each team's home, away and alternate jerseys (body, stripes, pants) from nhluniforms.com's pages.
+5b. `specials.py` (after `jerseys.py`): each team's special jerseys of the season (Stadium Series, Winter Classic,
+   Heritage Classic, centennial and anniversary throwbacks, St. Pats ...), from the `<Team>Special<N>.png` pictures on
+   the same pages, with their names for the select-sides screen: `uni/specials.json`.
 6. `photos.py`: each player's head shot of that season and team (a goalie: his NHL action shot cropped to his masked
    head, when it shows him with that team), on the cards' dark background, as the game's 8-grey photo
    (`art/photos/P<id>.png`) and its colour face (`art/photos/colour/P<id>.png`). Needs mediapipe and its pose
@@ -47,6 +50,8 @@ Run them in this order from the repository's folder. Each one caches what it dow
    nhl.com's own SVG where it has one (CGY's, TBL's), else cut from nhluniforms.com's jersey picture. No file: the primary logo.
 7. `dfo.py`: today's line combinations from DailyFaceoff, for the Current set; writes `dfo.json`.
 8. `build.py`: the folders: teams, players, goalies, lines (`lines.py`), pictures, colours (`uniforms.py`), logos, centre ice.
+8b. `pcjerseys.py <NHL95.iso or a folder with HOMEPALS.BIN, AWAYPALS.BIN and the .PPV banks> <set folder> <season>`:
+   `pcjerseys.csv`, every `colours.csv` jersey for NHL 95 PC's sprites (see below).
 9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
 
 ## Where the lines come from
@@ -73,8 +78,16 @@ Team ratings come from points percentage, goals for and against, power play and 
 
 The cartridge's skater sprites take their jersey from 16 colours: 3 to 5 the pants, 8 and 9 the stripes, 10 the
 second stripe, 11 to 13 the jersey (light, main, dark); skin, stick and gloves stay the art team's. `colours.csv`
-has `home` (the dark jersey, as teams wear now), `away` (the white) and `alt1` ... `alt3`, which the select-sides
-screen offers when the Game page's **Alternate jerseys** is on.
+has `home` (the dark jersey, as teams wear now), `away` (the white) and `alt1` ... `alt8`, which the select-sides
+screen offers when the Game page's **Alternate jerseys** is on: first the alternates of nhluniforms.com's main picture,
+then the season's special jerseys (`specials.py`), each under its own name (the `name` column).
+
+NHL 95 PC's sprites (the Game page's **PC sprites**) paint the uniform with colour numbers 0x90 to 0xFF, each a part
+in one shade, which a team's PC record colours. `pcjerseys.py` gives every jersey its own: the art team's record whose
+jersey is as light, each number's part found on that record (0xB1 and 0xB4 the pants, 0xA5's colour family the body,
+the other families, the most used first, the two stripes) and painted in the modern jersey's colour, as much lighter
+or darker as the PC's shade is. Numbers coloured alike on every team (skin, skates) stay. The teams that wear the
+1993-94 jerseys wear the PC's own records (its dark one home), Vancouver's black, yellow and red alternate too.
 
 Teams whose jerseys are the same as in 1993-94 (BOS BUF CGY CHI DET EDM LAK MTL NJD NYI NYR OTT PHI TOR) use the
 cartridge's own palettes, the cartridge's dark jersey as home and its white as away (NYI with its waist stripes

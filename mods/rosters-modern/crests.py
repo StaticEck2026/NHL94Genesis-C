@@ -59,17 +59,24 @@ def fill_holes(m):
 
 def cut(im, row, body):
     """the crest on the chest of the jersey in that row (x 95-215, y 15-115 of the row's 225), on white"""
+    return cut_box(im, row * 225 + 15, 95, 100, 120, body, 45, 60)
+
+def cut_special(path, body):
+    """the crest on the chest of a special jersey's picture (specials.py's: 230 x 120, the front at the left; its chest x 48-108,
+    y 6-50)"""
+    return cut_box(Image.open(path).convert('RGB'), 6, 48, 44, 60, body, 18, 30, least=8)
+
+def cut_box(im, y0, x0, H, Wd, body, cy, cx, least=25):
+    """the crest in the picture's box (y0, x0, H x Wd) on a jersey's body colour: the big piece nearest (cy, cx), and what lies by it"""
     a = np.asarray(im).astype(int)
-    y0, x0 = row * 225 + 15, 95
-    box = a[y0:y0 + 100, x0:x0 + 120]; H, Wd = box.shape[:2]
+    box = a[y0:y0 + H, x0:x0 + Wd]; H, Wd = box.shape[:2]
     m = np.abs(box - np.array(body)).sum(-1) > 75
     lab, boxes = components(m)
     def edge(b): return b[3] == 0 or b[4] == Wd - 1 or b[2] == H - 1       # (sleeves, stripes, the background: off the chest)
-    cy, cx = 45, 60                                      # (the crest: the big piece nearest the chest's middle, and what lies by it)
     best = None
     for i, b in enumerate(boxes[1:], 1):
         n, ya, yb, xa, xb = b
-        if n < 25 or edge(b) or n > 0.45 * H * Wd: continue
+        if n < least or edge(b) or n > 0.45 * H * Wd: continue
         d = abs((ya + yb) / 2 - cy) + abs((xa + xb) / 2 - cx) - 1.5 * n ** 0.5
         if best is None or d < best[0]: best = (d, i)
     if best is None: return None
@@ -118,3 +125,7 @@ if __name__ == '__main__':
                 rgb = cut(im, row, js[row]['body'])
                 if rgb is None: print(t, season, name, 'no crest'); continue
                 small(rgb).save(fn); print(t, season, name, 'row', row, rgb.shape[:2])
+            for name, j in uniforms.special_rows(season, t, ART[t]).items():   # (the special jerseys: cut from their own pictures)
+                rgb = cut_special(W + f'/uni/{season}/{j["file"]}', j['body']) if 'file' in j and t != 'NYR' else None   # (NYR's: a diagonal wordmark)
+                if rgb is None or min(rgb.shape[:2]) < 10: print(t, season, name, j['name'], 'no crest: the primary'); continue
+                small(rgb).save(W + f'/logos/{key}/dark/{t}_{name}.png'); print(t, season, name, j['name'], rgb.shape[:2])

@@ -6,6 +6,8 @@ colours (found by painting each index): 3-5 pants (outline, shade, main), 8-9 th
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 import json, csv, sys
 J = json.load(open(W + '/uni/jerseys.json'))
+SPECIALS = json.load(open(W + '/uni/specials.json')) if os.path.exists(W + '/uni/specials.json') else {}
+ALTS = 8                                                 # (native/rosters.c's ALTS)
 CART = {(r['team'], r['palette']): [int(w, 16) for w in r['colours'].split()] for r in csv.DictReader(open(W + '/cart/colours.csv'))}
 
 def q(rgb):
@@ -21,18 +23,23 @@ def black(c): return max(c) < 60
 def body3(b):
     if white(b): return q(scale(b, .8)), 0xEEE, q(scale(b, .64))
     if black(b): return 0x444, 0x222, 0x000
-    m = q(b); l = q([min(255, c * 1.3 + 25) for c in b]); d = q(scale(b, .6))
-    if l == m: l = q([min(255, c + 70) for c in b])
-    if d == m: d = 0x000
+    m = q(b); l = q(scale(b, .8)); d = q(scale(b, .6))      # (11 a step darker than the main, 13 darker still: the cartridge's own
+    if l == m: l = q(scale(b, .7))                           #  jerseys, e.g. Detroit's red 0008 000A 0006; Abdul 2026-11-29)
+    if d == l: d = q(scale(b, .45))
+    if d == l: d = 0x000
     return l, m, d
 
-def stripes(body, trim):
+def stripes_rgb(body, trim):
+    """the two stripe colours (the first, the second) a jersey's trim gives"""
     def midgrey(t): return max(t) - min(t) < 25 and 50 < lum(t) < 200      # (anti-aliasing between the jersey and white or black)
     ok = [t for t in trim if dist(t, body) > 90 and not (abs(lum(t) - lum(body)) < 40 and dist(t, body) < 130)]
     ok = [t for t in ok if not midgrey(t)] + [t for t in ok if midgrey(t)]
     a = ok[0] if ok else ([0, 0, 0] if lum(body) > 128 else [255, 255, 255])
     rest = [t for t in ok[1:] if dist(t, a) > 90]
-    b = rest[0] if rest else a
+    return a, (rest[0] if rest else a)
+
+def stripes(body, trim):
+    a, b = stripes_rgb(body, trim)
     def two(c):
         if black(c): return 0x000, 0x222
         if white(c): return 0xCCC, 0xEEE
@@ -67,6 +74,37 @@ def flip_stripes(c):
     c = list(c); c[9], c[10] = c[10], c[9]; c[8] = shade(c[9]); return c
 
 def rows(season, team, art):
+    """home, away, alt1 ... (the main picture's), then the season's special jerseys (specials.py), at most ALTS alternates"""
+    out = main_rows(season, team, art)
+    for j in SPECIALS.get(season, {}).get(team, []):
+        pal = palette(art, j, j['pants'])
+        if all(pal != o[2] for o in out) and len(out) - 2 < ALTS: out.append((team, f'alt{len(out) - 1}', pal))
+    return out
+
+def sources(season, team, art):
+    """{a row's 16 colours (tuple): its jersey's body, stripes and pants in full colour, and where its picture is (row: of the main
+    picture; file: a special's)} for the rows made from nhluniforms.com's pictures (pcjerseys.py: the PC's jerseys); a row from the
+    cartridge's colours has none"""
+    out = {}; p = J[season][team]['pants']
+    for j, pants, at in [(x, x.get('pants', p), dict(row=i)) for i, x in enumerate(J[season][team]['jerseys'])] + [(x, x['pants'], dict(file=x['file'])) for x in SPECIALS.get(season, {}).get(team, []) if 'file' in x]:
+        a, b = stripes_rgb(j['body'], j['trim'])
+        out.setdefault(tuple(palette(art, j, pants)), dict(body=list(j['body']), s1=list(a), s2=list(b), pants=list(pants), **at))
+    return out
+
+def special_rows(season, team, art):
+    """{altN: its special jersey (specials.json's: name, file, body, trim, pants)}"""
+    out = main_rows(season, team, art); got = {}
+    for j in SPECIALS.get(season, {}).get(team, []):
+        pal = palette(art, j, j['pants'])
+        if all(pal != o[2] for o in out) and len(out) - 2 < ALTS:
+            out.append((team, f'alt{len(out) - 1}', pal)); got[out[-1][1]] = j
+    return got
+
+def names(season, team, art):
+    """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
+    return {k: j['name'] for k, j in special_rows(season, team, art).items()}
+
+def main_rows(season, team, art):
     home, away, alts = jerseys(season, team)
     if team in SAME:
         h, a = list(CART[(SAME[team], 'away')]), list(CART[(SAME[team], 'home')])
@@ -74,16 +112,19 @@ def rows(season, team, art):
         out = [(team, 'home', h), (team, 'away', a)]
         p = J[season][team]['pants']
         for x in alts:                                   # (its alternates: nhluniforms.com's, unless one is the old home or away)
-            pal = palette(art, x, p)
+            pal = palette(art, x, x.get('pants', p))
             if all(pal != o[2] for o in out) and dist(x['body'], home['body']) > 40 and len(out) < 5: out.append((team, f'alt{len(out) - 1}', pal))
+        for x in alts:                                   # (then those the colour of its home, gold fringe or other trim: after, so the
+            pal = palette(art, x, x.get('pants', p))                     #  alternates numbered before keep their numbers; Abdul 2026-11-29)
+            if all(pal != o[2] for o in out) and len(out) - 2 < ALTS: out.append((team, f'alt{len(out) - 1}', pal))
         return out
     p = J[season][team]['pants']
-    out = [(team, 'home', palette(art, home, p)), (team, 'away', palette(art, away, p))]
+    out = [(team, 'home', palette(art, home, home.get('pants', p))), (team, 'away', palette(art, away, away.get('pants', p)))]
     if team == 'VAN':                                    # (its black one: the cartridge's away)
         alts = [x for x in alts if not black(x['body'])]
         out.append((team, 'alt1', list(CART[('VAN', 'away')])))
     for a in alts:                                       # (an alternate that looks as home or away, or another alternate, is not one)
-        pal = palette(art, a, p)
+        pal = palette(art, a, a.get('pants', p))
         if all(pal != o[2] for o in out) and sum(1 for o in out if o[1].startswith('alt')) < 3: out.append((team, f'alt{sum(1 for o in out if o[1].startswith("alt")) + 1}', pal))
     return out
 

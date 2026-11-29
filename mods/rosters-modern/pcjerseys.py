@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Each team's jerseys for NHL 95 PC's sprites (the Game page's "PC sprites"): pcjerseys.csv, a row for each colours.csv jersey
+(home, away, alt1 ...). The PC paints a skater with colour numbers 0x90 ... 0xFF, each a part of the uniform in one shade (the
+sleeves' bands, the body, the pants, the crest ...), which its team record (HOMEPALS.BIN / AWAYPALS.BIN) colours. A modern jersey
+is the record of its art team (teams.csv's art) whose body is as light, each number recoloured: its part on that record (PANTS the
+pants, BODY's colour family the body, the other families by how much of the sprites they paint the first and second stripe) in
+the modern jersey's colour (nhluniforms.com's, uniforms.sources), as much lighter or darker as the PC's shade is than its family's
+main colour. Numbers the same on every team (skin, skates, sticks) stay. A team that wears the cartridge's 1993-94 jerseys
+(uniforms.SAME) wears the PC's own records for its home and away (the dark one home now, the white away).
+
+    python3 pcjerseys.py <NHL95.iso, or a folder with HOMEPALS.BIN, AWAYPALS.BIN and the .PPV banks> <set folder> <season>
+
+The colours are written, not the PC's records (the player's own files, never shipped): the game takes the remap from its record."""
+import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import csv, io
+import numpy as np
+import uniforms
+
+PCN = 'BOS BUF CGY CHI DET EDM HFD LA DAL MTL NJ NYI NYR OTW PHI PIT QUE STL SJ TB TOR VAN WSH WPG ANH FLA ASW ASE'.split()   # (95 PC's awards table's order)
+FIRST = 0x90                                             # (the uniform's colour numbers: 0x90 ... 0xFF)
+PANTS = (0xB1, 0xB4)                                     # (the pants' colour numbers: the most of the legs)
+BODY = 0xA5                                              # (the jersey's body, its most used shade)
+
+def pc_files(src):
+    """HOMEPALS.BIN, AWAYPALS.BIN, then the sprite banks (000_049.PPV ...)"""
+    if src.lower().endswith('.iso'):
+        import pycdlib
+        iso = pycdlib.PyCdlib(); iso.open(src); out = []
+        def get(n):
+            b = io.BytesIO(); iso.get_file_from_iso_fp(b, iso_path='/' + n + ';1'); return b.getvalue()
+        names = [f.split(';')[0] for _, _, fs in iso.walk(iso_path='/') for f in fs if f.endswith('.PPV;1') and f[0].isdigit()]
+        return get('HOMEPALS.BIN'), get('AWAYPALS.BIN'), [get(n) for n in names]
+    names = [n for n in os.listdir(src) if n.upper().endswith('.PPV') and n[0].isdigit()]
+    return (open(os.path.join(src, 'HOMEPALS.BIN'), 'rb').read(), open(os.path.join(src, 'AWAYPALS.BIN'), 'rb').read(),
+            [open(os.path.join(src, n), 'rb').read() for n in names])
+
+def counts(banks):
+    """how many of the sprites' pixels each colour number paints (SHPI banks of SPIT shapes, PackBits-like runs)"""
+    n = np.zeros(256, int)
+    for b in banks:
+        if b[:4] != b'SHPI': continue
+        for i in range(int.from_bytes(b[8:12], 'little')):
+            off = int.from_bytes(b[20 + 8 * i:24 + 8 * i], 'little')
+            if b[16 + 8 * i:17 + 8 * i] == b'!' or off + 16 > len(b): continue
+            w, h = int.from_bytes(b[off + 4:off + 6], 'little'), int.from_bytes(b[off + 6:off + 8], 'little')
+            j, got = off + 16, 0
+            while got < w * h and j < len(b):
+                c = b[j]; j += 1
+                if c == 0: break
+                if c >= 128:
+                    for x in b[j:j + 256 - c]: n[x] += 1
+                    got += 256 - c; j += 256 - c
+                else: n[b[j]] += c; got += c; j += 1
+    n[255] = 0
+    return n
+
+def g2rgb(w): return np.array([(w & 15) / 14, ((w >> 4) & 15) / 14, ((w >> 8) & 15) / 14]) * 255
+def lum(c): return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+def kind(c):
+    """black, white, grey, or (for a colour) its hue in degrees"""
+    import colorsys
+    mx, mn = max(c), min(c)
+    if mx < 70: return 'black'
+    if (mx - mn) / mx < 0.22: return 'white' if mx > 165 else 'grey'
+    return colorsys.rgb_to_hsv(*(x / 255 for x in c))[0] * 360
+
+def families(cs, n):
+    """{v: its family}: colours of one kind together, a colour's shades (hues within 28 degrees of the family's first, the
+    most used) one family"""
+    fam, firsts = {}, []
+    for v in sorted(cs, key=lambda v: -n[v]):
+        k = kind(cs[v])
+        for i, f in enumerate(firsts):
+            if (isinstance(k, str) and k == f) or (not isinstance(k, str) and not isinstance(f, str) and min(abs(k - f), 360 - abs(k - f)) < 28):
+                fam[v] = i; break
+        else: fam[v] = len(firsts); firsts.append(k)
+    return fam
+
+def fixed(side, recs):
+    """the records with Abdul's fixes to NHL 95 PC's jerseys (native/pcpalfix.c's table, the bytes he changed) over the disc's"""
+    import re
+    b = bytearray(recs)
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'native', 'pcpalfix.c')).read()
+    for s, t, at, v in re.findall(r'\{ (\d), +(\d+), +(\d+), 0x([0-9A-F]{2}) \}', src):
+        if int(s) == side: b[int(t) * 448 + int(at)] = int(v, 16)
+    return bytes(b)
+
+class PC:
+    def __init__(self, src):
+        h, a, banks = pc_files(src)
+        self.disc = [[B[t * 448:(t + 1) * 448] for t in range(28)] for B in (h, a)]
+        h, a = fixed(0, h), fixed(1, a)                  # (Abdul's fixes over the disc's: native/pcpalfix.c)
+        self.recs = [[B[t * 448:(t + 1) * 448] for t in range(28)] for B in (h, a)]
+        self.n = counts(banks)
+        real = [t for t in range(28) if PCN[t] not in ('ASE', 'ASW')]
+        self.const = set()                               # (numbers coloured alike on every team)
+        for v in range(FIRST, 256):
+            cs = [self.colour(s, t, v) for s in (0, 1) for t in real]
+            if any(c is None for c in cs) or np.ptp(np.array(cs), 0).max() < 12: self.const.add(v)
+    def colour(self, side, t, v):
+        rec = self.recs[side][t]; s = rec[192 + v]
+        if s < 128: return None
+        return np.array([min(255, (x & 63) * 255 / 63) for x in rec[(s - 128) * 3:(s - 128) * 3 + 3]])
+    def roles(self, side, t):
+        """{v: (role, its family's main colour)}: the pants (PANTS), the body (BODY's family), then by how much of the sprites each
+        other family paints the first stripe, the second (and the rest the second's)"""
+        cs = {v: self.colour(side, t, v) for v in range(FIRST, 256) if v not in self.const and self.colour(side, t, v) is not None}
+        fam = families(cs, self.n)
+        area = {}
+        for v, f in fam.items():
+            if v not in PANTS: area[f] = area.get(f, 0) + self.n[v]
+        order = sorted(area, key=lambda f: (f != fam.get(BODY, -1), -area[f]))   # (the body's first: BODY's family)
+        def main(vs):
+            vs = [v for v in vs if self.n[v]]
+            return cs[max(vs, key=lambda v: self.n[v])] if vs else cs[vs[0]] if vs else np.array([128, 128, 128])
+        out = {}
+        for v, f in fam.items():
+            if v in PANTS: role, ref = 'pants', main([u for u in PANTS if u in cs])
+            else:
+                k = order.index(f); role = ('body', 's1', 's2')[min(k, 2)]
+                ref = main([u for u in fam if fam[u] == f and u not in PANTS])
+            out[v] = (role, ref)
+        return out
+    def body(self, side, t):
+        r = self.roles(side, t)
+        return next((ref for role, ref in r.values() if role == 'body'), np.array([128, 128, 128]))
+
+def recolour(pc, art, side, src):
+    """the 112 colours (0x90 ... 0xFF) of the art team's record for side, its parts in src's colours ({body, s1, s2, pants})"""
+    t = PCN.index(art); roles = pc.roles(side, t); out = []
+    for v in range(FIRST, 256):
+        c = pc.colour(side, t, v)
+        if c is None: out.append([0, 0, 0]); continue
+        if v not in roles: out.append([int(x) for x in c]); continue
+        part, ref = roles[v]
+        k = min(1.35, max(0.45, (lum(c) + 24) / (lum(ref) + 24)))
+        out.append([int(min(255, round(x * k))) for x in src[part]])
+    return out
+
+# the sprites' colour numbers by the part of the uniform they paint and their shade (the PC's own records: the median of each
+# number's lightness against its part's lightest, over the 28 teams' home and away), read off the anthem picture (frame 369) and
+# the rest: the upper sleeve, its three stripes shoulder to cuff and the lower sleeve; the shoulders (yoke); the body; the waist's
+# three bands top to bottom; the pants, their side stripes; the sock, its two bands top to bottom; the helmet
+PARTS = {0x9C: ('upper', 1), 0x9D: ('upper', .87), 0x9E: ('upper', .7),
+         0x99: ('sA', 1), 0x9A: ('sA', .85), 0x9B: ('sA', .7), 0x96: ('sB', .63), 0x97: ('sB', .8), 0x98: ('sB', 1),
+         0x93: ('sC', 1), 0x94: ('sC', .87), 0x95: ('sC', .7), 0x90: ('cuff', .7), 0x91: ('cuff', .86), 0x92: ('cuff', 1),
+         0x9F: ('yoke', .9), 0xA0: ('yoke', .8), 0xA1: ('yoke', .88), 0xA2: ('yoke', 1), 0xA3: ('yoke', .8),
+         0xA4: ('body', .9), 0xA5: ('body', 1), 0xA6: ('body', .87), 0xA7: ('body', .7),
+         0xA8: ('wA', 1), 0xA9: ('wA', .86), 0xAA: ('wA', .7), 0xAB: ('wB', 1), 0xAC: ('wB', .83), 0xAD: ('wB', .7),
+         0xAE: ('wC', 1), 0xAF: ('wC', .87), 0xB0: ('wC', .7),
+         0xB1: ('pants', .75), 0xB4: ('pants', 1), 0xB2: ('ps2', 1), 0xB3: ('ps1', 1),
+         0xB5: ('sock', 1), 0xB6: ('sock', .86), 0xB7: ('sock', .7), 0xB8: ('kA', 1), 0xB9: ('kA', .85), 0xBA: ('kA', .7),
+         0xBB: ('kB', 1), 0xBC: ('kB', .8), 0xBD: ('kB', .8), 0xBE: ('helmet', .83), 0xBF: ('helmet', 1)}
+
+def shade(c, k):
+    """c at shade k (1 its lightest): a dark colour lightened towards grey for its light shades, as the PC's own black (00, 24, 34)"""
+    if lum(c) < 60: return [int(min(255, x + 52 * max(0, k - .7) / .3)) for x in c]
+    return [int(min(255, round(x * k))) for x in c]
+
+def painted(pc, art, side, d):
+    """the 112 colours of a jersey whose design design.py read (d), part by part; numbers not a uniform's part as the art team's"""
+    parts = dict(upper=d['upper'], sA=d['sleeve'][0], sB=d['sleeve'][1], sC=d['sleeve'][2], cuff=d['cuff'],
+                 yoke=d['yoke'] or d['body'], body=d['body'], wA=d['waist'][0], wB=d['waist'][1], wC=d['waist'][2],
+                 pants=d['pants'], ps1=(d['pstripes'] or [d['pants']])[-1], ps2=(d['pstripes'] or [d['pants']])[0],
+                 sock=d['sock_base'], kA=d['sock'][0], kB=d['sock'][1], helmet=d['helmet'] or d['body'])
+    out = own(pc, art, side)
+    for v, (part, k) in PARTS.items(): out[v - FIRST] = shade(parts[part], k)
+    return out
+
+def design_of(season, team, src, pants):
+    """the design design.py reads from src's picture (its main picture's row, or its special's file), the pants as given when
+    the picture's row shows none; None for a picture it cannot read (a close-up)"""
+    import design, jerseys
+    from PIL import Image
+    if 'row' in src: im, kind, row = jerseys.main_img(season, jerseys.NICK[team]), 'main', src['row']
+    else:
+        f = os.path.join(uniforms.W, 'uni', season, src['file'])
+        if not os.path.exists(f): return None
+        im, kind, row = Image.open(f), 'special', 0
+        if im.size != (230, 120): return None
+    d = design.read(im, kind, row, src.get('body'))
+    if d['body'] is None: return None
+    if d['pants'] is None: d['pants'] = tuple(pants)
+    return d
+
+CREST = [[0xC0 + 16 * r + k for k in range(5)] for r in range(4)]   # (the chest's crest: 5 x 4, a colour number each; drawn slanted)
+
+def bold(rgb, cw, ch):
+    """each pixel's weight for averaging a crest cell: 1, up to 4 where it stands out from what is round it (a thin line, an
+    outline, a letter's stroke: Abdul 2026-11-29, anti-aliased with the fine detail kept bold, as the centre ice text)"""
+    from scipy.ndimage import uniform_filter
+    r = max(3, (min(cw, ch) // 2) | 1)
+    near = np.stack([uniform_filter(rgb[..., i], r, mode='nearest') for i in range(3)], -1)
+    return 1 + 3 * np.clip(np.abs(rgb - near).sum(-1) / 120, 0, 1)
+
+def crest(folder, team, name, body):
+    """the jersey's crest as 4 rows of 5 colours on its body: its alternate's own (art/logos/dark/TEAM_altN.png), else the team's
+    logo (dark/ on a dark jersey, rgba/ on a light one)"""
+    d = os.path.join(folder, 'art', 'logos')
+    f = os.path.join(d, 'dark', f'{team}_{name}.png')
+    if not (name.startswith('alt') and os.path.exists(f)): f = os.path.join(d, 'dark' if lum(body) < 128 else 'rgba', f'{team}.png')
+    if not os.path.exists(f): return None
+    from PIL import Image
+    a = np.asarray(Image.open(f).convert('RGBA')).astype(float)
+    ys, xs = np.nonzero(a[..., 3] > 20)
+    if not len(ys): return None
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    al = a[..., 3:] / 255; rgb = a[..., :3] * al + np.array(body, float) * (1 - al)      # (on the jersey)
+    h, w = rgb.shape[:2]; out = np.zeros((4, 5, 3)); wt = bold(rgb, w // 5, h // 4)
+    for r in range(4):
+        for k in range(5):
+            sl = (slice(r * h // 4, max(r * h // 4 + 1, (r + 1) * h // 4)), slice(k * w // 5, max(k * w // 5 + 1, (k + 1) * w // 5)))
+            cw = wt[sl].reshape(-1, 1); out[r, k] = (rgb[sl].reshape(-1, 3) * cw).sum(0) / cw.sum()   # (the weighted average)
+    return out
+
+# Abdul's modern-era jerseys (2026-11-29), each made in one of the PC's slots (pcmodern.txt): which modern jersey each is.
+# (team, jersey, PC slot team, side): jersey 'home' or 'away', or 'alt' for the team's alternate (special or not) whose body is
+# nearest the slot's
+MODERN = [('CAR', 'home', 'HFD', 0), ('LAK', 'home', 'LA', 0), ('LAK', 'away', 'LA', 1), ('DAL', 'alt', 'DAL', 0),
+          ('NSH', 'home', 'MTL', 0), ('MIN', 'away', 'NJ', 0), ('NYI', 'home', 'NYI', 0), ('NYI', 'away', 'NYI', 1),
+          ('NYR', 'Centennial', 'NYR', 0), ('NYR', 'Winter Classic', 'NYR', 1), ('GER', 'home', 'OTW', 0), ('UTA', 'home', 'QUE', 0),
+          ('UTA', 'away', 'QUE', 1), ('SEA', 'home', 'STL', 0), ('SEA', 'away', 'STL', 1), ('TOR', 'home', 'TOR', 0),
+          ('TOR', 'away', 'TOR', 1), ('VAN', 'alt', 'VAN', 0), ('VGK', 'home', 'WSH', 0), ('WPG', 'alt', 'WPG', 0),
+          ('ANA', 'home', 'ANH', 0), ('ANA', 'away', 'ANH', 1), ('FLA', 'home', 'FLA', 0), ('FLA', 'away', 'FLA', 1)]
+
+def modern_records(pc):
+    """{(side, PC team): Abdul's record} from pcmodern.txt over the disc's"""
+    out = {}
+    for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pcmodern.txt')):
+        if line.startswith('#') or not line.strip(): continue
+        f = line.split(); side, t = int(f[0]), PCN.index(f[1]); rec = bytearray(pc.disc[side][t])
+        for kv in f[2:]:
+            k, v = kv.split(':'); rec[int(k, 16)] = int(v, 16)
+        out[(side, t)] = bytes(rec)
+    return out
+
+def rec_colours(rec):
+    """the 112 colours (0x90 ...) a record gives"""
+    out = []
+    for v in range(FIRST, 256):
+        s = rec[192 + v]
+        out.append([int(min(255, (x & 63) * 255 / 63)) for x in rec[(s - 128) * 3:(s - 128) * 3 + 3]] if s >= 128 else [0, 0, 0])
+    return out
+
+def own(pc, art, side):
+    t = PCN.index(art)
+    return [[int(x) for x in (pc.colour(side, t, v) if pc.colour(side, t, v) is not None else (0, 0, 0))] for v in range(FIRST, 256)]
+
+def rows(pc, season, team, art, folder=None):
+    srcs = uniforms.sources(season, team, art); out = []
+    t = PCN.index(art); light = [lum(pc.body(s, t)) for s in (0, 1)]
+    for _, name, pal in uniforms.rows(season, team, art):
+        if team in uniforms.SAME and name in ('home', 'away'):          # (the PC's own 1994-95 jerseys: the dark one home now)
+            dark = min((0, 1), key=lambda s: light[s])
+            out.append((name, dark if name == 'home' else 1 - dark, own(pc, art, dark if name == 'home' else 1 - dark))); continue
+        if team == 'VAN' and pal == list(uniforms.CART[('VAN', 'away')]):  # (Vancouver's black, yellow and red: the PC's own)
+            dark = min((0, 1), key=lambda s: light[s])
+            out.append((name, dark, own(pc, 'VAN', dark))); continue
+        g = lambda i: list(g2rgb(pal[i]))
+        src = srcs.get(tuple(pal)) or dict(body=g(12), s1=g(9), s2=g(10), pants=g(5))
+        side = min((0, 1), key=lambda s: abs(light[s] - lum(src['body'])))
+        d = design_of(season, team, src, uniforms.J[season][team]['pants']) if 'row' in src or 'file' in src else None
+        cs = painted(pc, art, side, d) if d else recolour(pc, art, side, src)
+        c = crest(folder, team, name, src['body']) if folder else None
+        if c is not None:
+            for r in range(4):
+                for k in range(5): cs[CREST[r][k] - FIRST] = [int(round(x)) for x in c[r, k]]
+        out.append((name, side, cs))
+    return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season)
+
+def modern(pc, team, out, pals, names={}, season=''):
+    """the rows with Abdul's modern jerseys (MODERN) in place of those built: home, away, the alternate nearest its body, or the
+    special of that name and body colour (none that season: not used). Anaheim's away (his is 2025-26's) wears the orange helmet from 2026-27 on."""
+    recs = getattr(pc, 'modern', None)
+    if recs is None: recs = pc.modern = modern_records(pc)
+    out = list(out); taken = set()
+    for t, which, slot, side in MODERN:
+        if t != team: continue
+        rec = recs[(side, PCN.index(slot))]; cs = rec_colours(rec); body = cs[0xA5 - FIRST]
+        if which in ('home', 'away'): k = next((i for i, r in enumerate(out) if r[0] == which), None)
+        elif which != 'alt': k = next((i for i, r in enumerate(out) if names.get(r[0]) == which    # (and its colour: the Rangers'
+                                      and sum(abs(a - b) for a, b in zip(g2rgb(pals[r[0]][12]), body)) < 150), None)   # centennial is cream in 2025-26)
+        else:
+            alts = [i for i, r in enumerate(out) if r[0].startswith('alt') and i not in taken]
+            k = min(alts, key=lambda i: sum((a - b) ** 2 for a, b in zip(g2rgb(pals[out[i][0]][12]), body)), default=None)
+        if k is None: continue
+        if team == 'ANA' and side == 1 and season >= '2026-27':
+            home = rec_colours(recs[(0, PCN.index(slot))])
+            for v in (0xBE, 0xBF): cs[v - FIRST] = home[v - FIRST]
+        taken.add(k); out[k] = (out[k][0], side, cs)
+        if os.environ.get('PCJ_LOG'): print('modern:', team, out[k][0], 'from', slot, 'home' if side == 0 else 'away', file=sys.stderr)
+    for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pcmockups.txt')):   # (his mockups, over all)
+        f = line.split()
+        if line.startswith('#') or len(f) < 3 or f[0] != team: continue
+        k = next((i for i, r in enumerate(out) if r[0] == f[1]), None)
+        if k is None: continue
+        cs = [list(c) for c in out[k][2]]
+        for kv in f[2:]:
+            v, c = kv.split(':'); cs[int(v, 16) - FIRST] = [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+        out[k] = (out[k][0], 1 if lum(cs[0xA5 - FIRST]) > 128 else 0, cs)
+        if os.environ.get('PCJ_LOG'): print('mockup:', team, f[1], file=sys.stderr)
+    return out
+
+if __name__ == '__main__':
+    pc = PC(sys.argv[1]); folder, season = sys.argv[2], sys.argv[3]
+    teams = list(csv.DictReader(open(os.path.join(folder, 'teams.csv'))))
+    with open(os.path.join(folder, 'pcjerseys.csv'), 'w', newline='') as fh:
+        w = csv.writer(fh); w.writerow(['team', 'jersey', 'record', 'colours'])
+        for t in teams:
+            if t['team'] not in uniforms.J[season]: continue
+            for name, side, cs in rows(pc, season, t['team'], t['art'], folder):
+                w.writerow([t['team'], name, 'home' if side == 0 else 'away', ' '.join('%02X%02X%02X' % tuple(c) for c in cs)])

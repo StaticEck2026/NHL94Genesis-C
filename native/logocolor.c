@@ -28,7 +28,7 @@ static struct tile *tiles;           /* every full-colour picture's tiles, each 
 static int ntiles;
 static uint64_t known_gen = ~0ull;
 static int known_any;
-static int on;                       /* (the options: 1 the logos, logocolor_set; 2 the centre ice, logocolor_ice) */
+static int on;                       /* (the options: 1 the logos, logocolor_set; 2 the centre ice, logocolor_ice; 4 its arena text; 8 its red line) */
 /* each picture's cells (kind, team): its size in cells, those not of one colour (which the game's own picture shows), and of
  * those the ones no other team's picture of its kind has (the cells that tell one team's picture from another's) */
 #define CELLS 256                            /* (ROSTERS_FULL_ICE: 16 x 16 cells) */
@@ -37,6 +37,8 @@ static struct shape { uint8_t cols, rows; uint16_t used, own; uint8_t cell[CELLS
 static void set_bit(int bit, int v) { if (v) __atomic_or_fetch(&on, bit, __ATOMIC_RELAXED); else __atomic_and_fetch(&on, ~bit, __ATOMIC_RELAXED); }
 void logocolor_set(int v) { set_bit(1, v); }
 void logocolor_ice(int v) { set_bit(2, v); }
+void logocolor_ice_text(int v) { set_bit(4, v); }
+void logocolor_ice_line(int v) { set_bit(8, v); }
 
 static uint64_t key_of(const uint8_t b[32])
 {
@@ -145,6 +147,22 @@ static uint16_t vword(const mdrt_vdp *v, uint32_t a)
 static struct { uint32_t now, best; int seen; } bg[2][ROSTERS_MAX];
 
 /* c (ARGB) over under (both without the game's fade: pclayers_faded fades the result as the game's colours are) */
+/* c (ARGB) over under, its cover by fade / 256 (FADE: the centre ice painted a little into the ice, not on it); both without the
+ * game's fade (pclayers_faded fades the result) */
+#define FADE 218                        /* (of 256: Abdul 2026-11-29, the centre ice faded a little into the ice) */
+static uint32_t over(uint32_t c, uint32_t under, int fade)
+{
+    int a = (int)(c >> 24) * fade / 256;
+    uint32_t out = 0xFF000000u;
+    for (int s = 0; s < 24; s += 8) {
+        int fg = (int)(c >> s & 0xFF), bk = (int)(under >> s & 0xFF);
+        out |= (uint32_t)((fg * a + bk * (255 - a)) / 255) << s;
+    }
+    return out;
+}
+
+static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF; return r > gr + 24 && r > b + 24; }
+
 static uint32_t blend(uint32_t c, uint32_t under)
 {
     uint32_t a = c >> 24, out = 0xFF000000u;
@@ -316,13 +334,17 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
         }
     }
     /* the centre ice: the one placed with the most cells shown (the home team's, which the game draws), as big as the roster set
-     * made it (the faceoff circle) and centred on the game's own, over the rink's plane wherever the plane shows its own centre
-     * ice or the bare ice: under the players (the cartridge's sprites, the PC's) and the lines */
+     * made it (the faceoff circle and round it) and centred on the game's own, over the rink's plane wherever the plane shows its
+     * own centre ice or the bare ice: under the players (the cartridge's sprites, the PC's) and the lines. The picture has the
+     * faceoff circle's ring in the season's colour: the game's own ring is painted over with it. With the arena text, its
+     * lettering over it; with the Realistic red line, the season's line over all of it, from the boards to the boards, in place
+     * of the game's */
     const struct place *V = NULL;
     for (int i = 0; i < nplaces; i++) if (places[i].kind == KIND_ICE && (!V || places[i].n > V->n)) V = &places[i];
     if (!V || V->plane == WIDE_FROM_WINDOW) return;
     const struct rosters_full *F = rosters_full_colour(V->team, NULL);
     if (!F || !F->has_ice || !F->ice_rw) return;
+    int text = (want & 4) && F->has_text, lined = (want & 8) && F->line_w;
     int PW = P.pw * 8, PH = P.ph * 8;
     int bx = V->ox * 8 + F->ice_w / 2 - F->ice_rw / 2, by = V->oy * 8 + F->ice_h / 2 - F->ice_rh / 2;
     int rx = F->ice_rw / 2 - F->ice_w / 2, ry = F->ice_rh / 2 - F->ice_h / 2;   /* (the game's own centre ice in the picture) */
@@ -335,6 +357,9 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     memset(count, 0, sizeof count);
     int ice_idx = -1;
     uint32_t ice_u = 0;
+    static short lo[256], hi[256];                      /* (the red line's ends on each of its rows: the boards) */
+    if (h > 256) h = 256;
+    for (int y = 0; y < h; y++) lo[y] = (short)w, hi[y] = -1;
     for (int pass = 0; pass < 2; pass++) {
         if (pass == 1) {
             for (int i = 0; i < 64; i++) if (count[i] && (ice_idx < 0 || count[i] > count[ice_idx])) ice_idx = i;
@@ -355,16 +380,38 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                 if (p == V->plane) px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
                 else if (!p && !idx[x]) px = x + offx, py = pyl;   /* (the backdrop, the bare ice: colour index 0, never a sprite's) */
                 else continue;                              /* (a sprite, the other plane: in front of the ice) */
-                int dx = ((px - bx) % PW + PW) % PW, dy = ((py - by) % PH + PH) % PH;
-                if (dx >= F->ice_rw || dy >= F->ice_rh) continue;
+                /* (the picture's middle on the screen, from this pixel's place in the plane: the plane wraps round (256 rows, the
+                 * screen 224), so a picture taller than the gap would show its far edge at the other side of the screen too, where the
+                 * plane holds another part of the rink by now) */
+                int yc = ((by + F->ice_rh / 2 - (py - y)) % PH + PH) % PH, xc = ((bx + F->ice_rw / 2 - (px - x)) % PW + PW) % PW;
+                if (yc >= h + (PH - h) / 2) yc -= PH;
+                if (xc >= w + (PW - w) / 2) xc -= PW;
+                int dx = x - xc + F->ice_rw / 2, dy = y - yc + F->ice_rh / 2;
+                int inside = dx >= 0 && dx < F->ice_rw && dy >= 0 && dy < F->ice_rh;
+                int lrow = lined && dy >= F->ice_rh / 2 - ROSTERS_LINE_H / 2 && dy < F->ice_rh / 2 + ROSTERS_LINE_H / 2;   /* (the red line's rows) */
                 uint32_t *o = &pic[y * pitch + x];
-                int own = dx >= rx && dx < rx + F->ice_w && dy >= ry && dy < ry + F->ice_h;   /* (the game's own centre ice: all ours) */
                 int ci = idx[x] ? idx[x] & 0x3F : v->s.reg[7] & 0x3F;   /* (its colour index: the backdrop's for the bare ice) */
-                if (pass == 0) { if (!own) count[ci]++; continue; }
-                if (!own && ci != ice_idx) continue;        /* (a line: over the picture) */
-                uint32_t c = F->ice[dy * F->ice_rw + dx];
-                if (!(c >> 24) && !own) continue;           /* (the game's own centre ice under the picture's clear: the ice) */
-                *o = pclayers_faded(blend(c, ice_u));
+                int own = inside && dx >= rx && dx < rx + F->ice_w && dy >= ry && dy < ry + F->ice_h;   /* (the game's own centre ice: all ours) */
+                if (pass == 0) {
+                    if (lrow && reddish(pclayers_unfaded(v, ci))) { if (x < lo[y]) lo[y] = (short)x; if (x > hi[y]) hi[y] = (short)x; }   /* (by its colour without the fade) */
+                    if (inside && !own) count[ci]++;
+                    continue;
+                }
+                if (lrow) lrow = x >= lo[y] && x <= hi[y];
+                if (!inside && !lrow) continue;
+                float ex = (dx + 0.5f - F->ice_rw / 2.0f) / 42, ey = (dy + 0.5f - F->ice_rh / 2.0f) / 34, e = ex * ex + ey * ey;
+                int ring = inside && e > 0.80f && e < 1.13f && ci != ice_idx;   /* (the game's faceoff circle: ours over it) */
+                if (!own && !ring && !lrow && ci != ice_idx) continue;   /* (a line: over the picture) */
+                uint32_t c = inside ? F->ice[dy * F->ice_rw + dx] : 0, t = inside && text ? F->text[dy * F->ice_rw + dx] : 0;
+                if (!(c >> 24) && !(t >> 24) && !own && !ring && !lrow) continue;   /* (the game's own centre ice under the picture's clear: the ice) */
+                uint32_t out = over(c, ice_u, FADE);
+                if (t >> 24) out = over(t, out, 256);       /* (the lettering solid, not faded: Abdul 2026-11-29) */
+                if (lrow) {
+                    int lx = x - xc + F->line_w / 2;
+                    lx = lx < 0 ? 0 : lx >= F->line_w ? F->line_w - 1 : lx;
+                    out = over(F->line[(dy - (F->ice_rh / 2 - ROSTERS_LINE_H / 2)) * F->line_w + lx], out, 256);   /* (the line as the game's: not faded) */
+                }
+                *o = pclayers_faded(out);
             }
         }
     }

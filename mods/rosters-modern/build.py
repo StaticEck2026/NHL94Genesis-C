@@ -292,13 +292,15 @@ def build(key, out):
     w('lines.csv', 'team,line,G,LD,RD,LW,C,RW,X'.split(','), Ls)
     w('pictures.csv', ['team', 'number', 'picture'], Pics)
     import uniforms, shutil                               # (the jerseys, nhluniforms.com's; the logos, nhl.com's)
-    w('colours.csv', ['team', 'palette', 'colours'], [[t, n, ' '.join('%04X' % c for c in pal)] for t in teams for (_, n, pal) in uniforms.rows(uni_season, t, ART[t])])
+    w('colours.csv', ['team', 'palette', 'colours', 'name'], [[t, n, ' '.join('%04X' % c for c in pal), uniforms.names(uni_season, t, ART[t]).get(n, '')]
+                                                       for t in teams for (_, n, pal) in uniforms.rows(uni_season, t, ART[t])])
     lg = M + 'logos/' + ('current' if key == 'current' else '2025-26') + '/'
     for sub, pick in (('logos', lambda t, f: f == f'{t}.png'),                      # (the game's own 16 colours: logos.py)
                       ('logos/rgba', lambda t, f: f == f'{t}.png'),                 # (full colour, on white: the main menu)
                       ('logos/dark', lambda t, f: f == f'{t}.png' or f.startswith(f'{t}_alt')),   # (on black: the score box; alternates, crests.py)
-                      ('ice', lambda t, f: f == f'{t}.png'), ('ice/rgba', lambda t, f: f == f'{t}.png')):   # (centre ice: centre.py)
-        src = lg + (sub[6:] if sub.startswith('logos') else sub) + '/'   # (logos.py's work folder: <season>/, rgba/, dark/, ice/, ice/rgba/)
+                      ('ice', lambda t, f: f == f'{t}.png'), ('ice/rgba', lambda t, f: f == f'{t}.png'),   # (centre ice: centre.py)
+                      ('ice/text', lambda t, f: f == f'{t}.png'), ('ice/line', lambda t, f: f == f'{t}.png')):   # (its arena text, its red line)
+        src = lg + (sub[6:] if sub.startswith('logos') else sub) + '/'   # (logos.py's work folder: <season>/, rgba/, dark/, ice/, ice/rgba/, ice/text/, ice/line/)
         os.makedirs(os.path.join(out, 'art', sub), exist_ok=True)
         for t in teams:
             for f in sorted(f for f in os.listdir(src) if pick(t, f)): shutil.copy(src + f, os.path.join(out, 'art', sub, f))

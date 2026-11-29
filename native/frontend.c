@@ -43,6 +43,7 @@
 #include "benchfloor.h"
 #include "hats.h"
 #include "pcspr.h"
+#include "rom.h"
 #include "pcled.h"
 #include "cardcolor.h"
 #include "logocolor.h"
@@ -837,7 +838,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCSCORE (CD_ROWS + 44)                         /* (the score box: the LED one's two lines or one, or NHL 92's crests over the scores: pcled.c) */
 #define CD_FULLLOGOS (CD_ROWS + 45)                       /* (a roster set's logos and centre ice in full colour: logocolor.c) */
 #define CD_VOICECLIPS (CD_ROWS + 46)                      /* (the new voice clips, mods/voice-clips: voiceclips.c; each role follows its retail voice's row) */
-#define CD_OPTS (CD_ROWS + 47)
+#define CD_ICETEXT (CD_ROWS + 47)                         /* (with Realistic centre ice: the arena's name round it, art/ice/text) */
+#define CD_ICELINE (CD_ROWS + 48)                         /* (with Realistic centre ice: the season's centre red line, art/ice/line) */
+#define CD_OPTS (CD_ROWS + 49)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -948,6 +951,8 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
     if (index == CD_ALTJERSEY) { SDL_AtomicSet(&alt_jerseys, value); return; }
     if (index == CD_FULLLOGOS) { logocolor_set(value); return; }
+    if (index == CD_ICETEXT) { logocolor_ice_text(value); return; }
+    if (index == CD_ICELINE) { logocolor_ice_line(value); return; }
     if (index == CD_OLYMPICS) { olympics_set(value); return; }
     if (index == CD_SFX) { segacd_set_sfx(value); return; }
     if (index == CD_SFXALL) { sfxall_set(value); return; }
@@ -1366,6 +1371,9 @@ static void game_page_init(void)
     static const char *const fight_cheat[2] = { "off", "on" };
     cd_opts[CD_FIGHTCHEAT] = (ob_game_opt){ "debug_fight_cheat", "Debug: type FIGHT for a fight", fight_cheat, 2, 0, 0, 4 };
     cd_opts[CD_PCLOGO] = (ob_game_opt){ "pc_centre_logo", "Centre ice logo", cd_logo_pc, 4, 1, 0, 4 };   /* (the cartridge's crest, NHL 95 PC's, NHL 94 PC's, or the roster set's full-colour one) */
+    static const char *const red_line[2] = { "Cartridge", "Realistic" };
+    cd_opts[CD_ICETEXT] = (ob_game_opt){ "centre_ice_text", "Centre ice arena text", cd_off_on, 2, 0, 0, 4 };   /* (with Realistic: the arena's name round the centre ice) */
+    cd_opts[CD_ICELINE] = (ob_game_opt){ "centre_red_line", "Centre red line", red_line, 2, 0, 0, 4 };   /* (with Realistic: the season's own red line) */
     static const char *const anthem_of[3] = { "Off", "NHL 95 PC", "NHL 96 PC" };
     cd_opts[CD_PCANTHEM] = (ob_game_opt){ "pc_anthems", "National anthems", anthem_of, 3, 0, 0, 4 };   /* (NHL 95 PC's FM songs or NHL 96 PC's recordings, played before the
                                                                                                          * first face off; off by default: RULE_ANTHEM's wait changes the game, on in Recommended) */
@@ -1407,6 +1415,8 @@ static void game_page_init(void)
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
         game_help[CD_ALTJERSEY] = "Choose each team's jersey on the select-sides screen (Up / Down): its usual one, the other team's colours of it (home or away), or a roster set's alternate jerseys.";
+        game_help[CD_ICETEXT] = "With the Realistic centre ice logo: the arena's name painted round the centre ice that season (inside the faceoff circle or outside it), and the small marks with it, where the roster set has them. Off: the logo and the circle alone.";
+        game_help[CD_ICELINE] = "With the Realistic centre ice logo: the centre red line as the home team's rink painted it that season (solid, dashed, open or checkered), from the boards to the boards and through the logo, where the roster set has it. Cartridge: the game's own red line.";
         game_help[CD_FULLLOGOS] = "A roster set's team logos and centre ice in full colour, where the set has them: at the game's own pixels, blended into what is behind them. Off: the game's own 16-colour logos.";
         game_help[CD_OLYMPICS] = "New Playoffs as the 2026 Olympic men's tournament, as this country, with a roster set that has the Olympic teams (2025-26 Opening Night or Trade Deadline): qualification, quarterfinals, semifinals and the gold medal game, seeded by team rating. Off: the NHL playoffs.";
     segacd_start();
@@ -1480,7 +1490,9 @@ static void game_page_init(void)
     pv[0][CD_PCSCORE] = pv[1][CD_PCSCORE] = pv[2][CD_PCSCORE] = 0;   /* (two lines, as the cartridge's box: NHL 92 in none, Recommended's scoreboard being NHL 95 PC's) */
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
-    pv[0][CD_FULLLOGOS] = pv[1][CD_FULLLOGOS] = 0; pv[2][CD_FULLLOGOS] = 1;   /* (the game's own logos in Cartridge and Sega CD; full colour in Recommended) */
+    pv[0][CD_FULLLOGOS] = pv[1][CD_FULLLOGOS] = 0; pv[2][CD_FULLLOGOS] = 1;
+    pv[0][CD_ICETEXT] = pv[1][CD_ICETEXT] = 0; pv[2][CD_ICETEXT] = 1;         /* (the arena's name and the season's red line in Recommended) */
+    pv[0][CD_ICELINE] = pv[1][CD_ICELINE] = 0; pv[2][CD_ICELINE] = 1;   /* (the game's own logos in Cartridge and Sega CD; full colour in Recommended) */
     pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;
@@ -1657,16 +1669,18 @@ static SDL_atomic_t sides_state;                   /* 0 none, 1 asked for by the
  * visitors' home). setplayercolors loads the chosen one (jersey_colours_hook): the picture's only, nothing the game plays by */
 static volatile int jersey_team[2] = { -1, -1 }, jersey_pick[2];   /* by side: 0 the home team, 1 the visitors (setplayercolors' away) */
 static const char *jersey_names[2][OB_SIDES_MAX_JERSEYS];
-static char jersey_name_buf[2][OB_SIDES_MAX_JERSEYS][16];
+static char jersey_name_buf[2][OB_SIDES_MAX_JERSEYS][OB_SIDES_NAME + 1];
 
 static int jerseys_of(int team, int away)            /* the team's choices on that side (names in jersey_names[away]) */
 {
     int n = 0, alts = rosters_jerseys((uint16_t)team);
     if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
     jersey_names[away][n++] = away ? "Away" : "Home";
-    for (int k = 0; k < alts; k++) {
-        if (k == 0) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate");
-        else snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate %d", k + 1);
+    for (int k = 0, plain = 0; k < alts; k++) {           /* (a special's own name, "Stadium Series"; the others Alternate, Alternate 2 ...) */
+        const char *own = rosters_jersey_name((uint16_t)team, k);
+        if (own) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "%s", own);
+        else if (plain++ == 0) snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate");
+        else snprintf(jersey_name_buf[away][n], sizeof jersey_name_buf[away][n], "Alternate %d", plain);
         jersey_names[away][n] = jersey_name_buf[away][n];
         n++;
     }
@@ -1691,6 +1705,13 @@ int native_jersey_alt(int team, int side)
     if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
     return (forced || jersey_team[side & 1] == team) && k >= 1 && k <= alts ? k : 0;
 }
+int native_jersey_worn(int team, int side)
+{
+    int forced = jersey_cli[side & 1] >= 0, k = forced ? jersey_cli[side & 1] : jersey_pick[side & 1], alts = rosters_jerseys((uint16_t)team);
+    if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
+    if ((!forced && jersey_team[side & 1] != team) || k <= 0) return side & 1;
+    return k <= alts ? 1 + k : !(side & 1);
+}
 static volatile int seat_n, seat_pad[4];              /* the select-sides screen's seating: game pad j reads player seat_pad[j] (seat_n: none, no remap) */
 
 /* (the game's thread, as a new game begins: lockstep.c) the select-sides screen first; the game waits for it. Not in a session, where the room
@@ -1712,8 +1733,86 @@ static void game_starting(void)
         seat_n = native_apply_seats(team, n) ? n : 0;
     }
 }
+/* the select-sides screen's skater in each team's chosen jersey (Abdul 2026-11-29): NHL 95 PC's with the Game page's PC sprites on,
+ * else the anthem skater backported from the PC to Genesis colours (sides_anthem.h), else the cartridge's anthem frame SIDES_FRAME, from the cartridge's sprite pieces (video94.asm's addframe2) in the jersey's 16 colours */
+#define SIDES_FRAME 21                                  /* (the anthem's: SPAglide facing the viewer, as mods/hold.c lines them up) */
+static void jersey_palette(int team, int away, int k, uint16_t c[16])
+{
+    int alts = rosters_jerseys((uint16_t)team);
+    if (alts > OB_SIDES_MAX_JERSEYS - 2) alts = OB_SIDES_MAX_JERSEYS - 2;
+    memcpy(c, rosters_team((uint16_t)team)->colours[away & 1], 16 * sizeof c[0]);
+    if (k >= 1 && k <= alts) rosters_jersey((uint16_t)team, k - 1, c);
+    else if (k > alts) memcpy(c, rosters_team((uint16_t)team)->colours[!(away & 1)], 16 * sizeof c[0]);
+}
+static unsigned be16(const uint8_t *p) { return (unsigned)(p[0] << 8 | p[1]); }
+static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+#include "sides_anthem.h"
+/* the anthem skater backported from NHL 95 PC (sides_anthem.h) in the jersey's 16 colours, centred, his feet on the bottom row */
+static int anthem_skater(const uint16_t c[16], uint32_t *out, int ow, int oh)
+{
+    if (SIDES_ANTHEM_W > ow || SIDES_ANTHEM_H > oh) return -1;
+    memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
+    int bx = (ow - SIDES_ANTHEM_W) / 2, by = oh - SIDES_ANTHEM_H;
+    for (int y = 0; y < SIDES_ANTHEM_H; y++)
+        for (int x = 0; x < SIDES_ANTHEM_W; x++) {
+            char ch = sides_anthem[y][x];
+            int v = ch <= '9' ? ch - '0' : ch - 'a' + 10;
+            if (v) out[(by + y) * ow + bx + x] = 0xFF000000u | mdrt_vdp_rgb(c[v], MDRT_RGB_GPGX);
+        }
+    return 0;
+}
+static int cart_skater(const uint16_t c[16], uint32_t *out, int ow, int oh)
+{
+    const uint8_t *tab = rom_ptr(ART(Sprites) + be32(rom_ptr(ART(Sprites)) + 4));
+    unsigned idx = SIDES_FRAME * 2u;
+    if (idx + 2 >= (unsigned)be16(tab + 2)) return -1;
+    int n = (be16(tab + idx + 2) - be16(tab + idx)) >> 3, x0 = 1 << 14, y0 = 1 << 14, x1 = -x0, y1 = -y0;
+    const uint8_t *pc = tab + be16(tab + idx);
+    for (int i = 0; i < n; i++) {
+        const uint8_t *q = pc + 8 * i;
+        int xx = (int16_t)be16(q), yy = (int16_t)be16(q + 2), tw = ((q[7] >> 2) & 3) + 1, th = (q[7] & 3) + 1;
+        if (xx < x0) x0 = xx;
+        if (yy < y0) y0 = yy;
+        if (xx + tw * 8 > x1) x1 = xx + tw * 8;
+        if (yy + th * 8 > y1) y1 = yy + th * 8;
+    }
+    if (n <= 0 || x1 - x0 > ow || y1 - y0 > oh) return -1;
+    memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
+    int bx = (ow - (x1 - x0)) / 2 - x0, by = oh - y1;              /* (centred, his feet on the bottom) */
+    for (int i = n - 1; i >= 0; i--) {                             /* (the first piece on top) */
+        const uint8_t *q = pc + 8 * i;
+        int xx = (int16_t)be16(q), yy = (int16_t)be16(q + 2), tile = be16(q + 4), at = be16(q + 6), tw = ((q[7] >> 2) & 3) + 1, th = (q[7] & 3) + 1;
+        for (int ty = 0; ty < th * 8; ty++)
+            for (int tx = 0; tx < tw * 8; tx++) {
+                int sx = at & 0x0800 ? tw * 8 - 1 - tx : tx, sy = at & 0x1000 ? th * 8 - 1 - ty : ty;
+                const uint8_t *t = rom_ptr(ART(Spritetiles) + ((uint32_t)(tile + (sx >> 3) * th + (sy >> 3)) << 5));
+                int v = t[(sy & 7) * 4 + ((sx & 7) >> 1)];
+                v = sx & 1 ? v & 15 : v >> 4;
+                if (!v) continue;
+                int X = bx + xx + tx, Y = by + yy + ty;
+                if (X >= 0 && Y >= 0 && X < ow && Y < oh) out[Y * ow + X] = 0xFF000000u | mdrt_vdp_rgb(c[v], MDRT_RGB_GPGX);
+            }
+    }
+    return 0;
+}
+static void sides_jersey(void *ud, uint32_t *px, int w, int h, int pitch, int x, int y, int bw, int bh, int t, int k, int scale)
+{
+    int team = sides_team[t & 1], away = !(t & 1), sw = bw / scale, sh = bh / scale;
+    static uint32_t pic[64 * 64];
+    if (team < 0 || team >= ROSTERS_MAX || sw > 64 || sh > 64) return;
+    uint16_t c[16];
+    jersey_palette(team, away, k, c);
+    int alts = rosters_jerseys((uint16_t)team), which = k >= 1 && k <= alts ? 1 + k : k > alts ? !away : away;
+    if (pcspr_skater(team, which, away, pic, sw, sh) < 0 && anthem_skater(c, pic, sw, sh) < 0 && cart_skater(c, pic, sw, sh) < 0) return;
+    for (int j = 0; j < sh * scale; j++)
+        for (int i = 0; i < sw * scale; i++) {
+            uint32_t v = pic[(j / scale) * sw + i / scale];
+            int X = x + i, Y = y + j;
+            if ((v >> 24) && X >= 0 && Y >= 0 && X < w && Y < h) px[(size_t)Y * pitch + X] = v;
+        }
+}
 static const ob_sides_skin sides_skin = { .background = sides_background, .text = sides_text, .text_width = sides_text_width, .frame = sides_frame,
-                                        .team = sides_team_plate, .team_w = 88, .team_h = 16 };
+                                        .team = sides_team_plate, .team_w = 88, .team_h = 16, .jersey = sides_jersey };
 
 /* --sides-shot FILE (headless): the select-sides screen in the game's own art, as the window shows it with two devices seated and one ready,
  * each team's jerseys to choose (Alternate jerseys on) and the home team's second chosen */
@@ -1727,7 +1826,9 @@ int frontend_sides_shot(const char *path)
     g.teams = 2; g.seats = 2; g.per_team = 2;
     g.team_name[0] = "Away"; g.team_name[1] = "Home";
     sides_team[0] = 10; sides_team[1] = 11;
-    if (getenv("SIDES_SHOT_TEAMS")) sscanf(getenv("SIDES_SHOT_TEAMS"), "%d,%d", &sides_team[0], &sides_team[1]);   /* (a test's two teams) */
+    const char *pick = getenv("SIDES_SHOT_TEAMS");             /* (a test: "away,home" teams, then how many times the home team's jersey moves on) */
+    int down = 1;
+    if (pick) sscanf(pick, "%d,%d,%d", &sides_team[0], &sides_team[1], &down);
     SDL_AtomicSet(&sides_teams_new, 1);
     ob_sides_init(&sd, &g, 0, NULL, NULL);
     ob_sides_open(&sd);
@@ -1736,7 +1837,7 @@ int frontend_sides_shot(const char *path)
     ob_sides_input(&sd, 0, MDRT_MENU_LEFT);
     ob_sides_input(&sd, 1, MDRT_MENU_RIGHT);
     for (int t = 0; t < 2; t++) ob_sides_set_jerseys(&sd, t, jersey_names[!t], jerseys_of(sides_team[t], !t));   /* (as with Alternate jerseys on) */
-    ob_sides_input(&sd, 1, MDRT_MENU_DOWN);              /* (the home team's next jersey) */
+    for (int i = 0; i < down; i++) ob_sides_input(&sd, 1, MDRT_MENU_DOWN);   /* (the home team's next jersey) */
     ob_sides_input(&sd, 0, MDRT_MENU_OK);
     ob_sides_draw(&sd, pic, 960, 672, 960);
     FILE *f = fopen(path, "wb");
