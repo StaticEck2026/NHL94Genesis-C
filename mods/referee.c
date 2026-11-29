@@ -446,6 +446,8 @@ static int sig_of(int pen)
 }
 static int call_on(void)
 {
+    if (sortobj(puckscnum)->pflags2 & (1 << pf2fight)) return 0;   /* (a fight's penalties (mods/fight.c) wait: he watches it, assfwatchref, not off to
+                                                                     * the box with the view after him seconds into it) */
     return RULE(RULE_PENCALL) && (g.gmode & (1 << gmpen)) && (int16_t)g.PenCntDwn >= 0 && call_pen() >= 0;
 }
 static void assrefsignal(struct SortObj *o)
@@ -484,6 +486,7 @@ static void assrefsignal(struct SortObj *o)
 int pencall_ready(void)
 {
     if (!RULE(RULE_PENCALL) || !active() || call_pen() < 0) return 0;
+    if (sortobj(puckscnum)->pflags2 & (1 << pf2fight)) return 0;  /* (a fight: no call (call_on); its penalties wait the fight's own count, NHLPA 93's) */
     if (rx.call != 4 && rx.ct < 600) return -1;
     rx.call = 4;                                                  /* (made: kept through the penalty screen, for the cut back, hold_nofade) */
     return 1;

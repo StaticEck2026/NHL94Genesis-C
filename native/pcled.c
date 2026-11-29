@@ -814,8 +814,16 @@ const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_
         if (!wanted(b->kind)) continue;
         uint32_t base = b->plane == WIDE_FROM_A ? (uint32_t)(vdp->s.reg[2] & 0x38) << 10
                       : width == 320 ? (uint32_t)(vdp->s.reg[3] & 0x3C) << 10 : (uint32_t)(vdp->s.reg[3] & 0x3E) << 10;
+        int bw = b->w;
+        if (b->kind == BX_INJURY)                               /* (a long name runs on past the box's right side, "#93 R. Nugent-Hopkins": */
+            for (int more = 1; bw < b->w + 16 && more; ) {     /*  that goes with it, up to the first column blank on its rows) */
+                more = 0;
+                for (int r = 1; r < b->h - 1; r++)
+                    if ((vword(vdp, base + (uint32_t)(((b->cy + r) % b->ph) * b->pw + (b->cx + bw) % b->pw) * 2) & 0x7FF) != 0x7FF) more = 1;
+                if (more) bw++;
+            }
         for (int r = 0; r < b->h; r++)
-            for (int c = 0; c < b->w; c++) {
+            for (int c = 0; c < bw; c++) {
                 uint32_t a = (base + (uint32_t)(((b->cy + r) % b->ph) * b->pw + (b->cx + c) % b->pw) * 2) & 0xFFFE;
                 hid.s.vram[a] = 0x07; hid.s.vram[a + 1] = 0xFF;   /* (the cartridge's blank entry, eraser's 7FFh) */
             }
