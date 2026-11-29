@@ -34,6 +34,9 @@
 #define SONG_GAIN 0.70f                     /* the disc's tracks against the FM chip's mix */
 #define BED_GAIN (SONG_GAIN * 0x300 / 0x400)
 #define VOICE_GAIN 0.85f
+#define VC_SCOUT_GAIN 1.16f                 /* (the New voice clips row) the new scouting clips up 1.3 dB: their median loudness (EBU R128,
+                                             * 400 clips) is -19.2 LUFS, the disc's Ron Barr paragraphs' -17.9 LUFS (all 199); peaks stay
+                                             * under full scale (the loudest of all 1,539 new clips: -0.5 dBFS after it, before VOICE_GAIN) */
 #define VOICE_RATE 16276                    /* the RF5C164 at frequency $0400 (32552 Hz x $400 / $800) */
 #define CROWD_LIVE 20                       /* frames the crowd bed keeps going after the game's last updatesound */
 #define DUCK 0.35f                          /* a song's level while NHL 95 PC's rink announcer speaks over it (native/announcer.c) */
@@ -577,7 +580,7 @@ static void mix_voice(int16_t *out, int frames, unsigned rate)
         long j = (long)S.clip_at;
         if (j + 1 >= S.clip_len) { voice_next(); continue; }
         double frac = S.clip_at - j;
-        float v = (float)(S.clip[j] + (S.clip[j + 1] - S.clip[j]) * frac) * VOICE_GAIN;
+        float v = (float)(S.clip[j] + (S.clip[j + 1] - S.clip[j]) * frac) * (S.clip_vc >= 0 ? VOICE_GAIN * VC_SCOUT_GAIN : VOICE_GAIN);
         for (int c = 0; c < 2; c++) {
             float x = v + out[2 * i + c];
             out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
