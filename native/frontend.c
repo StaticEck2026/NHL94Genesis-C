@@ -34,6 +34,7 @@
 #include "segacd.h"
 #include "sfxall.h"
 #include "announcer.h"
+#include "voiceclips.h"
 #include "pcsfx.h"
 #include "pcsong.h"
 #include "pccrowd.h"
@@ -835,7 +836,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCSFX (CD_ROWS + 43)                           /* (NHL 95 PC's sound effects in place of the cartridge's, its own files: pcsfx.c) */
 #define CD_PCSCORE (CD_ROWS + 44)                         /* (the score box: the LED one's two lines or one, or NHL 92's crests over the scores: pcled.c) */
 #define CD_FULLLOGOS (CD_ROWS + 45)                       /* (a roster set's logos and centre ice in full colour: logocolor.c) */
-#define CD_OPTS (CD_ROWS + 46)
+#define CD_VOICECLIPS (CD_ROWS + 46)                      /* (the new voice clips, mods/voice-clips: voiceclips.c; each role follows its retail voice's row) */
+#define CD_OPTS (CD_ROWS + 47)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -958,6 +960,7 @@ static void cd_changed(void *ctx, int index, int value)
         }
         return;
     }
+    if (index == CD_VOICECLIPS) { voiceclips_set(value); return; }
     if (index == CD_PCSIREN) { pcsfx_set_goal(value); siren_rule_sync(1); return; }
     if (index == CD_PCHORN) { pcsfx_set_horn(value); return; }
     if (index == CD_PCSFX) { pcsfx_set_sfx(value); return; }
@@ -1138,6 +1141,18 @@ static void pa_no_file(void)
     cd_opts[CD_ANNOUNCER].label = label;
 }
 
+/* the New voice clips row says so when no voice-clips folder was found (on, it then does nothing: the retail voices as they are) */
+static void vc_no_file(void)
+{
+    static int done;
+    static char label[64];
+    if (done || !voiceclips_searched()) return;
+    done = 1;
+    if (voiceclips_found()) return;
+    snprintf(label, sizeof label, "%s (no voice clips found)", cd_opts[CD_VOICECLIPS].label);
+    cd_opts[CD_VOICECLIPS].label = label;
+}
+
 /* the hats' row says so when no NHL 94 SNES ROM was found beside the program */
 static void hats_no_file(void)
 {
@@ -1279,6 +1294,7 @@ static void game_page_init(void)
     static const char *const sfx_limit[2] = { "cartridge (limited)", "all sounds" };
     cd_opts[CD_SFXALL] = (ob_game_opt){ "sound_limit", "Sound limit", sfx_limit, 2, 0, 0, 3 };   /* (this machine's sound only) */
     cd_opts[CD_ANNOUNCER] = (ob_game_opt){ "pc_announcer", "Rink announcer", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's voice: goals, penalties, the last minute, the three stars) */
+    cd_opts[CD_VOICECLIPS] = (ob_game_opt){ "voice_clips", "New voice clips", cd_off_on, 2, 0, 0, 4 };   /* (this machine's sound only; off by default, on in Recommended) */
     {   static const char *const hp[] = {
             "The Sega CD's skating speed, a touch different from the cartridge.", "The puck's bounce off the corners, as on the Sega CD.",
             "The penalty shot box takes the pad, as on the Sega CD.", "The Sega CD's playoff password rules.",
@@ -1326,6 +1342,7 @@ static void game_page_init(void)
     }
     ob_game_set_help(game_help);
     announcer_start();
+    voiceclips_start();
     hats_start();
     pcstars_start();
     pcspr_start();
@@ -1375,6 +1392,7 @@ static void game_page_init(void)
                                                                "Germany", "Slovakia", "Latvia", "Denmark", "Italy", "France" };
     cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", nations, 1 + OLYMPICS_NATIONS, 0, 0, 2 };   /* (New Playoffs: olympics.c) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
+        game_help[CD_VOICECLIPS] = "New voices (the voice-clips folder) for what the retail voices never said, inside their sentences: the rink announcer's new teams and the Olympic nations, fighting and instigating, four minutes; the highlight line's rinks and teams; and, with Ron Barr scouting voice on and the Sega CD disc, the scouting report's welcome, team and player write-ups for the 1993-94, 2025-26 and Olympic roster sets. Each follows its own voice's row, and says nothing without that voice's files. Not in online play's scouting report.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
         game_help[CD_PCSFX] = "The game's sound effects. Cartridge: its own. NHL 95 PC: the PC game's, from its disc image, each where the PC game plays it: the checks, the boards and the glass, the posts, the puck off a body or a goalie, the stick, shots and passes, the skates, the whistle at a penalty, the penalty box's beeps and the face off's stick. The PC game's FM effects (the face off's whistle, the puck bouncing on the ice) are not played: the cartridge's stay there, as do the fights' hits. The siren, the horn and the crowd have their own rows.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
@@ -1454,6 +1472,7 @@ static void game_page_init(void)
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's grey floors: the Genesis's in Cartridge and Sega CD, the PC's in Recommended, Abdul) */
     pv[2][CD_ANNOUNCER] = 1;                                                  /* (on in Recommended; it does nothing without 95 PC's files) */
+    pv[0][CD_VOICECLIPS] = pv[1][CD_VOICECLIPS] = 0; pv[2][CD_VOICECLIPS] = 1;   /* (the new voice clips: on in Recommended, Abdul; off as the cartridge and the disc are) */
     pv[2][CD_PCPHOTOS] = 1;
     pv[0][CD_PCBOARD] = pv[1][CD_PCBOARD] = 0; pv[2][CD_PCBOARD] = 1;         /* (NHL 95 PC's overlays: on in Recommended; they do nothing without its disc image) */
     pv[0][CD_PCCLOCK] = pv[1][CD_PCCLOCK] = 0; pv[2][CD_PCCLOCK] = 1;
@@ -1898,6 +1917,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         segacd_career_tick(F.dev, F.rate, SDL_AtomicGet(&cd_dedither));
         cd_no_disc();
         pa_no_file();
+        vc_no_file();
         hats_no_file();
         pcspr_no_file();
         pcsfx_no_file();

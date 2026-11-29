@@ -113,3 +113,24 @@ void fightrate_session_clear(void) {}
 void fightrate_report(FILE *out) { (void)out; }
 #include "rules.h"
 void rules_next_get(uint8_t *v) { memset(v, 0, RULE_COUNT); }   /* (the next game's rules: the original's) */
+
+/* the new voice clips (native/voiceclips.c, the Game page's "New voice clips"): none, the retail voices as they are */
+#include "voiceclips.h"
+void voiceclips_start(void) {}
+int voiceclips_load_dir(const char *dir) { (void)dir; return 0; }
+void voiceclips_wait(void) {}
+int voiceclips_searched(void) { return 1; }
+int voiceclips_found(void) { return 0; }
+void voiceclips_set(int on) { (void)on; }
+int voiceclips_on(void) { return 0; }
+void voiceclips_set_log(int on) { (void)on; }
+void voiceclips_log(const char *fmt, ...) { (void)fmt; }
+const char *voiceclips_team_set(uint16_t team, char abbr[8]) { (void)team; abbr[0] = 0; return NULL; }
+const int16_t *voiceclips_short(int role, const char *clip, const char *set, long *len, const char **file)
+{ (void)role; (void)clip; (void)set; (void)file; *len = 0; return NULL; }
+void voiceclips_scout_begin(int disc) { (void)disc; }
+int voiceclips_scout_paragraph(int n) { (void)n; return -1; }
+int16_t *voiceclips_scout_copy(int idx, long *len) { (void)idx; *len = 0; return NULL; }
+int voiceclips_scout_frames(int idx) { (void)idx; return 0; }
+const uint8_t *voiceclips_scout_text(int idx) { (void)idx; return NULL; }
+void voiceclips_coverage(void) {}

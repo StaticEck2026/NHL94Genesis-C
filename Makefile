@@ -73,6 +73,10 @@ scouttest: build/nhl94$(EXE)
 logocolortest: build/nhl94$(EXE)
 	$(PY) tools/logocolortest.py
 
+# the new voice clips (native/voiceclips.c): a made-up clips folder, bank and disc (tools/voicetest.py)
+voicetest: build/nhl94$(EXE)
+	$(PY) tools/voicetest.py
+
 # the window's save RAM between runs started from other working folders (tools/sramtest.py: SDL's dummy drivers)
 sramtest: build/nhl94$(EXE)
 	$(PY) tools/sramtest.py
@@ -88,9 +92,9 @@ test: build/captest
 	@grep -nE '\bram_ptr\(|&g([^.[:alnum:]_]|$$)' $(filter-out src/ram.h src/ram.c src/mem.h,$(wildcard src/*.c src/*.h)); \
 	    case $$? in 1) ;; 0) echo "raw RAM access outside src/mem.h (above)"; exit 1;; *) exit 1;; esac
 	@# (the roster set's teams through src/rosters.h's tables: no team data read by its address, no table
-	@#  of the cartridge's formats but the banners', which are art)
+	@#  of the cartridge's formats but the banners', which are art; rosters_team(t)->data is the table's own)
 	@awk '/(^|[^A-Za-z0-9_])RS\((TeamList|TeamPalettes|TeamSongs|TeamRatings|FeaturedPictures|playoffseats|PlayerRecordOffsets|OptionTeamNames|TeamLogoBitmaps|TeamLogoPalettes|TeamGfxList)\)/ || \
-	      (/[.>]data([^A-Za-z0-9_]|$$)/ && !/->data = rosters_team\(/) { print FILENAME ":" FNR ": " $$0; bad = 1 } END { exit bad }' \
+	      (/[.>]data([^A-Za-z0-9_]|$$)/ && !/->data = rosters_team\(/ && !/rosters_team\([^()]*\)->data/) { print FILENAME ":" FNR ": " $$0; bad = 1 } END { exit bad }' \
 	    $(filter-out src/rosters.c src/rosters.h,$(wildcard src/*.c src/*.h)); \
 	    case $$? in 0) ;; 1) echo "a team's data read outside the roster set's tables (above)"; exit 1;; *) exit 1;; esac
 	./build/captest $(CAPS)
@@ -102,7 +106,7 @@ NATIVE := $(wildcard native/*.c)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
 SRC    := $(wildcard src/*.c) mods/pascript.c                    # (the announcer's lines: native/announcer.c says them)
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
@@ -318,5 +322,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

@@ -24,6 +24,7 @@ cartridge does.
 | `src/` | the cartridge's game, routine for routine (lockstep against the cartridge) | yes |
 | `mods/` | customizations that run inside the game and change play (NHL 93's fights, NHL 95 PC's referee in play, the between-play pause, the anthem and the skate to the spots, NHL 96 Genesis's double minors, NHL 95's fake shot, drop pass and shot blocks, the PC goalie's animations, the ticker's highlights from the pregame, the PC referee's penalty call, NHL 95 PC's face off, NHL 95 PC's bench fall, NHL 95 PC's three stars on the ice, NHL 95 PC's Stanley Cup presentation, NHL 95 PC's four forward lines and three D pairs) | no: `native/vanilla/mods.c` stands in with the cartridge's own behaviour |
 | `native/` | the host: window, sound, menus, netplay, and the picture and sound extras (PC sprites, announcer, Sega CD extras, box, widescreen) | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
+| `native/voiceclips.c` + `mods/voice-clips/` | the New voice clips row: original voices for the teams and players the retail voices never had, inside the rink announcer's, the highlight line's and the Sega CD scouting report's sentences (sound, and the scouting report's text; never game state) | no: `native/vanilla/stubs.c` (nothing found, the retail voices as they are) |
 
 `src/` reaches `mods/` only through the declarations in `src/game.h` and `src/rules.h`, and every such call is a
 place where the cartridge does nothing or the original thing (`native/vanilla/mods.c` says which). With every option
