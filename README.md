@@ -528,6 +528,8 @@ Big, big greets to everyone whose work this stands on:
 - **[vasm](http://sun.hasenbraten.de/vasm/)** by Volker Barthelmann and Frank Wille: the assembler
   that rebuilds the ROM byte for byte on Linux.
 - **[SDL](https://www.libsdl.org)**: the window, the sound and the controllers.
+- **[dr_flac](https://github.com/mackron/dr_libs)** by David Reid (mackron): the FLAC decoder that reads the new voice
+  clips (`ext/dr_flac`, unmodified; public domain or MIT No Attribution).
 - **MMPX** by Morgan McGuire and Mara Gagiu ("MMPX Style-Preserving Pixel Art Magnification",
   JCGT 2021), **xBR** by Hyllian, and **Scale2x / Scale3x** by Andrea Mazzoleni after Eric
   Johnston's EPX: the upscalers in the Video menu.
@@ -547,6 +549,7 @@ MIT (`LICENSE`), for the code written for this project. It grants nothing over N
 its name or its data, which belong to Electronic Arts: bring your own copy of the game.
 pulseman is MIT too; its FM chip cores are Nuked-OPN2 (LGPL-2.1) and ymfm (BSD-3), and its MMPX
 and xBR upscalers follow their authors' MIT-licensed code.
+dr_flac (`ext/dr_flac`) is public domain or MIT No Attribution (`ext/dr_flac/LICENSE`).
 
 ## Credits
 
