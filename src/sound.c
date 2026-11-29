@@ -26,6 +26,7 @@ void (*sfx_hook)(int ev);
 int (*anthem_hook_fn)(int home_art, int away_art);
 void (*stoppage_hook)(int pen);
 void (*pccrowd_hook)(int ev, int arg);
+void (*pcsfx_site_hook)(int site, int cart, int a, int b, int c);
 void (*hat_hook)(int ev, int arg);
 void (*test_frame_hook)(void);                        /* (native/main.c, HOLDTEST: forces a goal or a penalty in a headless run) */
 int (*cd_title_hook)(int what);
@@ -130,6 +131,7 @@ void play_sfx_or_music_track(uint16_t n)
     uint16_t track = 7;
     for (int i = 1; i < 8; i++)
         if (low > (int32_t)g.fm_slots[i].stream) { slot = &g.fm_slots[i]; low = (int32_t)slot->stream; track = (uint16_t)(7 - i); }
+    if ((int16_t)n < 0x30) PCS(PCS_START, n, 0, 0, 0);    /* (the host's NHL 95 PC sounds: is it one they play in place of) */
     if ((int16_t)n < 0x30 && cd_event_hook) cd_event_hook(CD_EV_SFX, (uint16_t)(n | ((int32_t)slot->stream >= 0 ? 8 : track) << 8));
     if ((int32_t)slot->stream >= 0) return;              /* no free slot */
     uint32_t stream = rd32(rom_ptr(SYM_SoundStreamTable + (uint16_t)(n << 2)));

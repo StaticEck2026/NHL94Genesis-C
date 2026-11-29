@@ -131,8 +131,9 @@ void checkcx(unsigned obj2, int16_t x, int16_t dy, struct SortObj *o)
             p->impactp = o->SCnum;
         if (!(o->pflags2 & (1 << pf2fight)))
             o->impactp = p->SCnum;
+        PCS(PCS_IMPACT, -1, (int16_t)imp, 0, 0);          /* (95 PC's lastimpact) */
         if ((int16_t)imp >= 0x14 && (puck_carrier() == (uint16_t)o->SCnum || puck_carrier() == (uint16_t)p->SCnum))
-            newcheck();
+            { PCS(PCS_CHECK, -2, 0, 0, 0); newcheck(); }   /* (95 PC's checkcx: newcheck(0)) */
         checkint(p, o);
         checkcheck(p, o, (int16_t)imp);
         checkfight(p, o);                                 /* (fight.c: the cartridge has only an rts) */
@@ -468,6 +469,8 @@ hitter:
         g.CwdExciteLvl += 0xF;
     }
     if ((int16_t)puck_carrier() < 0 || puck_carrier() != (uint16_t)a2->SCnum) {
+        PCS(PCS_CHECK, -2, (a2->SPA == SPAboardfront || a2->SPA == SPAboardright || a2->SPA == SPAboardback || a2->SPA == SPAboardleft
+                            || a2->SPA == SPAbenchcheckl || a2->SPA == SPAbenchcheckr) ? 2 : 1, 0, 0);   /* (95 PC's FallDown: newcheck(2) into the boards or at the bench, else 1) */
         newcheck();
         return;
     }
@@ -662,6 +665,7 @@ void checkgoal(struct SortObj *goal, struct SortObj *o, int16_t x, int16_t y)
                             g.CwdExciteLvl += 0x28;
                             if (pccrowd_hook) pccrowd_hook(PCC_POST, 0);
                         }
+                        PCS(PCS_POST, snd, 0, 0, 0);
                         sfx(snd);
                         int16_t v = (int16_t)randomd0(0x1000);
                         if (o->Ypos >= 0)
@@ -862,7 +866,7 @@ void wallcollb(int16_t c, int16_t s, struct SortObj *o)
             if (o->Xpos < 0xD || o->Xpos > 0xF || o->Yvel < 0xFA0) { wallcoll(c, s, o); return; }
             o->Yvel = (int16_t)(o->Yvel >> 1);
             SetSPA(o + 1, SPAbglass);
-            sfx(0xE);
+            { PCS(PCS_GLASS, 0xE, 0, 0, 0); sfx(0xE); }
             g.Crowdlevel += 0x258;
             g.CwdExciteLvl += 0xF;
             if (pccrowd_hook) pccrowd_hook(PCC_GLASS, 0);
@@ -894,6 +898,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
         if (v1n >= 0)
             goto nocoll;
         v1n = (int16_t)(v1n >> 2);                         /* reduce normal speed on the puck */
+        if (v1n > -0x400) PCS(PCS_PUCKWALL, -1, v1n, o->Zpos, (int16_t)puck_carrier() < 0);   /* (95 PC's own test is in its units) */
         if (v1n <= -0x400) {
             o->Zvel = (int16_t)-(int16_t)randomd0(0x800);
             puckflip(o->Zvel, o);
@@ -901,7 +906,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
             d0 = (int16_t)(d0 + 4);
             if (d0 < 0)
                 d0 = 0;
-            sfx((int16_t)((d0 & 3) + 0x28));                /* SFXpuckwall1 + 0-3 */
+            { PCS(PCS_PUCKWALL, (d0 & 3) + 0x28, v1n, o->Zpos, (int16_t)puck_carrier() < 0); sfx((int16_t)((d0 & 3) + 0x28)); }                /* SFXpuckwall1 + 0-3 */
         }
         onetimer_off();                                    /* (RULE_ONETIMER 1: the PC's wallcoll disarms the one-timer) */
         int16_t t = (int16_t)(v1t >> 6);                   /* reduce tangent speed on the puck */
@@ -915,6 +920,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
             g.sflags6 &= (uint16_t)~HI(4);
         else
             o->pflags3 |= 1 << pf3wall;
+        PCS(PCS_PLAYERWALL, v1n <= -0x1000 && o->impact >= 0xA ? 0x20 : -1, v1n, o->impact, 0);   /* (95 PC's own test is in its units) */
         if (v1n <= -0x1000 && o->impact >= 0xA)
             sfx(0x20);                                     /* SFXplayerwall */
         v1n = (int16_t)(v1n >> 2);
@@ -933,7 +939,7 @@ void checkpuckcoll_sfx(void)
 {
     if (g.sflags4 & HI(2)) {
         g.sflags4 &= (uint16_t)~HI(2);
-        sfx(5);
+        { PCS(PCS_PUCKAIR, 5, 0, 0, 0); sfx(5); }
     }
 }
 
@@ -982,7 +988,7 @@ exit2:
     if (g.sflags4 & HI(2)) {
         g.sflags4 &= (uint16_t)~HI(2);
         if (puck_carrier() != (uint16_t)p->SCnum)
-            sfx(5);                                        /* SFXshotwiff */
+            { PCS(PCS_PUCKAIR, 5, 0, 0, 0); sfx(5); }                                        /* SFXshotwiff */
     }
 }
 
@@ -1087,7 +1093,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
         p->nopuck[0] = (uint8_t)(makepde((int8_t)(p->stickhand >> 1), p) + 0x14);
         g.lastplayer = (uint16_t)car->SCnum;
         g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
-        sfx(6);                                            /* SFXstdef */
+        { PCS(PCS_STDEF, 6, 0, 0, 0); sfx(6); }                                            /* SFXstdef */
         a2touchpuck(p, puck);
         deflect(puck);
         return;
@@ -1096,7 +1102,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
         return;
     if (blk) {                                             /* (the block's stick turns it away) */
         p->nopuck[0] = 8;
-        sfx(6);
+        { PCS(PCS_STDEF, 6, 0, 0, 0); sfx(6); }
         a2touchpuck(p, puck);
         deflect(puck);
         return;
@@ -1121,7 +1127,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
     lim = (uint16_t)(lim + 0x32C8);
     if (spd <= (uint32_t)lim * lim) { puckglue(p, puck); return; }
     p->nopuck[0] = 8;
-    sfx(6);
+    { PCS(PCS_STDEF, 6, 0, 0, 0); sfx(6); }
     a2touchpuck(p, puck);
     deflect(puck);
 }
@@ -1171,7 +1177,7 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
             snd = 0xB;
         }
     }
-    song(snd);
+    { PCS(PCS_PUCKGET, snd, 0, 0, 0); song(snd); }
     if (!pass_glue()) {                                    /* (RULE_PASSING 1: asspassrec counts it, mods/pass.c) */
         if (d0 == g.passReceiverPlayerNum)
             own->tmpasscomp++;                                  /* pass completed */
@@ -1196,7 +1202,7 @@ void puckbody(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
     if (puck->Zpos <= 8 && ((uint16_t)dsq & 0xF) != 0)
         return;
     a2touchpuck(p, puck);
-    sfx(0x24);                                             /* SFXpuckbody */
+    { PCS(PCS_PUCKBODY, 0x24, (uint16_t)puck->Zpos | (p->SPA == SPAcatch) << 16, puck->Xvel, puck->Yvel); sfx(0x24); }                                             /* SFXpuckbody */
     puck->Zvel = 0;
     p->nopuck[0] = 8;
     int16_t d0 = (int16_t)(puck->Xpos - p->Xpos);
@@ -1249,11 +1255,10 @@ void puckgoalie(struct SortObj *gk, struct SortObj *puck, int16_t dx, int16_t dy
     g.sflags4 &= (uint16_t)~HI(2);
     ChkShotStat();
     a2touchpuck(gk, puck);
-    if (puck->Yvel > 0x3000 || puck->Yvel <= -0x3000) {
-        if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, (gk->pflags & (1 << pfteam)) != 0);
+    if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, ((gk->pflags & (1 << pfteam)) != 0) | (puck->Yvel < 0 ? -puck->Yvel : puck->Yvel) << 1);   /* (95 PC's own speed test: native/pccrowd.c) */
+    if (puck->Yvel > 0x3000 || puck->Yvel <= -0x3000)
         song((gk->pflags & (1 << pfteam)) ? 0xD : 0xB);
-    }
-    sfx(0x24);                                             /* SFXpuckbody */
+    { PCS(PCS_GOALIE, 0x24, puck->Yvel, 0, 0); sfx(0x24); }                                             /* SFXpuckbody */
     if ((int16_t)puck_carrier() >= 0) {
         struct SortObj *car = sortobj((int16_t)puck_carrier());
         puck_loose();

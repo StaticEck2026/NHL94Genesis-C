@@ -135,7 +135,9 @@ void ReplayMode(void)
         }
         if (g.sflags3 & (1 << sf3rmplay)) {               /* play */
             ST_W(g.lastsfx);
+            uint32_t at = a4;
             elapsed = (int16_t)adda4(&a4, cam);
+            PCS(PCS_REPLAY, (int16_t)g.lastsfx, a4 != at ? (int)((at - M68K_RAM) / REPLAY_FRAME) : -1, 0, 0);   /* (95 PC's ReplayStep plays its frame's own sounds) */
             sfx((int16_t)g.lastsfx);
             SprSort();
         }
@@ -460,6 +462,7 @@ void updatereplay(void)
     f->puckz = (uint8_t)g.puckz[0];
     f->shadowz = (uint8_t)sortobj(0xF)->Zpos;
     f->lastsfx = (uint8_t)g.lastsfx;
+    PCS(PCS_RECORD, -1, (int)((g.recbpr - M68K_RAM) / REPLAY_FRAME), (int8_t)f->lastsfx, 0);   /* (the host's NHL 95 PC sounds of this frame kept with it) */
     g.lastsfx |= 0x80;
     f->elapsed = (uint8_t)elapsed;
     f->padbits = g.PadControlBits;

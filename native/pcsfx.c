@@ -22,6 +22,8 @@
 #include "announcer.h"
 #include "pcsong.h"
 #include "pccrowd.h"
+#include "pcspr.h"
+#include "../mods/pccoord.h"                  /* (cart_pc_speed: a cartridge speed in the PC's units) */
 #include "rules.h"
 #include "rom.h"
 #include "symbols_gen.h"
@@ -56,6 +58,18 @@ static struct {
     int vol[2], bend[2], noteon[2];                     /* (under lock) the crowd's voices 8 and 7: MIDI volume, pitch bend, note on */
     int taken[NSND];                                     /* (the game's thread) the cartridge's sound this plays in place of: its notes kept from the chips */
     SDL_atomic_t fight;                                  /* 1: a fight's cheer or boo (no PC equivalent): the cartridge's cheer and boo heard */
+    /* the PC sound effects row (see "NHL 95 PC's sound effects" below) */
+    SDL_atomic_t sfx_on, progs;                          /* the row; 1 when PCFF001.PAT and PCFF001.TIM were read from the disc image */
+    struct prog { int16_t *pcm; long len; int rate, transpose, prio, vol; } prog[256];   /* (bank 1 programs: the Sound Blaster's samples) */
+    struct voice { int prog; double at; unsigned age; } v[4];   /* (under lock) the Sound Blaster's four MIDI voices */
+    unsigned age;
+    uint8_t take[0x30];                                  /* (the game's thread) the cartridge's effects played in place of, as each last started */
+    int pend, pend_take, last_id, last_take;             /* (the game's thread) the site's choice for the cartridge's next sound */
+    int ltack, lastimpact;                               /* 95 PC's newcheck toggle and checkcx's last impact */
+    int frame_pc;                                        /* the last PC sound of this game frame (for its replay frame: 95 PC's lastsfx) */
+    struct rec { int16_t pc, cart; uint8_t take, used; } rec[512];   /* the replay frames' sounds (ReplayFrame's 458) */
+    int rep_take;
+    uint16_t lastframe[12];                              /* the skaters' frames (updateanim's frame change: the skates' B3h) */
 } S;
 
 static int parse(const uint8_t *d, long n)
@@ -82,6 +96,58 @@ static int parse(const uint8_t *d, long n)
         S.len[s] = (long)(end - off);
     }
     return 1;
+}
+
+/* the containers of PCFF001.DIG and PCFF001.TIM (NHL94PC docs/SFX_FORMAT.md): a u16 count at 4, the 4 byte ids from 6, then the
+ * u32 offsets, the items after them. The item with this id: its start, and where it ends (the next item's start) */
+static int item(const uint8_t *d, long n, const uint8_t *id, long *from, long *to)
+{
+    if (n < 6) return 0;
+    unsigned count = (unsigned)(d[4] | d[5] << 8);
+    long base = 6 + 8L * count;
+    if (!count || base > n) return 0;
+    for (unsigned i = 0; i < count; i++) {
+        if (memcmp(d + 6 + 4 * i, id, 4)) continue;
+        const uint8_t *o = d + 6 + 4 * count + 4 * i;
+        uint32_t off = (uint32_t)o[0] | (uint32_t)o[1] << 8 | (uint32_t)o[2] << 16 | (uint32_t)o[3] << 24, end = (uint32_t)(n - base);
+        for (unsigned k = 0; k < count; k++) {
+            const uint8_t *q = d + 6 + 4 * count + 4 * k;
+            uint32_t e = (uint32_t)q[0] | (uint32_t)q[1] << 8 | (uint32_t)q[2] << 16 | (uint32_t)q[3] << 24;
+            if (e > off && e < end) end = e;
+        }
+        if (off >= end) return 0;
+        *from = base + (long)off;
+        *to = base + (long)end;
+        return 1;
+    }
+    return 0;
+}
+
+/* PCFF001.PAT's programs (2 bytes, then a record number a program, records of 20 bytes from 102h: [0] the bank, 1 the Sound
+ * Blaster's samples, 0 FM; [1] the timbre; [7] the transpose, signed; [0Bh] the volume; [0Ch] the priority) and PCFF001.TIM's
+ * timbres (32 bytes by the id 80h 1 0 timbre: [2] the sample's id in PCFF001.DIG, [12h] its rate, [14h] its length) */
+static int parse_progs(const uint8_t *dig, long nd, const uint8_t *pat, long np, const uint8_t *tim, long nt)
+{
+    int n = 0;
+    if (np < 0x102) return 0;
+    for (int p = 0; p < 256; p++) {
+        long r = 0x102 + 20L * pat[2 + p];
+        if (r + 20 > np || pat[r] != 1) continue;
+        const uint8_t key[4] = { 0x80, 1, 0, pat[r + 1] };
+        long tf, tt, df, dt;
+        if (!item(tim, nt, key, &tf, &tt) || tt - tf < 0x18 || !item(dig, nd, tim + tf + 2, &df, &dt)) continue;
+        const uint8_t *t = tim + tf;
+        long len = (long)((uint32_t)t[0x14] | (uint32_t)t[0x15] << 8 | (uint32_t)t[0x16] << 16 | (uint32_t)t[0x17] << 24);
+        if (len > dt - df) len = dt - df;
+        int rate = t[0x12] | t[0x13] << 8;
+        if (len < 2 || !rate) continue;
+        int16_t *pcm = malloc((size_t)len * sizeof *pcm);
+        if (!pcm) continue;
+        for (long k = 0; k < len; k++) pcm[k] = (int16_t)((int8_t)dig[df + k] * GAIN);
+        S.prog[p] = (struct prog){ pcm, len, rate, (int8_t)pat[r + 7], pat[r + 0xC], pat[r + 0xB] };
+        n++;
+    }
+    return n > 0;
 }
 
 static int ieq(const char *a, const char *b)
@@ -158,6 +224,18 @@ static int find_in(const char *dir)
                     uint8_t *b;
                     long size = ob_cd_read_file(cd, ob_cd_file_name(cd, f), &b);
                     int ok = size > 0 && parse(b, size);
+                    if (ok) {                                 /* (the sound effects' programs: PCFF001.PAT and .TIM beside it on the disc) */
+                        uint8_t *pat = NULL, *tim = NULL;
+                        long np = 0, nt = 0;
+                        for (int q = 0; ob_cd_file_name(cd, q); q++) {
+                            const char *nm = base_name(ob_cd_file_name(cd, q));
+                            if (ieq(nm, "PCFF001.PAT") && !pat) np = ob_cd_read_file(cd, ob_cd_file_name(cd, q), &pat);
+                            else if (ieq(nm, "PCFF001.TIM") && !tim) nt = ob_cd_read_file(cd, ob_cd_file_name(cd, q), &tim);
+                        }
+                        if (pat && tim && np > 0 && nt > 0 && parse_progs(b, size, pat, np, tim, nt)) SDL_AtomicSet(&S.progs, 1);
+                        free(pat);
+                        free(tim);
+                    }
                     free(b);
                     ob_cd_close(cd);
                     if (ok) { fprintf(stderr, "PC siren and horn: %s\n", list[i]); return 1; }
@@ -194,11 +272,18 @@ int pcsfx_load_file(const char *path)
 
 /* the game's siren, horn or one minute beep is about to start (src/sound.c sfx_hook, the game's thread): this plays its own in
  * place of the cartridge's when its row is on (the cartridge's sound plays in the game all the same; pcsfx_mutes keeps it quiet) */
+static int play_pc(int prog);
 static void hook(int ev)
 {
     int s = ev == SFX_GOAL ? GOAL : ev == SFX_HORN ? HORN : MINUTE;
     S.taken[s] = 0;
     if (ev == SFX_ONEMIN && announcer_active()) { S.taken[s] = 1; return; }   /* (95 PC: the announcer says it instead of the beep or horn) */
+    if (ev == SFX_ONEMIN && (SDL_AtomicGet(&S.on[s]) || SDL_AtomicGet(&S.sfx_on)) && SDL_AtomicGet(&S.progs) && g.demoflag) {
+        S.taken[s] = 1;                                   /* (95 PC's ClockTick: sfx 97h at 61 and 60 seconds, as the cartridge's beeps) */
+        S.frame_pc = 0x97;
+        if (pccrowd_new_frame()) play_pc(0x97);
+        return;
+    }
     if (!SDL_AtomicGet(&S.on[s]) || !SDL_AtomicGet(&S.found) || !g.demoflag) return;
     SDL_MemoryBarrierAcquire();
     SDL_LockMutex(S.lock);
@@ -228,8 +313,170 @@ int pcsfx_mutes(uint32_t stream)
     static uint32_t rf[3], rt[3];                         /* (the cheer, the boo, the groan: 95 PC's crowd plays its own) */
     if (!rf[0]) for (int s = 0; s < 3; s++) stream_of((uint16_t)(0xB + s), &rf[s], &rt[s]);
     if (pccrowd_reactions() && !SDL_AtomicGet(&S.fight)) for (int s = 0; s < 3; s++) if (stream >= rf[s] && stream < rt[s]) return 1;
+    static uint32_t ef[0x30], et[0x30];                   /* (the effects NHL 95 PC's play in place of: pcsfx_takes) */
+    if (!et[0]) for (uint16_t k = 0; k < 0x30; k++) stream_of(k, &ef[k], &et[k]);
+    if (SDL_AtomicGet(&S.sfx_on) && SDL_AtomicGet(&S.progs))
+        for (int k = 0; k < 0x30; k++) if (S.take[k] && stream >= ef[k] && stream < et[k]) return 1;
     return 0;
 }
+
+/* ---- NHL 95 PC's sound effects (the Game page's "PC sound effects") ----
+ *
+ * The PC game's own effects in place of the cartridge's, each where 95 PC's code plays it (routine, address: sound):
+ *   puckglue 56F5A: 9Bh, a take that is not a face off won (the cartridge's SFXpuckget 7)
+ *   puckstick 57483: 99h, the stick deflect (SFXstdef 6)
+ *   puckbody 56D06: a low puck (Zpos 8 or less) A3h; a high one A2h when its old speed squared is above 895440h and Zpos above 0Ch,
+ *       else A3h; none while the player is in SPAcatch (SFXpuckbody 24h)
+ *   puckgoalie 57096: 9Dh when |puckvy| is above BB8h, else A3h (SFXpuckbody 24h); its 7Dh / A1h is the crowd's (pccrowd.c)
+ *   checkgoal 584AA: ACh off the post (SFXpost 25h); wallcollb 58B7F: AEh, the glass (SFXglass Eh)
+ *   wallcoll 587D3, the puck moving into the boards at -400h or more across (after its >> 2): low (Zpos 0Ah or less) and loose,
+ *       95h / 7Bh / ADh by (speed >> 10) + 4 mod 3 (2 / 1 / 0); high, AFh / A5h / A7h by randomd0(3) (SFXpuckwall 28h-2Bh);
+ *       a skater at -1000h or more with impact 0Ah or more: B1h (SFXplayerwall 20h). Not on a goal net's hit (nethit)
+ *   newcheck 58084(kind): kind 2 B1h first; then 93h when kind is not 0, lastimpact (checkcx's) above 20h and randomd0(2) 0, else
+ *       B0h and B2h in turn (ltack). checkcx's is kind 0, FallDown's 2 into the boards or at the bench, else 1 (SFXcheck 1Ch-1Fh)
+ *   doshot 57C0B: 99h without the puck (SFXshotwiff 5), else 9Ah when 3 - (passspeed >> 4) is above 0, else AAh (SFXshotbh 14h-17h,
+ *       SFXshotfh 18h-1Bh); dopass: 99h when puckvz's high byte is 6 or more, else 98h (SFXpass 10h-13h)
+ *   Stop4Pen 63543, assrefpenshot 52FB0: A4h, the whistle (SFXwhistle 3); updatepentime_ut_chk 639F9: 97h, each of the box's last
+ *       five seconds and its door (SFXbeep1 / SFXbeep2); ClockTick 5DC10: 97h at 61 and 60 seconds (the cartridge's beeps)
+ *   assfaceoffpl 4D528: 9Eh (9Fh team 1) at frame 16Ah / 16Fh on SPAcnt 7, the stick's clack (the cartridge has none)
+ *   updateanim 5CAEF: B3h, a skate's stride, on a new frame 112h-14Eh every 4th, 207h-215h odd, 315h-32Ah every 3rd, 38Ah-3ADh every
+ *       5th, and 36Fh 373h 377h 3BFh 3C3h 3CEh 3D1h (the cartridge's frames as the PC's: pcspr_pc_frame)
+ *   ReplayStep: a replay frame's own sounds again (the PC's lastsfx kept in it)
+ * The breakaway's beeps (SFXbeep1 / 2) and the puck in the air (SFXshotwiff 5 from checkpuckcoll) have none in 95 PC: they are not
+ * heard. The PC's speeds are the cartridge's times 11h / 10h (its ticks, mods/pccoord.h). An effect is a program of PCFF001.PAT:
+ * a digital one is a Sound Blaster sample (bank 1); the FM ones (90h's first part, 96h, ABh: the face off's whistle, the puck on the
+ * ice) are not played and the cartridge's sound stays in their place. The Sound Blaster has four MIDI voices: a program playing
+ * again starts again in its own voice, else a free one, else the lowest priority's (PAT [0Ch]) is taken. While the announcer
+ * speaks none plays (95 PC's sfx: only 9Ch while PaSpeechBusy). The draws are the host's (pccrowd_rand), never the game's. */
+static int pcv(int v) { return cart_pc_speed(v, g.PalMode); }
+
+static int play_pc(int prog)
+{
+    if (prog < 0 || prog > 255 || !S.lock || !S.prog[prog].pcm || announcer_speaking()) return 0;
+    SDL_LockMutex(S.lock);
+    int k = -1;
+    for (int i = 0; i < 4 && k < 0; i++) if (S.v[i].prog == prog) k = i;
+    for (int i = 0; i < 4 && k < 0; i++) if (S.v[i].prog < 0) k = i;
+    if (k < 0) {                                          /* (the lowest priority's voice; the oldest of them) */
+        k = 0;
+        for (int i = 1; i < 4; i++) {
+            int a = S.prog[S.v[i].prog].prio, b = S.prog[S.v[k].prog].prio;
+            if (a < b || (a == b && S.v[i].age < S.v[k].age)) k = i;
+        }
+    }
+    S.v[k] = (struct voice){ prog, 0, ++S.age };
+    SDL_UnlockMutex(S.lock);
+    return 1;
+}
+
+/* a PC sound this game frame: kept for its replay frame, and heard the first time the frame is played (not a rollback's again) */
+static int sfx_log(void) { static int l = -1; if (l < 0) l = SDL_getenv("PCSFX_LOG") != NULL; return l; }
+static void pc_sound(int id)
+{
+    if (id < 0) return;
+    if (sfx_log()) fprintf(stderr, "pcsfx: frame %ld sfx %Xh%s%s\n", native_frames(), id, pccrowd_new_frame() ? "" : " (again)", announcer_speaking() ? " (speech)" : "");
+    S.frame_pc = id;
+    if (pccrowd_new_frame()) play_pc(id);
+}
+
+static int board_low(int t) { int s = t % 3; return s == 2 ? 0x95 : s == 1 ? 0x7B : 0xAD; }
+
+static int skate_frame(int f)
+{
+    return (f >= 0x112 && f <= 0x14E && !((f - 0x112) & 3)) || (f >= 0x207 && f <= 0x215 && (f & 1))
+        || (f >= 0x315 && f <= 0x32A && !(f % 3)) || (f >= 0x38A && f <= 0x3AD && !((f - 0x38A) % 5))
+        || f == 0x36F || f == 0x373 || f == 0x377 || f == 0x3BF || f == 0x3C3 || f == 0x3CE || f == 0x3D1;
+}
+
+static void site(int at, int cart, int a, int b, int c)
+{
+    if (at == PCS_START) {                                /* (the cartridge's effect starts: the site's choice, or its own) */
+        int t = 0;
+        if (S.pend == -2 || (S.pend >= 0 && cart == S.pend)) { t = S.pend_take; S.pend = -1; }
+        if (cart >= 0 && cart < 0x30) S.take[cart] = (uint8_t)t;
+        if (sfx_log() && SDL_AtomicGet(&S.sfx_on)) fprintf(stderr, "pcsfx: frame %ld cart %Xh%s\n", native_frames(), cart, t ? " muted" : "");
+        S.last_id = cart;
+        S.last_take = t;
+        return;
+    }
+    if (!g.demoflag || !SDL_AtomicGet(&S.sfx_on) || !SDL_AtomicGet(&S.progs)) {
+        if (at == PCS_RECORD && a >= 0 && a < 512) S.rec[a].used = 0;
+        return;
+    }
+    int pc = -1, take = 1;
+    switch (at) {
+    case PCS_PUCKGET: if (cart == 7) pc = 0x9B; else take = 0; break;   /* (a face off won: the crowd's, no sound) */
+    case PCS_STDEF: pc = 0x99; break;
+    case PCS_PUCKBODY: {
+        int z = (int16_t)(a & 0xFFFF), xv = pcv((int16_t)b), yv = pcv((int16_t)c);
+        if (z <= 8) pc = 0xA3;
+        else pc = xv * xv + yv * yv > 0x895440 && z > 0xC ? 0xA2 : 0xA3;
+        if (a >> 16 & 1) pc = -1;                         /* (SPAcatch) */
+        break;
+    }
+    case PCS_GOALIE: { int v = pcv((int16_t)a); pc = (v < 0 ? -v : v) > 0xBB8 ? 0x9D : 0xA3; break; }
+    case PCS_POST: pc = 0xAC; break;
+    case PCS_GLASS: pc = 0xAE; break;
+    case PCS_PUCKWALL: {
+        int v = pcv((int16_t)a);
+        if (v <= -0x400) {
+            int t = (int16_t)(v >> 10) + 4;
+            if (t < 0) t = 0;
+            if ((uint16_t)b <= 0xA) pc = c ? board_low(t) : -1;
+            else { unsigned r = pccrowd_rand(3); pc = r == 0 ? 0xAF : r == 1 ? 0xA5 : 0xA7; }
+        }
+        break;
+    }
+    case PCS_PLAYERWALL: if (c == 1 || (pcv((int16_t)a) <= -0x1000 && (int16_t)b >= 0xA)) pc = 0xB1; break;
+    case PCS_IMPACT: S.lastimpact = (int16_t)a; return;
+    case PCS_CHECK:
+        if (a == 2) pc_sound(0xB1);
+        if (a && S.lastimpact > 0x20 && !pccrowd_rand(2)) pc = 0x93;
+        else { S.ltack = S.ltack == 0; pc = S.ltack ? 0xB0 : 0xB2; }
+        break;
+    case PCS_SHOT: pc = (int16_t)(3 - ((uint16_t)a >> 4)) > 0 ? 0x9A : 0xAA; break;
+    case PCS_WHIFF: pc = 0x99; break;
+    case PCS_PASS: pc = a >= 6 ? 0x99 : 0x98; break;
+    case PCS_WHISTLE: pc = 0xA4; break;
+    case PCS_BOXDOOR: pc = 0x97; break;
+    case PCS_BREAKAWAY: case PCS_PUCKAIR: break;          /* (none in 95 PC) */
+    case PCS_FACEOFF: { int f = pcspr_pc_frame(a & 0x7FF); if ((f == 0x16A || f == 0x16F) && b == 7) pc = 0x9E + (c != 0); take = 0; break; }
+    case PCS_RECORD:
+        if (a >= 0 && a < 512) S.rec[a] = (struct rec){ (int16_t)S.frame_pc, (int16_t)b, (uint8_t)(b >= 0 && b == S.last_id && S.last_take), 1 };
+        S.frame_pc = -1;
+        return;
+    case PCS_REPLAY:
+        if (a >= 0 && a < 512) {
+            const struct rec *r = &S.rec[a];
+            S.rep_take = r->used && r->cart == cart ? r->take : 0;
+            if (sfx_log() && r->used && (r->pc >= 0 || S.rep_take)) fprintf(stderr, "pcsfx: frame %ld replay frame %d sfx %Xh cart %d%s\n", native_frames(), a, r->pc < 0 ? 0 : r->pc, cart, S.rep_take ? " muted" : "");
+            if (r->used && r->pc >= 0 && pccrowd_new_frame()) play_pc(r->pc);
+        }
+        S.pend = cart;
+        S.pend_take = S.rep_take;
+        return;
+    default: return;
+    }
+    if (take && cart != -1) { S.pend = cart; S.pend_take = 1; }
+    if (sfx_log() && (at != PCS_FACEOFF || pc >= 0)) fprintf(stderr, "pcsfx: frame %ld site %d cart %d (%d %d %d) pc %X%s\n", native_frames(), at, cart, a, b, c, pc < 0 ? 0 : pc, take ? " take" : "");
+    pc_sound(pc);
+}
+
+/* each game frame (pccrowd.c's PCC_TICK): a site's choice is for its own frame; the skaters' new frames (updateanim's B3h) */
+void pcsfx_tick(void)
+{
+    S.pend = -1;
+    int on = g.demoflag && SDL_AtomicGet(&S.sfx_on) && SDL_AtomicGet(&S.progs);
+    for (int i = 0; i < 12; i++) {
+        uint16_t f = sortobj(i)->frame;
+        if (f != S.lastframe[i] && on && skate_frame(pcspr_pc_frame(f & 0x7FF))) pc_sound(0xB3);
+        S.lastframe[i] = f;
+    }
+}
+
+int pcsfx_takes(int id) { return id >= 0 && id < 0x30 && SDL_AtomicGet(&S.sfx_on) && SDL_AtomicGet(&S.progs) && S.take[id]; }
+void pcsfx_set_sfx(int on) { SDL_AtomicSet(&S.sfx_on, on ? 1 : 0); }
+int pcsfx_sfx_found(void) { return SDL_AtomicGet(&S.searched) && SDL_AtomicGet(&S.progs); }
 
 void pcsfx_start(void)
 {
@@ -240,6 +487,9 @@ void pcsfx_start(void)
     started = 1;
     S.lock = SDL_CreateMutex();
     sfx_hook = hook;
+    pcsfx_site_hook = site;
+    S.pend = S.last_id = S.frame_pc = -1;
+    for (int k = 0; k < 4; k++) S.v[k].prog = -1;
     char *base = SDL_GetBasePath();
     SDL_Thread *t = SDL_CreateThread(finder, "pcsfx", base ? SDL_strdup(base) : SDL_strdup("."));
     if (base) SDL_free(base);
@@ -273,6 +523,7 @@ void pcsfx_crowd_midi(int voice, int vol, int bend, int note)
 /* one of the crowd's programs (A0h the boo, A1h the groan, A6h the stoppage's cheer), from its start (95 PC's sfx); 0 none */
 int pcsfx_play_prog(int prog)
 {
+    if (prog >= 0 && prog < 256 && SDL_AtomicGet(&S.progs) && S.prog[prog].pcm) { S.frame_pc = prog; return play_pc(prog); }   /* (its rate and transpose: PCFF001.PAT) */
     int s = prog == 0xA0 ? BOO : prog == 0xA1 ? OOH : prog == 0xA6 ? STOPCHEER : -1;
     if (s < 0 || !S.lock || !SDL_AtomicGet(&S.found) || !S.pcm[s]) return 0;
     SDL_LockMutex(S.lock);
@@ -287,6 +538,7 @@ void pcsfx_stop(void)
     if (!S.lock) return;
     SDL_LockMutex(S.lock);
     for (int s = 0; s < NSND; s++) S.playing[s] = 0;
+    for (int k = 0; k < 4; k++) S.v[k].prog = -1;
     SDL_UnlockMutex(S.lock);
 }
 
@@ -308,6 +560,27 @@ void pcsfx_mix(int16_t *out, int frames, unsigned rate)
                 out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
             }
             S.at[s] += step;
+        }
+    }
+    /* the programs' voices: a digital program plays its sample at its timbre's rate, raised by its transpose (95 PC's SndHandleMidi
+     * plays PlayPatch's note 24h two octaves up, 60, whose NotePitchTable step is 10000h; SbVoiceSetVolume adds the transpose to the
+     * note), at its volume (7Fh: the volume tables are linear) */
+    for (int k = 0; k < 4; k++) {
+        struct voice *v = &S.v[k];
+        if (v->prog < 0) continue;
+        const struct prog *p = &S.prog[v->prog];
+        double st = (double)p->rate * pow(2.0, p->transpose / 12.0) / rate;
+        float gn = (float)p->vol / 127.0f;
+        for (int i = 0; i < frames; i++) {
+            long j = (long)v->at;
+            if (j + 1 >= p->len) { v->prog = -1; break; }
+            double frac = v->at - (double)j;
+            float x0 = (float)(p->pcm[j] + (p->pcm[j + 1] - p->pcm[j]) * frac) * gn;
+            for (int c = 0; c < 2; c++) {
+                float x = x0 + out[2 * i + c];
+                out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
+            }
+            v->at += st;
         }
     }
     /* the crowd bed: 95 PC's voices 8 (program 7Dh) and 7 (7Eh), at their MIDI volume of 127 (the note's velocity is 127) and
