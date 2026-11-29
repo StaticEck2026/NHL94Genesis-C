@@ -828,8 +828,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_OLYMPICS (CD_ROWS + 40)                        /* (New Playoffs as the Olympic tournament, a nation's: olympics.c) */
 #define CD_MUSIC_TIMING (CD_ROWS + 41)                    /* (when an in-game organ cue plays: the cartridge's moments or NHL 95 PC's: pcsong.c) */
 #define CD_BENCHFLOOR (CD_ROWS + 42)                      /* (NHL 95 PC's grey bench and box floors: group 4, benchfloor.c) */
-#define CD_PCSCORE (CD_ROWS + 43)                         /* (the LED clock and score's score box: two lines or one: pcled.c) */
-#define CD_OPTS (CD_ROWS + 44)
+#define CD_PCSFX (CD_ROWS + 43)                           /* (NHL 95 PC's sound effects in place of the cartridge's, its own files: pcsfx.c) */
+#define CD_PCSCORE (CD_ROWS + 44)                         /* (the LED clock and score's score box: two lines or one: pcled.c) */
+#define CD_OPTS (CD_ROWS + 45)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -953,6 +954,7 @@ static void cd_changed(void *ctx, int index, int value)
     }
     if (index == CD_PCSIREN) { pcsfx_set_goal(value); siren_rule_sync(1); return; }
     if (index == CD_PCHORN) { pcsfx_set_horn(value); return; }
+    if (index == CD_PCSFX) { pcsfx_set_sfx(value); return; }
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_HATS) { hats_set(value); return; }
@@ -1178,6 +1180,16 @@ static void pcsfx_no_file(void)
     snprintf(lg, sizeof lg, "%s (no NHL 95 PC disc image found)", cd_opts[CD_CROWD_PC].label);
     cd_opts[CD_CROWD_PC].label = lg;
 }
+static void pcsfx_no_progs(void)
+{
+    static int done;
+    static char lb[64];
+    if (done || !pcsfx_searched()) return;
+    done = 1;
+    if (pcsfx_sfx_found()) return;
+    snprintf(lb, sizeof lb, "%s (no NHL 95 PC disc image found)", cd_opts[CD_PCSFX].label);
+    cd_opts[CD_PCSFX].label = lb;
+}
 
 /* the anthems' row says which game's discs were not found (the other's anthems play then) */
 static void pcsong_no_file(void)
@@ -1321,6 +1333,8 @@ static void game_page_init(void)
     }
     cd_opts[CD_PCSIREN] = (ob_game_opt){ "pc_goal_siren", "PC goal siren", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's siren in place of the cartridge's) */
     cd_opts[CD_PCHORN] = (ob_game_opt){ "pc_period_horn", "PC end of period horn", cd_off_on, 2, 1, 0, 4 };
+    static const char *const pcsfx_vals[2] = { "Cartridge", "NHL 95 PC" };
+    cd_opts[CD_PCSFX] = (ob_game_opt){ "pc_sfx", "Sound effects", pcsfx_vals, 2, 0, 0, 4 };   /* (NHL 95 PC's hits, boards, posts, puck, skates and whistles) */
     cd_opts[CD_PCSPR] = (ob_game_opt){ "pc_sprites", "PC player sprites", cd_off_on, 2, 0, 0, 4 };   /* (NHL 95 PC's skaters and goalies, the cartridge's where the PC has none) */
     cd_opts[CD_PCREF] = (ob_game_opt){ "pc_referee", "Referee on the ice", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's referee skating with the play and dropping the puck) */
     static const char *const ref_phys[3] = { "off", "visual only", "full" };   /* (an older ini's "on" is not one: the default, visual only) */
@@ -1341,8 +1355,8 @@ static void game_page_init(void)
     static const char *const led_board[2] = { "Cartridge", "NHL 95 PC LED" }, *const led_pc[2] = { "Cartridge", "NHL 95 PC" };
     cd_opts[CD_PCBOARD] = (ob_game_opt){ "pc_led_board", "Message board", led_board, 2, 0, 0, 4 };   /* (NHL 95 PC's LED board in place of the goal, injury and penalty shot boxes) */
     static const char *const led_clock[6] = { "Cartridge", "NHL 95 PC", "LED", "LED green", "LED colour", "LED short" }, *const led_score[2] = { "Two-line", "One-line" };
-    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_clock, 6, 0, 0, 4 };
-    cd_opts[CD_PCSCORE] = (ob_game_opt){ "pc_score_box", "Score box", led_score, 2, 0, 0, 4 };   /* (with an LED Clock and score: the score box in two lines or one) */   /* (its scoreboard's clock and scores in place of the two boxes, or the two boxes in its LED board's style) */
+    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_clock, 6, 0, 0, 4 };   /* (its scoreboard's clock and scores in place of the two boxes, or the two boxes in its LED board's style) */
+    cd_opts[CD_PCSCORE] = (ob_game_opt){ "pc_score_box", "Score box", led_score, 2, 0, 0, 4 };   /* (with an LED Clock and score: the score box in two lines or one) */
     cd_opts[CD_PCPOPUP] = (ob_game_opt){ "pc_popup_text", "Pop-up text", led_pc, 2, 0, 0, 4 };       /* (its call banners in place of the referee window's text) */
         game_help[CD_PCBOARD] = "NHL 95 PC's LED message board in the top left of the rink, from your NHL 95 PC disc image: the goal, the penalty, the penalty shot and the injury, with its pictures, in place of the cartridge's boxes.";
         game_help[CD_PCCLOCK] = "The clock box and the score box. NHL 95 PC: its scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box. LED: the cartridge's own two boxes, where they are and with what they show (the period and clock over the EA logo, each team and its score), drawn in the style of NHL 95 PC's LED message board: its black frame, dotted face and yellow lettering. LED green and LED colour: the EA logo as LED dots, green or in its own colours. LED short: the period and clock alone, in a box as tall as the PENALTY banner.";
@@ -1354,6 +1368,7 @@ static void game_page_init(void)
     cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", nations, 1 + OLYMPICS_NATIONS, 0, 0, 2 };   /* (New Playoffs: olympics.c) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
+        game_help[CD_PCSFX] = "The game's sound effects. Cartridge: its own. NHL 95 PC: the PC game's, from its disc image, each where the PC game plays it: the checks, the boards and the glass, the posts, the puck off a body or a goalie, the stick, shots and passes, the skates, the whistle at a penalty, the penalty box's beeps and the face off's stick. The PC game's FM effects (the face off's whistle, the puck bouncing on the ice) are not played: the cartridge's stay there, as do the fights' hits. The siren, the horn and the crowd have their own rows.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
         game_help[CD_PCSPR] = "NHL 95 PC's skaters and goalies, from your NHL 95 PC files.";
         game_help[CD_PCREF] = "A referee skating on the ice, NHL 95 PC's, from your NHL 95 PC files.";
@@ -1445,7 +1460,7 @@ static void game_page_init(void)
     for (size_t k = 0; k < sizeof disc_look / sizeof *disc_look; k++) pv[2][disc_look[k]] = 1;
     pv[0][CD_CROWD] = pv[2][CD_CROWD] = 1; pv[1][CD_CROWD] = 0;                 /* (the cartridge's bed: on in Cartridge and Recommended, off on the Sega CD) */
     pv[0][CD_CROWD_CD] = 0; pv[1][CD_CROWD_CD] = 1; pv[2][CD_CROWD_CD] = 1;     /* (the disc's: on in Sega CD and Recommended) */
-    for (int p = 0; p < 3; p++) { pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = pv[p][CD_CROWD_PCVOL] = CROWD_VOL_100; pv[p][CD_CROWD_PC] = 0; pv[p][CD_CROWD_REACT] = 0; pv[p][CD_MUSIC_TIMING] = 0; }   /* (100%; the PC's off in all, its reactions the cartridge's, the organ at the cartridge's moments) */
+    for (int p = 0; p < 3; p++) { pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = pv[p][CD_CROWD_PCVOL] = CROWD_VOL_100; pv[p][CD_CROWD_PC] = 0; pv[p][CD_CROWD_REACT] = 0; pv[p][CD_MUSIC_TIMING] = 0; pv[p][CD_PCSFX] = 0; }   /* (100%; the PC's off in all, its reactions the cartridge's, the organ at the cartridge's moments) */
     pv[2][CD_DEDITHER] = OB_POSTFX_LIVE;                                       /* (the movie without the dither) */
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
     for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */
@@ -1861,6 +1876,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         hats_no_file();
         pcspr_no_file();
         pcsfx_no_file();
+        pcsfx_no_progs();
         pcsong_no_file();
         pc_no_files();
         hold_other = ob_pads_setup_active() || (ob_pads_sides_active() && !SDL_AtomicGet(&sides_state)) || options_ui_active() || host.overlay_open;   /* (the sides screen a new game asked for: the game waits on it itself, its song playing on) */

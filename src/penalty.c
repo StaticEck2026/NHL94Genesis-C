@@ -351,7 +351,7 @@ void Stop4Pen(uint32_t a0, struct SortObj *o)
     g.PenCntDwn = 0;
     g.gmode |= 1 << gmpen;
     stop_current_song(leak);
-    sfx(SYM_SFXwhistle);
+    { PCS(PCS_WHISTLE, SYM_SFXwhistle, 0, 0, 0); sfx(SYM_SFXwhistle); }
     SetPA(0xA);                                           /* the whistle */
     if (!was && stoppage_hook) stoppage_hook(m8(a0 - 2)); /* (the host's own sound for it) */
 }
@@ -553,7 +553,7 @@ static void penbox_check(struct Team *tm, uint16_t d0)
         releasepl(tm, d0);
         snd = SYM_SFXbeep2;
     }
-    sfx(snd);
+    { PCS(PCS_BOXDOOR, snd, 0, 0, 0); sfx(snd); }
 }
 
 /* penalty94.asm:updatepentime_ut. a2 = team. Walk the penalty box list: the first two

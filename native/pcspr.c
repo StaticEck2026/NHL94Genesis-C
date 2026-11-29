@@ -610,6 +610,8 @@ static int pc_frame(int fr)
     return fr - 9;
 }
 
+int pcspr_pc_frame(int fr) { return pc_frame(fr); }
+
 /* The board falls, the bench falls and the crosscheck stop: the cartridge's own 94 frames, 738-837 (frames94.asm SPAboardfront ...
  * SPAcrosscheck), which have no PC frames of those numbers. NHL 95 PC plays its own sequences for the same SPAs (frames.asm, PC frames
  * 876-973): FallDown (562DB) sets SPAboard* from FallList by the side of the rink and SPAbenchcheckr / l near the benches,

@@ -267,6 +267,18 @@ enum { PCC_TICK, PCC_SECOND, PCC_PERIOD, PCC_FALL, PCC_BOARDFALL, PCC_CARRIERFAL
        PCC_REFFALL, PCC_FIGHTCROWD /* a fight's cheer or boo (no PC equivalent) */,
        PCC_SONG /* an in-game song about to start (song SongNum): its SongIndex */ };
 extern void (*pccrowd_hook)(int ev, int arg);
+/* the host's NHL 95 PC sound effects (native/pcsfx.c): a place in the game that is a routine of 95 PC's with a sound. cart: the
+ * cartridge's sound that starts next (-1 none follows, -2 whichever newcheck picks); a, b, c: what 95 PC's own choice of its sound
+ * reads there. Only read: the game is not changed */
+enum { PCS_PUCKGET, PCS_STDEF, PCS_PUCKBODY /* a Zpos (bit 16: the player in SPAcatch), b c the puck's old Xvel Yvel */, PCS_GOALIE /* a the puck's Yvel */,
+       PCS_POST, PCS_GLASS, PCS_PUCKWALL /* a the speed across the wall (>> 2), b Zpos, c 1 the puck loose */,
+       PCS_PLAYERWALL /* a the speed across the wall, b impact; c 1: the referee's, the test made */, PCS_IMPACT /* a the check's impact */,
+       PCS_CHECK /* a newcheck's kind: 0 checkcx, 1 a fall, 2 a fall into the boards or at the bench */, PCS_SHOT /* a passspeed */,
+       PCS_WHIFF, PCS_PASS /* a the puck's hop (puckvz's high byte, signed) */, PCS_WHISTLE, PCS_BOXDOOR, PCS_BREAKAWAY, PCS_PUCKAIR,
+       PCS_FACEOFF /* a the centre's frame, b his SPAcnt, c his team */, PCS_RECORD /* a the replay frame recorded (its number) */,
+       PCS_REPLAY /* a the replay frame played (its number; -1 none) */, PCS_START /* a cartridge sound effect (cart) starts */ };
+extern void (*pcsfx_site_hook)(int site, int cart, int a, int b, int c);
+#define PCS(site, cart, a, b, c) do { if (pcsfx_site_hook) pcsfx_site_hook((site), (cart), (a), (b), (c)); } while (0)
 extern int (*anthem_hook_fn)(int home_art, int away_art);   /* RULE_ANTHEM, the first face off of a game: the host plays the anthem (the wait is the game's: hold_anthem_frames) */
 extern void (*stoppage_hook)(int pen);                      /* a whistle stops play (src/penalty.c Stop4Pen): the stoppage's penalty number, for the host's own sound; -1 the face off's drop */
 /* The setup screen's options kept between runs (native/menuopts.c): SETUP_OPTS_POWER_ON after DefaultMenus (the host may put

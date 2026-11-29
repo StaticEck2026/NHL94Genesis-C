@@ -1,4 +1,4 @@
-/* NHL 95 PC's goal siren and end of period horn beside the cartridge game (native/pcsfx.c). */
+/* NHL 95 PC's goal siren, end of period horn and sound effects beside the cartridge game (native/pcsfx.c). */
 #pragma once
 #include <stdint.h>
 
@@ -18,3 +18,7 @@ int pcsfx_crowd_on(void);                    /* the Game page's PC crowd bed row
 void pcsfx_react_mute(int on);               /* 1: the cartridge's cheer, boo and groan kept from the chips (95 PC's crowd reactions) */
 void pcsfx_crowd_midi(int voice, int vol, int bend, int note);   /* the crowd bed's voice 8 (0) or 7 (1): MIDI volume, pitch bend, a note on */
 int pcsfx_play_prog(int prog);               /* the crowd's programs A0h, A1h, A6h from their start; 0 none */
+void pcsfx_set_sfx(int on);                  /* the Game page: 0 the cartridge's sound effects, 1 NHL 95 PC's (its PCFF001.PAT programs) */
+int pcsfx_sfx_found(void);                   /* 1 when the disc image's PCFF001.PAT and .TIM were read (after the search) */
+int pcsfx_takes(int id);                     /* (the game's thread) 1: the cartridge's effect id is one NHL 95 PC's plays in place of */
+void pcsfx_tick(void);                       /* (the game's thread, each game frame) */

@@ -906,6 +906,7 @@ static int pcref_cli;                                    /* --pc-ref: the refere
 static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
 static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock (or --pc-clock-led[-green|-colour|-short], --pc-score-one-line), --pc-popups: NHL 95 PC's overlays (pcled.c) */
 static int timing_cli;                                    /* --music-timing-pc: the In-game music timing row at NHL 95 PC (native/pcsong.c) */
+static int pcsfx_cli;                                    /* --pc-sound-effects: the Sound effects row at NHL 95 PC (native/pcsfx.c) */
 static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
 static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
  */
@@ -1019,6 +1020,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-ref-bumps")) pcref_cli = 2;
         else if (!strcmp(argv[i], "--pc-crowd")) pccrowd_cli = 1;
         else if (!strcmp(argv[i], "--pc-crowd-react")) pcreact_cli = 1;
+        else if (!strcmp(argv[i], "--pc-sound-effects")) pcsfx_cli = 1;
         else if (!strcmp(argv[i], "--music-timing-pc")) timing_cli = 1;
         else if (!strcmp(argv[i], "--pc-logos")) pclogo_cli = 1;
         else if (!strcmp(argv[i], "--pc-logos94")) pclogo_cli = 2;
@@ -1247,11 +1249,12 @@ int main(int argc, char **argv)
         if (pccrowd_cli) pcsfx_set_crowd(1);
         if (pcreact_cli) pccrowd_set_reactions(1);
         pcsfx_on = 1;
-    } else if (pcsong_cli || pccrowd_cli || pcsiren_cli || pcreact_cli) {   /* (the anthem's cheer, the crowd bed, the siren: PCFF001.DIG from the disc image, as the Game page finds it) */
+    } else if (pcsong_cli || pccrowd_cli || pcsiren_cli || pcreact_cli || pcsfx_cli) {   /* (the anthem's cheer, the crowd bed, the siren: PCFF001.DIG from the disc image, as the Game page finds it) */
         wav_rate = c.audio_rate ? c.audio_rate : 48000;
         pcsfx_start(); pcsfx_wait();
         if (pccrowd_cli) pcsfx_set_crowd(1);
         if (pcreact_cli) pccrowd_set_reactions(1);
+        if (pcsfx_cli) { pcsfx_set_sfx(1); fprintf(stderr, "--pc-sound-effects: %s\n", pcsfx_sfx_found() ? "NHL 95 PC's" : "no NHL 95 PC disc image found: the cartridge's"); }
         if (pcsiren_cli) { pcsfx_set_goal(1); pcsfx_set_horn(1); fprintf(stderr, "--pc-siren: %s\n", pcsfx_found() ? "the PC siren and horn" : "no PC files found: the cartridge's"); }
         pcsfx_on = pcsfx_found();
     }
