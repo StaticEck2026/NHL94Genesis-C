@@ -2,7 +2,8 @@
  * retail voices have no clip of their own (voiceclips.h). The folder is data, and hostile like any file: clips.csv is read
  * with a strict reader (12 known columns, quoted fields, no line longer than LINE_MAX), a clip's path must stay inside the
  * folder, and each WAV's RIFF header is checked (PCM, one channel, 16 bit, the role's rate, at most CLIP_MAX_S long, its
- * data inside the file) before the row is kept. The rink announcer's and the highlights host's clips are small and are read
+ * data inside the file), or a FLAC's STREAMINFO (the same, its sample count known, the file at most FLAC_MAX_BYTES; decoded by
+ * dr_flac, native/flacdec.c, to exactly those samples), before the row is kept. The format is the file's first bytes, never its name. The rink announcer's and the highlights host's clips are small and are read
  * with the index; the scouting host's (about 700 MB in all) are read only for the report on screen, on a thread of their
  * own, and a clip not read in time is left out (the disc's paragraph plays instead): the game never waits on a file.
  * Which clip a team gets is looked up through clips.csv's set, team and kind columns (a scouting player by the player column: his name), never by building a file name. */
@@ -20,10 +21,12 @@
 #include "native.h"
 #include "symbols_gen.h"
 #include "voiceclips.h"
+#include "flacdec.h"
 
 #define LINE_MAX 4096                       /* a clips.csv line (the longest has about 400 bytes) */
 #define ROWS_MAX 4096
 #define CLIP_MAX_S 40                       /* a clip's longest: longer is refused */
+#define FLAC_MAX_BYTES (4L << 20)           /* a FLAC file's largest (the largest clip is about 0.5 MB): bigger is refused unread */
 #define SHORT_RATE 11025                    /* the rink announcer's and the highlights host's (native/announcer.c's RATE) */
 #define SCOUT_RATE 16276                    /* the scouting host's (the Sega CD's RF5C164, native/segacd.c's VOICE_RATE) */
 #define SCOUT_BYTES (24L << 20)             /* the scouting clips held at once (a report needs at most 14, about 11 MB) */
@@ -42,7 +45,8 @@ struct row {
                                              * surname's and his first name's first letter (name_parts) */
     char *text;                             /* (scouting) the words, folded for the text player's font, "\r\n" at the end */
     char path[PATHMAX];
-    long data_at, samples;                  /* the WAV's samples: where in the file, how many */
+    long data_at, samples;                  /* the samples: how many (a WAV's: where in the file) */
+    uint8_t flac;                           /* the file is FLAC (by its first bytes), else WAV */
     int16_t *pcm;                           /* read (short clips: with the index; scouting: for the report on screen) */
     SDL_atomic_t ready;                     /* (scouting) pcm is read */
 };
@@ -166,6 +170,76 @@ static int16_t *wav_read(const struct row *r)
     return pcm;
 }
 
+/* a FLAC file's STREAMINFO: mono, 16 bit, the rate, its sample count known, not 0 and at most CLIP_MAX_S long; the file at most
+ * FLAC_MAX_BYTES. Nothing is decoded and nothing the size of the clip allocated. 0: refused (why) */
+static int flac_check(const char *path, unsigned rate, long *samples, const char **why)
+{
+    struct stat st;
+    if (stat(path, &st) || st.st_size < 0) { *why = "no file"; return 0; }
+    if ((long long)st.st_size > FLAC_MAX_BYTES) { *why = "bigger than 4 MB"; return 0; }
+    unsigned r, ch, bits;
+    uint64_t n;
+    flacdec *d = flacdec_open(path, &r, &ch, &bits, &n);
+    if (!d) { *why = "a bad FLAC header"; return 0; }
+    flacdec_close(d);
+    if (ch != 1) { *why = "not mono"; return 0; }
+    if (bits != 16) { *why = "not 16 bit"; return 0; }
+    if (r != rate) { *why = "the wrong rate"; return 0; }
+    if (n == 0) { *why = "empty"; return 0; }       /* (0: the count unknown, or no samples; our files always carry it) */
+    if (n > (uint64_t)rate * CLIP_MAX_S) { *why = "longer than 40 s"; return 0; }
+    *samples = (long)n;
+    return 1;
+}
+
+/* its samples, all of them and no more: exactly the count its header gave (a frame with a bad CRC, or a file cut short, gives
+ * fewer; data past the count is refused too). NULL: unreadable */
+static int16_t *flac_read(const struct row *r)
+{
+    unsigned rate, ch, bits;
+    uint64_t n;
+    flacdec *d = flacdec_open(r->path, &rate, &ch, &bits, &n);
+    if (!d) return NULL;
+    int16_t *pcm = NULL;
+    if (ch == 1 && bits == 16 && r->samples > 0 && n == (uint64_t)r->samples && (pcm = malloc((size_t)r->samples * sizeof *pcm))) {
+        int16_t more[64];
+        if (flacdec_read(d, pcm, n) != n || flacdec_read(d, more, 64) != 0) { free(pcm); pcm = NULL; }
+    }
+    flacdec_close(d);
+    return pcm;
+}
+
+/* a clip's file, by its first bytes (never its name): FLAC ("fLaC") or WAV ("RIFF" ... "WAVE"); its header checked as above. A
+ * name that is not there is tried with the other extension (.flac for .wav, .wav for .flac): an old folder of WAVs with the new
+ * clips.csv, or the reverse, still plays (path then names the file used; was: the name it was given, else empty) */
+static int clip_check(struct row *r, unsigned rate, char *was, size_t wcap, const char **why)
+{
+    was[0] = 0;
+    FILE *f = fopen(r->path, "rb");
+    if (!f) {
+        size_t len = strlen(r->path);
+        const char *other = len > 5 && !strcmp(r->path + len - 5, ".flac") ? ".wav" : len > 4 && !strcmp(r->path + len - 4, ".wav") ? ".flac" : NULL;
+        if (other) {
+            char alt[PATHMAX];
+            size_t stem = len - (other[1] == 'w' ? 5 : 4);
+            if (stem + strlen(other) < sizeof alt) {
+                snprintf(alt, sizeof alt, "%.*s%s", (int)stem, r->path, other);
+                if ((f = fopen(alt, "rb"))) { snprintf(was, wcap, "%s", r->path); snprintf(r->path, sizeof r->path, "%s", alt); }
+            }
+        }
+        if (!f) { *why = "no file"; return 0; }
+    }
+    uint8_t h[12];
+    size_t got = fread(h, 1, sizeof h, f);
+    fclose(f);
+    if (!got) { *why = "empty"; return 0; }
+    if (got >= 4 && !memcmp(h, "fLaC", 4)) { r->flac = 1; return flac_check(r->path, rate, &r->samples, why); }
+    if (got >= 12 && !memcmp(h, "RIFF", 4) && !memcmp(h + 8, "WAVE", 4)) { r->flac = 0; return wav_check(r->path, rate, &r->data_at, &r->samples, why); }
+    *why = "not a FLAC or WAV file";
+    return 0;
+}
+
+static int16_t *clip_read(const struct row *r) { return r->flac ? flac_read(r) : wav_read(r); }
+
 /* the text player's font is the cartridge's small one (ASCII): the few foreign letters in club and place names are shown as
  * their plain letter (display only: the voice says them as they are). One that was saved twice as UTF-8 ("Ã¬") is read as the
  * letter it was. 0 for a code point the font cannot show */
@@ -275,6 +349,7 @@ static int load(const char *dir)
     if (!f) return 0;
     static char line[LINE_MAX + 2];
     static char fl[12][LINE_MAX / 4];
+    static char was[PATHMAX];                               /* (a clip's file as named, when the other extension's was used) */
     int nf, lineno = 0, refused = 0;
     struct row *rows = calloc(ROWS_MAX, sizeof *rows);
     int n = 0;
@@ -325,9 +400,10 @@ static int load(const char *dir)
         if (!why && r->text && SDL_getenv("VOICE_TEXTS")) printf("voice text %s: %.*s\n", r->clip, (int)strcspn(r->text, "\r"), r->text);   /* (a test: the words as typed) */
         if (!why) {
             snprintf(r->path, sizeof r->path, "%s/%s", dir, fl[10]);
-            if (wav_check(r->path, role == VC_SCOUT ? SCOUT_RATE : SHORT_RATE, &r->data_at, &r->samples, &why)) why = NULL;
+            if (clip_check(r, role == VC_SCOUT ? SCOUT_RATE : SHORT_RATE, was, sizeof was, &why)) why = NULL;
         }
-        if (!why && role != VC_SCOUT && !(r->pcm = wav_read(r))) why = "unreadable";
+        if (!why && role != VC_SCOUT && !(r->pcm = clip_read(r))) why = "unreadable";
+        if (!why) voiceclips_log("LOADED line %d %s: %s %s%s%s", lineno, r->clip, r->flac ? "flac" : "wav", r->path, was[0] ? " for " : "", was);
         if (why) {
             if (!refused++) fprintf(stderr, "New voice clips: %s line %d (%s) refused: %s (VOICE_LOG lists every one)\n", path, lineno, fl[0], why);
             voiceclips_log("REFUSED line %d %s: %s", lineno, nf > 0 ? fl[0] : "?", why);
@@ -535,7 +611,7 @@ static int reader(void *arg)
         struct row r = idx >= 0 ? V.rows[idx] : (struct row){ .samples = 0 };
         SDL_UnlockMutex(V.lock);
         if (idx < 0) return 0;
-        int16_t *pcm = wav_read(&r);
+        int16_t *pcm = clip_read(&r);
         SDL_LockMutex(V.lock);
         if (gen == V.gen && !V.rows[idx].pcm && pcm) {
             V.rows[idx].pcm = pcm;
