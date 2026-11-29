@@ -225,7 +225,7 @@ void pcled_start(void)
 void pcled_wait(void) { while (!SDL_AtomicGet(&A.searched)) SDL_Delay(5); }
 int pcled_searched(void) { return SDL_AtomicGet(&A.searched); }
 int pcled_found(void) { return SDL_AtomicGet(&A.searched) && SDL_AtomicGet(&A.found); }
-void pcled_set(int what, int on) { if (what >= 0 && what < PCLED_N) SDL_AtomicSet(&A.on[what], on ? 1 : 0); }
+void pcled_set(int what, int value) { if (what >= 0 && what < PCLED_N) SDL_AtomicSet(&A.on[what], value < 0 ? 0 : value); }
 static int opt(int what) { return SDL_AtomicGet(&A.on[what]); }
 int pcled_active(void) { return pcled_found() && (opt(PCLED_BOARD) || opt(PCLED_CLOCK) || opt(PCLED_POPUP)); }
 
@@ -276,6 +276,9 @@ typedef struct {
     int crowdlevel;                         /* the PC's Crowdlevel the cartridge's crowd meter makes (pcsfx.c's mapping) */
     /* the scoreboard (DrawHudPanel / UpdateHudPanel) */
     int score[2], art[2], line_on[2], energy[2], period, min, sec, hund;
+    /* the cartridge's own clock and score boxes, for the LED choice: their period label, clock and abbreviations (printscores1, showclock) */
+    char cper[8], cclock[8], abbr[2][8];
+    int hor;                                /* the horizontal rink (sfhor): the penalty screen */
     int shown;                              /* a game's rink: the overlays are up */
 } state;
 
@@ -564,6 +567,27 @@ static void read_board(void)
     s->sec = g.gameclock % 60;
     s->hund = (int)(((uint32_t)g.gamejiffy * 100) >> 16);
     s->crowdlevel = crowd_pc();
+    s->hor = (g.sflags & HI(sfhor)) != 0;
+    /* printscores1: the period label (PerLabels, PerLabels2's 5th in a penalty shot or shootout), the small font's 12h-14h
+     * being its ST, ND, RD; showclock: the game clock (the shootout's in a penalty shot or shootout), its minutes' tens
+     * blank when 0, not changed after the game (gsp 4); printscores1_ps: each team's abbreviation and its score */
+    int pd = g.gsp;
+    uint32_t list = SYM_PerLabels;
+    if (g.gmode2 & HI(1)) { pd = 4; list = SYM_PerLabels2; }
+    const uint8_t *lb = rom_ptr(AdvanceStringPtr(list, (uint16_t)pd));
+    int n = rd16(lb) - 2, k = 0;
+    for (int i = 0; i < n && k < (int)sizeof s->cper - 3; i++) {
+        uint8_t c = lb[2 + i];
+        if (c >= 0x12 && c <= 0x14) { s->cper[k++] = "SNR"[c - 0x12]; s->cper[k++] = "TDD"[c - 0x12]; }
+        else if (c > ' ' && c < 0x7F) s->cper[k++] = (char)c;
+    }
+    s->cper[k] = 0;
+    if (g.gsp != 4) {
+        int t = (int16_t)((g.gmode2 & HI(1)) ? g.shootoutclock : g.gameclock);
+        if (t < 0) t = 0;
+        snprintf(s->cclock, sizeof s->cclock, "%d:%02d", t / 60 % 100, t % 60);
+    }
+    for (int i = 0; i < 2; i++) text_of(&rosters_team(team_struct(i)->tmteam)->abbr, s->abbr[i], sizeof s->abbr[i]);
 }
 
 void pcled_tick(void)
@@ -686,6 +710,10 @@ enum { BX_CLOCK, BX_SCORE, BX_GOAL, BX_INJURY, BX_PSHOT, BX_PREFMES, BX_KINDS };
 typedef struct { int kind, plane, cx, cy, w, h, pw, ph; int x0, y0, x1, y1; } obox;
 static obox boxes[16];
 static int nboxes;
+static uint16_t clockpic[40][72];                            /* the cartridge's clock box as shown (for the LED choice's logo), by the box's own pixels */
+static int clockpic_set;
+static int prefmes_cx = -1, prefmes_w;
+#define PREFMES_CX 44                                         /* (columns 1 to 9, under the referee's window at 2 to 8: 4:3 and 16:9 alike) */                                  /* the centre of the cartridge's last frame under the referee (the vertical rink) */
 
 static uint16_t vword(const mdrt_vdp *v, uint32_t a) { a &= 0xFFFE; return (uint16_t)(v->s.vram[a] << 8 | v->s.vram[a + 1]); }
 
@@ -740,6 +768,7 @@ static int frame_on(void)
 const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     nboxes = 0;
+    clockpic_set = 0;
     if (!pcled_active() || !frame_on() || !in_rink() || w > 320 || h > 240) return vdp;
     int cells[4] = { 32, 64, 32, 128 };
     int pw = cells[vdp->s.reg[16] & 3], ph = cells[(vdp->s.reg[16] >> 4) & 3];
@@ -783,6 +812,10 @@ const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_
                     if (y < b->y0) b->y0 = y;
                     if (x > b->x1) b->x1 = x;
                     if (y > b->y1) b->y1 = y;
+                    if (b->kind == BX_CLOCK) {
+                        int lx = ((cx - b->cx + b->pw) % b->pw) * 8 + (WIDE_AT_X(at[x]) & 7), ly = ((cy - b->cy + b->ph) % b->ph) * 8 + (WIDE_AT_Y(at[x]) & 7);
+                        if (lx < 72 && ly < 40) { clockpic[ly][lx] = c; clockpic_set = 1; }
+                    }
                     break;
                 }
             }
@@ -915,12 +948,12 @@ static void pc_DrawTextOverlay(const state *s, int ox, int oy)
     }
 }
 
-/* DrawCallBanner (66FE2) */
-static void pc_DrawCallBanner(int n, int ox, int oy)
+/* DrawCallBanner (66FE2): the PC's at its view's 0Ch, 95h; here its left edge is cx less half its width (the cartridge's place
+ * for the text: see pcled_draw), its top y */
+static void pc_DrawCallBanner(int n, int cx, int y)
 {
     if (n < 0 || n > 7) return;
-    int x = ox + 0xC, y = oy + 0x95, y2 = oy + 0x9E;
-    int w = text_width(&A.f3, bannerstrs[n]) + 4, x2 = x + w;
+    int w = text_width(&A.f3, bannerstrs[n]) + 4, x = cx - w / 2, x2 = x + w, y2 = y + 9;
     w += 8;
     pc_FillRect(x, y, x2 - x, y2 - y, 0x10);
     pc_DitherRect(x, y, x2 - x, y2 - y, 9);
@@ -1004,6 +1037,60 @@ static void panel_part(int sx0, int sx1, int x, int y)
         for (int i = sx0; i < sx1; i++) put(x + i - sx0, y + j, panel[j * 320 + i]);
 }
 
+/* the LED choice of Clock and score: the cartridge's own clock box and score box, where and as big as they are, with what
+ * they show (printscores1: the period label and the clock on the clock box's second row, the EASN logo under them; the away
+ * team's abbreviation and score on the score box's second row, the home team's on its fourth, the score's two digits at its
+ * column 5), drawn as NHL 95 PC's LED board draws (DrawTextOverlay: its 4 pixel black frame, the dotted dark face, the
+ * SCOR3B / SCOR2B font's unlit then lit dots). The logo is the cartridge's own, each of its pixels a lit dot */
+static void led_text(const char *t, int x, int y)
+{
+    pc_PrintString(&A.f3, t, x, y, 0x25);
+    pc_PrintString(&A.f2, t, x, y, 0x27);
+}
+static void led_box(const obox *b, const state *s)
+{
+    int W = b->w * 8, H = b->h * 8, bx = b->x1 + 1 - W, by = b->y1 + 1 - H;   /* (from its right and bottom: the screen's edge clips its left) */
+    if (b->x0 > bx && b->x0 > 0) bx = b->x0;
+    pc_FillRect(bx, by, W, H, 0);
+    pc_FillRect(bx + 4, by + 4, W - 8, H - 8, 0x10);
+    pc_DitherRect(bx + 4, by + 4, W - 8, H - 8, 9);
+    if (b->kind == BX_SCORE) {
+        for (int r = 0; r < 2; r++) {
+            int side = r ? 0 : 1, y = by + (r ? 24 : 8) - 1;
+            char sc[8];
+            snprintf(sc, sizeof sc, "%d", s->score[side] % 100);
+            led_text(s->abbr[side], bx + 8, y);
+            led_text(sc, bx + W - 8 - text_width(&A.f2, sc), y);
+        }
+        return;
+    }
+    char t[24];
+    snprintf(t, sizeof t, "%s %s", s->cper, s->cclock);
+    int logo = 0;
+    if (clockpic_set) {                                    /* (the logo: rows 2 and 3 of the box, columns 1 to 7: its fill, the most common colour that is
+                                                              not a grey, lit; the rest of it, its outline and stripes, unlit dots) */
+        uint16_t col[32]; int cnt[32], nc = 0, fill = -1;
+        for (int y = 16; y < 32; y++)
+            for (int x = 8; x < 64; x++) {
+                uint16_t c = clockpic[y][x] & 0xEEE;
+                int r = c >> 1 & 7, gr = c >> 5 & 7, bl = c >> 9 & 7, hi = r > gr ? (r > bl ? r : bl) : (gr > bl ? gr : bl), lo = r < gr ? (r < bl ? r : bl) : (gr < bl ? gr : bl);
+                if (!c || hi - lo < 2) continue;
+                int k = 0;
+                while (k < nc && col[k] != c) k++;
+                if (k == nc) { if (nc == 32) continue; col[nc] = c; cnt[nc++] = 0; }
+                if (++cnt[k] > (fill < 0 ? 0 : cnt[fill])) fill = k;
+            }
+        for (int y = 16; y < 32; y++)
+            for (int x = 8; x < 64; x++) {
+                uint16_t c = clockpic[y][x] & 0xEEE;
+                if (!c) continue;
+                put(bx + x, by + y, gp[fill >= 0 && c == col[fill] ? 0x27 : 0x25]);
+                logo = 1;
+            }
+    }
+    led_text(t, bx + (W - text_width(&A.f2, t)) / 2, logo ? by + 7 : by + (H - 9) / 2);   /* (no logo, as in a power play: the line in the middle) */
+}
+
 void pcled_draw(uint32_t *pic, int w, int h, int pitch)
 {
     if (!pcled_active() || !in_rink()) return;
@@ -1030,12 +1117,26 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
         for (int i = 0; i < nboxes; i++) {
             const obox *b = &boxes[i];
             if ((b->kind != BX_CLOCK && b->kind != BX_SCORE) || b->x1 < 0) continue;
+            if (opt(PCLED_CLOCK) == PCLED_CLOCK_LED) { led_box(b, &s); continue; }
             if (!drawn++) draw_panel(&s);
             int y = (b->y0 + b->y1 + 1) / 2 - 16;
             if (b->kind == BX_CLOCK) panel_part(131, 188, (b->x0 + b->x1 + 1) / 2 - 28, y);   /* (the clock and PERIOD) */
             else { panel_part(0, 70, b->x1 + 1 - 140, y); panel_part(250, 320, b->x1 + 1 - 70, y); }   /* (home, then away) */
         }
     }
+    for (int i = 0; i < nboxes; i++)
+        if (boxes[i].kind == BX_PREFMES && boxes[i].x1 >= 0) {
+            prefmes_cx = (boxes[i].x0 + boxes[i].x1 + 1) / 2; prefmes_w = w;
+            if (getenv("PCLED_LOG")) fprintf(stderr, "pcled: prefmes box x %d-%d y %d-%d (w %d)\n", boxes[i].x0, boxes[i].x1, boxes[i].y0, boxes[i].y1, w);
+        }
+    if (prefmes_w != w) prefmes_cx = -1;
     if (opt(PCLED_BOARD) && s.ovltimer >= 0) pc_DrawTextOverlay(&s, ox, oy);
-    else if (opt(PCLED_POPUP) && s.bannermsg != -1) pc_DrawCallBanner(s.bannermsg, ox, oy);
+    else if (opt(PCLED_POPUP) && s.bannermsg != -1) {
+        /* in the cartridge's place for its text (penalty94.asm prefmes): on the vertical rink framed under the referee's window
+         * (RefsMap at plane A's 2, 2: str_prefmes_2 at column 5, row 10, the frame 3 rows), on the horizontal rink its line at
+         * row 11, centred on column 17 (str_prefmes_3). The banner's text on the text's row 11; its middle where the cartridge's
+         * frame was last seen, else the middle of the referee's window */
+        int cx = s.hor ? ox + 17 * 8 : prefmes_cx >= 0 ? prefmes_cx : PREFMES_CX;
+        pc_DrawCallBanner(s.bannermsg, cx, 11 * 8 - 1);
+    }
 }
