@@ -18,7 +18,7 @@
 #include "native.h"
 
 static const char *const nation[OLYMPICS_NATIONS] = { "CAN", "USA", "SWE", "FIN", "CZE", "SUI", "GER", "SVK", "LAT", "DEN", "ITA", "FRA" };
-static int chosen;                                        /* the Game page's row: 0 off, else 1 + the country */
+static int chosen;                                        /* the Game page's row: 0 off, else on (1: Canada first; Team 1 picks on the setup menu) */
 static uint8_t keep_row[16];                              /* (the roster set's last draw, while the tournament has it) */
 static int kept = -1;                                     /* (its row: -1 none kept) */
 static int picked = -1;                                   /* (Team 1's country on the setup menu: NewPO's tree has put an NHL team in Team 1 by the time the hook runs) */
@@ -116,7 +116,7 @@ static uint16_t mode_team(uint16_t team, int16_t d2)
 
 void olympics_set(int value)
 {
-    int v = value > 0 && value <= OLYMPICS_NATIONS ? value : 0;
+    int v = value > 0 ? 1 : 0;                            /* (Off / On; an older settings file's country reads as On) */
     if (kept >= 0) memcpy(roster_seats[kept], keep_row, 16);   /* (the roster set's draw back) */
     kept = -1;
     picked = -1;
