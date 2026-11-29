@@ -144,16 +144,6 @@ static uint32_t over(uint32_t c, uint32_t under, int k, int fade)
     return out;
 }
 
-/* b (ARGB) over a, both with their own cover (the arena's name over the logo) */
-static uint32_t stack(uint32_t a, uint32_t b)
-{
-    int ab = (int)(b >> 24), aa = (int)(a >> 24) * (255 - ab) / 255, ao = ab + aa;
-    if (!ao) return 0;
-    uint32_t out = (uint32_t)ao << 24;
-    for (int s = 0; s < 24; s += 8) out |= (uint32_t)(((int)(b >> s & 0xFF) * ab + (int)(a >> s & 0xFF) * aa) / ao) << s;
-    return out;
-}
-
 static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF; return r > g + 24 && r > b + 24; }
 
 /* a pixel of the rink that is a painted line (the red and blue lines, the circles), not the ice: what shows over the centre ice
@@ -312,10 +302,10 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                     if (n < nh) hist[n].n++; else if (nh < 8) hist[nh++] = (typeof(hist[0])){ *o, 1 };
                     continue;
                 }
-                uint32_t c = inside ? F->ice[dy * F->ice_rw + dx] : 0;
-                if (inside && text) c = stack(c, F->text[dy * F->ice_rw + dx]);
-                if (!(c >> 24) && !own && !ring && !lrow) continue;   /* (the game's own centre ice under the picture's clear: the ice) */
+                uint32_t c = inside ? F->ice[dy * F->ice_rw + dx] : 0, t = inside && text ? F->text[dy * F->ice_rw + dx] : 0;
+                if (!(c >> 24) && !(t >> 24) && !own && !ring && !lrow) continue;   /* (the game's own centre ice under the picture's clear: the ice) */
                 uint32_t out = over(c, ice.now, k, FADE);
+                if (t >> 24) out = over(t, out, k, 256);   /* (the lettering solid, not faded: Abdul 2026-11-29) */
                 if (lrow) {
                     int off = ((px - bx - F->ice_rw / 2) % PW + PW) % PW;
                     if (off >= PW / 2) off -= PW;

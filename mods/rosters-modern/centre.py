@@ -46,7 +46,8 @@ FADE = 0.85                     # (paint on ice, not a sticker: logocolor.c blen
 # apart its edges can be, the reference's pixels), and fill False where its holes are the ice (lettering's counters)
 FIX = {'WSH_1992-93': dict(fill=False),                    # (the Capitals wordmark: its letters' holes the ice; Abdul 2026-11-29)
        'PIT_1992-93': dict(close=24), 'PIT_1993-94': dict(close=24),   # (the penguin's belly white, open on one side)
-       'NYI_1992-93': dict(hull=True), 'NYI_1993-94': dict(hull=True)}   # (round logos: the NY's white, open at the disc's edge)
+       'NYI_1992-93': dict(hull=True), 'NYI_1993-94': dict(hull=True),
+       'TBL_current': dict(fill=False), 'TBL_2025-26': dict(fill=False)}   # (the bolt's circle: the ice inside it)   # (round logos: the NY's white, open at the disc's edge)
 
 def hull(m):
     """each part of m filled out to its convex hull"""
@@ -74,10 +75,12 @@ def ice_of(a):
     return np.median(a[(RR > 369) & (RR < 377)], 0)   # (the bare ice just outside the ring)
 
 def clean(a):
-    """the reference without the centre red line and dot (its columns filled from either side)"""
+    """the reference without the centre red line and dot: each half of its columns the design beside it, mirrored (sharp, not a
+    blur: Abdul 2026-11-29)"""
     a = a.copy()
-    l, r = a[:, LINE[0] - 1:LINE[0]], a[:, LINE[1]:LINE[1] + 1]; t = np.linspace(0, 1, LINE[1] - LINE[0])[None, :, None]
-    a[:, LINE[0]:LINE[1]] = l * (1 - t) + r * t
+    m = (LINE[0] + LINE[1]) // 2
+    for x in range(LINE[0], m): a[:, x] = a[:, 2 * LINE[0] - 1 - x]
+    for x in range(m, LINE[1]): a[:, x] = a[:, 2 * LINE[1] - 1 - x]
     return a
 
 def disk(r):
@@ -231,8 +234,13 @@ def layers(path, report=None):
         al_logo = np.where(band, np.maximum(al_logo, edge), al_logo)
     al_text = soft * ndimage.binary_dilation(text, disk(2)) * ~core
     if report is not None: report.update(disc=disc, logo=int(logo.sum()), text=int(text.sum()))
-    mk = lambda al: np.dstack([a, al * 255]).clip(0, 255).astype(np.uint8)
-    return mk(al_logo), mk(al_text), line
+    mk = lambda c, al: np.dstack([c, al * 255]).clip(0, 255).astype(np.uint8)
+    # the lettering solid (Abdul 2026-11-29, the second of four looks): each letter its own colour all through, its cover stronger
+    tc = a.copy(); lab, n = ndimage.label(al_text > 0.3)
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        sel = (lab[sl] == i + 1) & (al_text[sl] > 0.8)
+        if sel.any(): tc[sl][lab[sl] == i + 1] = np.median(a[sl][sel], 0)
+    return mk(a, al_logo), mk(tc, np.minimum(1, al_text * 1.5)), line
 
 def to_game(rgba):
     """the reference's picture as the game draws it: turned (top to the left), squashed as its circle is, GW x GH, averaged by cover"""
@@ -266,6 +274,17 @@ def make(ref, dirs, name, team, report=None):
     """the reference's layers into dirs (the logo's, the text's, the line's: NAME.png in each), and the game's own centre ice"""
     logo, text, line = layers(ref, report)
     full = to_game(logo)
+    # the centre dot, as pixel art (the reference's colour): on the logo, and on the red line (drawn over it)
+    c0 = load(ref)[488:512, 488:512].reshape(-1, 3)
+    blue = c0[(c0[:, 2] > c0[:, 0] + 40)]
+    dot = tuple(int(v) for v in (np.median(blue, 0) if len(blue) > 20 else (40, 70, 190))) + (255,)
+    full = full.copy(); line = line.copy() if line is not None else None
+    px = full.load(); cx, cy = GW // 2, GH // 2
+    for y in range(cy - 2, cy + 2):
+        for x in range(cx - 2, cx + 2):
+            if (x in (cx - 2, cx + 1)) and (y in (cy - 2, cy + 1)): continue    # (its corners: round)
+            px[x, y] = dot
+            if line is not None: line.load()[x - cx + LINE_W // 2, y - cy + LINE_H // 2] = dot
     for d in dirs: os.makedirs(d, exist_ok=True)
     full.save(f'{dirs[0]}/{name}.png'); to_game(text).save(f'{dirs[1]}/{name}.png')
     if line is not None: line.save(f'{dirs[2]}/{name}.png')
