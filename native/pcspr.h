@@ -16,6 +16,7 @@ void pcspr_set(int on);                    /* the Game page: 0 off (the cartridg
 struct mdrt_vdp;
 void pcspr_present(const struct mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch);   /* draw the PC's sprites over a finished picture (px: its VDP colours) */
 /* pcspr_present and then white ice (whiteice_present), through a fade as without one, faded as the picture is (the window and the shots: in place of the two) */
+extern uint8_t pclayers_mask[240 * 320];   /* (this frame's: 1 a PC layer's picture, 2 a cartridge sprite taken off) */
 void pclayers_present(const struct mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch);
 void pclayers_sides(const struct mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w, int h);   /* the 16:9 sides' bench players and floors (wide.c) */
 uint32_t pclayers_rgb(const struct mdrt_vdp *vdp, int i);   /* colour RAM entry i as the picture shows it (white ice, the fade): the 16:9 sides */

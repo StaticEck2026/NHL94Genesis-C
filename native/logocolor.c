@@ -13,6 +13,7 @@
 #include "native.h"
 #include "logocolor.h"
 #include "wide.h"
+#include "pcspr.h"
 #include "game.h"
 #include "symbols_gen.h"
 
@@ -146,7 +147,7 @@ static uint32_t over(uint32_t c, uint32_t under, int k, int fade)
     return out;
 }
 
-static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF; return r > g + 24 && r > b + 24; }
+static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF; return r > gr + 24 && r > b + 24; }
 
 /* a pixel of the rink that is a painted line (the red and blue lines, the circles), not the ice: what shows over the centre ice
  * picture, as the lines are painted over the logo on a real rink. The ice is grey or cyan (green and blue alike); the lines are not */
@@ -224,7 +225,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                 int clear = (ipx[at_px] & 15) == 0;          /* (the tile's own clear pixel: what is behind shows there) */
                 if (!clear && ((ipx[at_px] & 15) != (idx[x] & 15) || (idx[x] >> 4) != (e >> 13 & 3))) continue;
                 if (T->kind == KIND_ICE) {                   /* (the centre ice: which team's and where, painted below) */
-                    if (clear) { ice.now = *o; ice.seen = 1; if (lum(*o) > lum(ice.best)) ice.best = *o; }
+                    if (clear) { ice.now = *o; ice.seen = 1; }
                     else if (T->team == home) vote(T->team, px - (T->cx * 8 + sx), py - (T->cy * 8 + sy), p);   /* (only the home team's: its tiles alone are at centre ice) */
                     break;
                 }
@@ -265,12 +266,24 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     int k = 256;
     for (int pass = 0; pass < 2; pass++) {
         if (pass) {
-            const int *best = NULL;
-            for (int i = 0; i < nh; i++) if (!best || hist[i].n > *best) best = &hist[i].n, ice.now = hist[i].c;
-            if (best) { ice.seen = 1; if (lum(ice.now) > lum(ice.best)) ice.best = ice.now; }
-            if (!ice.seen) return;
-            k = ice.best && lum(ice.best) ? (int)(256L * lum(ice.now) / lum(ice.best)) : 256;
+            /* the fade: how far colour RAM is from the colours the game fades to (palfadenew), not the ice this frame shows (its
+             * colours bunch up in a fade and the commonest jumps between them: the picture flickered); the ice under the picture
+             * is the ice as last seen unfaded, faded as far */
+            long now = 0, to = 0;
+            for (int i = 0; i < 64; i++) {
+                now += lum(0xFF000000u | mdrt_vdp_rgb(v->s.cram[i], MDRT_RGB_GPGX));
+                to += lum(0xFF000000u | mdrt_vdp_rgb(g.palfadenew[i], MDRT_RGB_GPGX));
+            }
+            k = to ? (int)(256 * now / to) : 256;
             if (k > 256) k = 256;
+            const int *best = NULL;
+            uint32_t seen = 0;
+            for (int i = 0; i < nh; i++) if (!best || hist[i].n > *best) best = &hist[i].n, seen = hist[i].c;
+            if (best && k >= 248) ice.best = seen;          /* (unfaded: the ice as it is) */
+            else if (!ice.best) ice.best = seen;
+            if (!ice.best) return;
+            ice.now = 0xFF000000u;
+            for (int sh = 0; sh < 24; sh += 8) ice.now |= (uint32_t)((int)(ice.best >> sh & 0xFF) * k / 256) << sh;
         }
         int offx = 0, pyl = 0, known = 0;                  /* (the plane's place on this line: the bare ice is the backdrop, no plane's) */
         for (int y = 0; y < h; y++) {
@@ -281,8 +294,10 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
             if (!known) continue;
             for (int x = 0; x < w; x++) {
                 int p = WIDE_AT_PLANE(at[x]);
-                int px, py;
-                if (p == V->plane) px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
+                int px, py, m = x < 320 && y < 240 ? pclayers_mask[y * 320 + x] : 0;
+                if (m == 1) continue;                      /* (a PC sprite drawn there: over the centre ice) */
+                if (m == 2) px = x + offx, py = pyl;       /* (a cartridge sprite taken off there: the rink, as the line's) */
+                else if (p == V->plane) px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
                 else if (!p && (idx[x] & 0x3F) == (v->s.reg[7] & 0x3F)) px = x + offx, py = pyl;   /* (the backdrop: the bare ice) */
                 else continue;
                 int dx = ((px - bx) % PW + PW) % PW, dy = ((py - by) % PH + PH) % PH;
