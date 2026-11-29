@@ -904,7 +904,7 @@ static const char *pcsong_wav;                           /* --pc-anthem-wav FILE
 static int pclogo_cli;                                   /* --pc-logos: NHL 95 PC's centre ice logos */
 static int pcref_cli;                                    /* --pc-ref: the referee on the ice (needs the PC files as --pc-sprites does) */
 static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
-static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock (or --pc-clock-led), --pc-popups: NHL 95 PC's overlays (pcled.c) */
+static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock (or --pc-clock-led[-green|-colour|-short], --pc-score-one-line), --pc-popups: NHL 95 PC's overlays (pcled.c) */
 static int timing_cli;                                    /* --music-timing-pc: the In-game music timing row at NHL 95 PC (native/pcsong.c) */
 static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
 static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
@@ -1010,6 +1010,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-board")) pcled_cli[PCLED_BOARD] = 1;
         else if (!strcmp(argv[i], "--pc-clock")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_PC;
         else if (!strcmp(argv[i], "--pc-clock-led")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED;
+        else if (!strcmp(argv[i], "--pc-clock-led-green")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_GREEN;
+        else if (!strcmp(argv[i], "--pc-clock-led-colour")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_COLOUR;
+        else if (!strcmp(argv[i], "--pc-clock-led-short")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_SHORT;
+        else if (!strcmp(argv[i], "--pc-score-one-line")) pcled_cli[PCLED_SCORE] = 1;
         else if (!strcmp(argv[i], "--pc-popups")) pcled_cli[PCLED_POPUP] = 1;
         else if (!strcmp(argv[i], "--pc-ref")) pcref_cli = 1;
         else if (!strcmp(argv[i], "--pc-ref-bumps")) pcref_cli = 2;
@@ -1201,7 +1205,7 @@ int main(int argc, char **argv)
     }
     if (pcled_cli[0] || pcled_cli[1] || pcled_cli[2]) {
         pcled_start(); pcled_wait();
-        if (!pcled_found()) { fprintf(stderr, "--pc-board / --pc-clock / --pc-clock-led / --pc-popups: no NHL 95 PC disc image found\n"); return 2; }
+        if (!pcled_found()) { fprintf(stderr, "--pc-board / --pc-clock / --pc-clock-led* / --pc-popups: no NHL 95 PC disc image found\n"); return 2; }
         for (int k = 0; k < PCLED_N; k++) pcled_set(k, pcled_cli[k]);
     }
     pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */

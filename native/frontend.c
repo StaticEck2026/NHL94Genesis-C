@@ -828,7 +828,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_OLYMPICS (CD_ROWS + 40)                        /* (New Playoffs as the Olympic tournament, a nation's: olympics.c) */
 #define CD_MUSIC_TIMING (CD_ROWS + 41)                    /* (when an in-game organ cue plays: the cartridge's moments or NHL 95 PC's: pcsong.c) */
 #define CD_BENCHFLOOR (CD_ROWS + 42)                      /* (NHL 95 PC's grey bench and box floors: group 4, benchfloor.c) */
-#define CD_OPTS (CD_ROWS + 43)
+#define CD_PCSCORE (CD_ROWS + 43)                         /* (the LED clock and score's score box: two lines or one: pcled.c) */
+#define CD_OPTS (CD_ROWS + 44)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -969,6 +970,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_ROSTERMENU) { rosters_menu_set(value); return; }
     if (index == CD_PCBOARD) { pcled_set(PCLED_BOARD, value); return; }
     if (index == CD_PCCLOCK) { pcled_set(PCLED_CLOCK, value); return; }
+    if (index == CD_PCSCORE) { pcled_set(PCLED_SCORE, value); return; }
     if (index == CD_PCPOPUP) { pcled_set(PCLED_POPUP, value); return; }
     if (index == CD_ROSTERS && F.opt_values) {             /* a roster set plays from a power on: the console's, now */
         int i = option_index("rules.rosters");
@@ -1338,11 +1340,13 @@ static void game_page_init(void)
     cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", cd_off_on, 2, 1, 0, 4 };
     static const char *const led_board[2] = { "Cartridge", "NHL 95 PC LED" }, *const led_pc[2] = { "Cartridge", "NHL 95 PC" };
     cd_opts[CD_PCBOARD] = (ob_game_opt){ "pc_led_board", "Message board", led_board, 2, 0, 0, 4 };   /* (NHL 95 PC's LED board in place of the goal, injury and penalty shot boxes) */
-    static const char *const led_clock[3] = { "Cartridge", "NHL 95 PC", "LED" };
-    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_clock, 3, 0, 0, 4 };   /* (its scoreboard's clock and scores in place of the two boxes, or the two boxes in its LED board's style) */
+    static const char *const led_clock[6] = { "Cartridge", "NHL 95 PC", "LED", "LED green", "LED colour", "LED short" }, *const led_score[2] = { "Two-line", "One-line" };
+    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_clock, 6, 0, 0, 4 };
+    cd_opts[CD_PCSCORE] = (ob_game_opt){ "pc_score_box", "Score box", led_score, 2, 0, 0, 4 };   /* (with an LED Clock and score: the score box in two lines or one) */   /* (its scoreboard's clock and scores in place of the two boxes, or the two boxes in its LED board's style) */
     cd_opts[CD_PCPOPUP] = (ob_game_opt){ "pc_popup_text", "Pop-up text", led_pc, 2, 0, 0, 4 };       /* (its call banners in place of the referee window's text) */
         game_help[CD_PCBOARD] = "NHL 95 PC's LED message board in the top left of the rink, from your NHL 95 PC disc image: the goal, the penalty, the penalty shot and the injury, with its pictures, in place of the cartridge's boxes.";
-        game_help[CD_PCCLOCK] = "The clock box and the score box. NHL 95 PC: its scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box. LED: the cartridge's own two boxes, where they are and with what they show (the period and clock over the EA logo, each team and its score), drawn in the style of NHL 95 PC's LED message board: its black frame, dotted face and yellow lettering.";
+        game_help[CD_PCCLOCK] = "The clock box and the score box. NHL 95 PC: its scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box. LED: the cartridge's own two boxes, where they are and with what they show (the period and clock over the EA logo, each team and its score), drawn in the style of NHL 95 PC's LED message board: its black frame, dotted face and yellow lettering. LED green and LED colour: the EA logo as LED dots, green or in its own colours. LED short: the period and clock alone, in a box as tall as the PENALTY banner.";
+        game_help[CD_PCSCORE] = "With an LED Clock and score: the score box in two lines (each team and its score, as the cartridge's), or in one line as tall as the PENALTY banner.";
         game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window, and where the cartridge puts that text: under the referee, or on its line on the penalty screen.";
     cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
     static const char *const nations[1 + OLYMPICS_NATIONS] = { "off", "Canada", "United States", "Sweden", "Finland", "Czechia", "Switzerland",
@@ -1429,6 +1433,7 @@ static void game_page_init(void)
     pv[0][CD_PCBOARD] = pv[1][CD_PCBOARD] = 0; pv[2][CD_PCBOARD] = 1;         /* (NHL 95 PC's overlays: on in Recommended; they do nothing without its disc image) */
     pv[0][CD_PCCLOCK] = pv[1][CD_PCCLOCK] = 0; pv[2][CD_PCCLOCK] = 1;
     pv[0][CD_PCPOPUP] = pv[1][CD_PCPOPUP] = 0; pv[2][CD_PCPOPUP] = 1;
+    pv[0][CD_PCSCORE] = pv[1][CD_PCSCORE] = pv[2][CD_PCSCORE] = 0;   /* (two lines, as the cartridge's box) */
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
     pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */
