@@ -89,6 +89,12 @@ void eraser(uint16_t w, uint16_t h, uint16_t attr)
             g.printy = (uint16_t)((g.printy + 1) & 0x1F);
             continue;
         }
+        if (w == 0x20 && g.printx == 0 && view_wide() && print_map().colshift == 6) {   /* (a whole 4:3 screen's clear: the wide view shows past its edge, where a long name's end is left) */
+            Vmaddr((uint16_t)((asl_w(g.printy, 6) << 1) + print_map().vram));
+            for (int i = 0; i < 64; i++) vdp_data(attr);
+            g.printy = (uint16_t)((g.printy + 1) & 0x1F);
+            continue;
+        }
         xyVmMap();
         uint16_t n = w;
         do vdp_data(attr); while (--n != 0);

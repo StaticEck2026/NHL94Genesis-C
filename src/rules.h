@@ -306,6 +306,7 @@ uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa);
 
 /* RULE_TICKER_HL (mods/ticker.c): InitScores's randomd0 range, the other games' periods before the pregame (the cartridge's 3: 0-2) */
 uint16_t ticker_init_periods(void);
+void ticker_after_init(void);                    /* (RULE_TICKER_HL: one other game close in its 3rd period, so the pregame has a highlight) */
 
 /* RULE_STARS (mods/stars.c): NHL 95 PC's three stars. stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does
  * not return; their end starts PeriodOver_sp again, and there it returns, as without the rule or in the demo); stars_tick each game frame after updateplayers; stars_on while they run (the

@@ -13,3 +13,25 @@ uint16_t ticker_init_periods(void)
 {
     return RULE(RULE_TICKER_HL) ? 4 : 3;
 }
+
+/* With the rule, a pregame always has a highlight (Abdul: 'they didn't play any highlights in pregame'): when InitScores left no other
+ * game in its 3rd period within a goal (1 time in 2 or so), one game the game's own random picks of those not over is played on to
+ * its 3rd period, and when it is not within a goal the losing side's score is brought to one goal behind */
+void ticker_after_init(void)
+{
+    if (!RULE(RULE_TICKER_HL) || (int16_t)g.gamelevel > 1) return;
+    int16_t n = (int16_t)GetShifter(NULL);
+    int cand[64], nc = 0;
+    for (int16_t d1 = n; d1 >= 0; d1--) {
+        struct Matchup *a0 = &g.matchups[d1];
+        if ((uint16_t)d1 == g.gamenum || (a0->gsflags & MU_SERIES_OVER)) continue;
+        int16_t d = (int16_t)(a0->gss1 - a0->gss2);
+        if (a0->gsper == 3 && d <= 1 && d >= -1) return;   /* (one will come) */
+        if (a0->gsper <= 3 && nc < 64) cand[nc++] = d1;
+    }
+    if (!nc) return;
+    struct Matchup *a0 = &g.matchups[cand[randomd0((uint16_t)nc)]];
+    while (a0->gsper < 3) SetScore(a0);
+    if ((int16_t)(a0->gss1 - a0->gss2) > 1) a0->gss2 = (uint16_t)(a0->gss1 - 1);
+    else if ((int16_t)(a0->gss2 - a0->gss1) > 1) a0->gss1 = (uint16_t)(a0->gss2 - 1);
+}
