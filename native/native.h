@@ -166,6 +166,8 @@ uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0);   /* cl
 #define OLYMPICS_NATIONS 12
 void olympics_set(int value);
 void olympics_apply(void);
+void olympics_use(const char *file);                      /* the tournament in progress kept in file (NULL: not kept) */
+void olympics_present(uint32_t *pic, int w, int h, int pitch);   /* the tournament page's flags and medal in full colour */
 const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
 const char *rosters_jersey_name(uint16_t team, int k);

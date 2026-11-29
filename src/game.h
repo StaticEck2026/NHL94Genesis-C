@@ -288,6 +288,10 @@ enum { SETUP_OPTS_POWER_ON, SETUP_OPTS_MENU };
 extern void (*setup_options_hook)(int when);
 /* (a host) after NewPO's tree: a tournament of its own (native/olympics.c), the tree and round its to set; NULL: the cartridge's */
 extern void (*new_playoffs_hook)(void);
+/* (a host) its own tournament: playoff_screen_hook shows its page in place of the playoff tree, the screen set up (1: shown), playoff_resolve_hook
+ * settles a game played in place of ResolveGames (1: settled, its next game in the tree); NULL: the cartridge's (native/olympics.c) */
+extern int (*playoff_screen_hook)(void);
+extern int (*playoff_resolve_hook)(void);
 
 /* The hat trick hats (native/hats.c): a home skater's third goal starts them (HAT_START), the next face off
  * ends them (HAT_END), and each game frame steps them (HAT_FRAME, arg = the frames since the last). NULL in
@@ -929,6 +933,7 @@ extern void (*setup_rosters_hook)(int16_t d2);
 extern uint8_t setup_extra_mode;
 extern struct Text (*setup_extra_mode_text)(void);
 extern uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
+extern struct Text (*setup_continue_text)(void);          /* (the host's Continue Playoffs name while its own tournament is the one saved: host NULL for the cartridge's) */
 void PrintOptionNames(void);
 void setoptions(void);
 uint16_t ReadSetupPads(void);                           /* -> d1 */

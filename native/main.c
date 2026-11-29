@@ -847,6 +847,7 @@ static void write_ppm(const char *path)
     if (!screen_frame) hats_present(pic, w, h, 320);
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
     if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
+    if (!screen_frame) olympics_present(pic, w, h, 320);       /* (the Olympic tournament's page: its flags and medal) */
     int pitch = 320;
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
@@ -1176,6 +1177,14 @@ int main(int argc, char **argv)
     static char opts_beside[1100];
     if (!headless && !setup_opts) setup_opts = beside_program("out/setup.ini", opts_beside, sizeof opts_beside);
     if (setup_opts) { make_parent(setup_opts); menuopts_use(setup_opts); }   /* (headless: only when --setup-options names a file) */
+    if (setup_opts) {                                     /* (the Olympic tournament in progress: beside the setup options) */
+        static char oly[1100];
+        snprintf(oly, sizeof oly, "%s", setup_opts);
+        char *slash = strrchr(oly, '/'), *bslash = strrchr(oly, '\\');
+        if (bslash > slash) slash = bslash;
+        snprintf(slash ? slash + 1 : oly, sizeof oly - (size_t)(slash ? slash + 1 - oly : 0), "olympics.ini");
+        olympics_use(oly);
+    }
     if (rosters_line && headless) {
         const char *const *names, *const *labels;
         rosters_list(&names, &labels);                    /* (the built-in sets' places on the list) */

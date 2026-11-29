@@ -23,6 +23,7 @@ uint8_t setup_no_players;
 uint8_t setup_extra_mode;                                  /* (the host's sixth play mode: game.h) */
 struct Text (*setup_extra_mode_text)(void);
 uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
+struct Text (*setup_continue_text)(void);
 uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
 struct Text (*setup_rosters_text)(void);
 void (*setup_rosters_hook)(int16_t d2);
@@ -353,6 +354,13 @@ void PrintOptionValue(uint16_t line)
         print(SYM_BlankValueTxt);
         g.printx = x;
         print_p(setup_rosters_text());
+        return;
+    }
+    if (line == 0 && g.OptPlayMode == 1 && setup_continue_text && setup_continue_text().host) {   /* (the host's tournament saved: its own Continue line) */
+        uint16_t x = g.printx;
+        print(SYM_BlankValueTxt);
+        g.printx = x;
+        print_p(setup_continue_text());
         return;
     }
     if (line == 0 && g.OptPlayMode == 5 && setup_extra_mode_text) {   /* (the host's sixth play mode: a blank value, then its name) */

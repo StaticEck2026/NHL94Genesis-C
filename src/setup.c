@@ -597,6 +597,7 @@ void PlayoffScreen(void)
     g.clampcounter = 0x104;
     g.playoffspritey = 0xA0;
     vdp_ctrl16(SYM_VDPR_WINY + 2);
+    if (playoff_screen_hook && playoff_screen_hook()) return;   /* (the host's: its own tournament's page on the screen set up, native/olympics.c) */
     uint8_t *tree = g.potree;
     const uint8_t *a0 = rom_ptr(SYM_PlayoffTreeSetup + (int16_t)rd16(rom_ptr(SYM_PlayoffTreeSetup + (uint16_t)(g.gamelevel << 1))));
     for (int16_t n = *a0++; n >= 0; n--) {                /* the team blocks */
@@ -992,6 +993,8 @@ void VBlank_SetOptions(void)
 
 void (*setup_options_hook)(int when);
 void (*new_playoffs_hook)(void);
+int (*playoff_screen_hook)(void);
+int (*playoff_resolve_hook)(void);
 
 /* setup94.asm:DefaultMenus. The options at power on (defmenuoptions: regular season, one
  * player, Montreal at Los Angeles, 10 minute periods ...); no demo has run yet. */
@@ -1218,7 +1221,7 @@ void EncodePW(void)
     if (g.OptNOP == 0 || g.OptPlayMode == 0 || g.OptPlayMode == 4) return;
     g.OptPlayMode = 1;                                    /* continue playoffs */
     g.TempOptPlayMode = 1;
-    ResolveGames();
+    if (!(playoff_resolve_hook && playoff_resolve_hook())) ResolveGames();   /* (the host's: its own tournament's results and next game) */
     MakeTree();
     if (g.gamelevel != 4 && (int16_t)g.gamenum >= 0) {
         WritePassBits(pass_bits(RAM(passbits)));
