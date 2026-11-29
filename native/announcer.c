@@ -32,6 +32,7 @@
 #include "native.h"
 #include "announcer.h"
 #include "segacd.h"
+#include "voiceclips.h"
 #include "overbar/cdimage.h"
 
 #define RATE 11025                          /* the clips' rate (the mixer plays 95 PC's speech at 0x2B11) */
@@ -307,7 +308,7 @@ static int finder(void *dir)
     SDL_MemoryBarrierRelease();
     SDL_AtomicSet(&A.found, A.nclips > 0);
     SDL_AtomicSet(&A.searched, 1);
-    if (SDL_getenv("ANNOUNCER_HLTEST") && A.nclips) { SDL_AtomicSet(&A.on, 1); hook(PA_HIGHLIGHT, NULL, 0, 11, 1); }   /* (a test: the highlight line at once) */
+    if (SDL_getenv("ANNOUNCER_HLTEST") && !strchr(SDL_getenv("ANNOUNCER_HLTEST"), ',') && A.nclips) { SDL_AtomicSet(&A.on, 1); hook(PA_HIGHLIGHT, NULL, 0, 11, 1); }   /* (a test: the highlight line at once) */
     SDL_free(dir);
     return 0;
 }
@@ -330,7 +331,7 @@ int announcer_load_file(const char *path)
     }
     SDL_AtomicSet(&A.found, ok);
     SDL_AtomicSet(&A.searched, 1);
-    if (ok && SDL_getenv("ANNOUNCER_HLTEST")) { SDL_AtomicSet(&A.on, 1); hook(PA_HIGHLIGHT, NULL, 0, 11, 1); }   /* (a test: the highlight line at once) */
+    if (ok && SDL_getenv("ANNOUNCER_HLTEST") && !strchr(SDL_getenv("ANNOUNCER_HLTEST"), ',')) { SDL_AtomicSet(&A.on, 1); hook(PA_HIGHLIGHT, NULL, 0, 11, 1); }   /* (a test: the highlight line at once) */
     return ok;
 }
 
@@ -395,6 +396,112 @@ static void add(const char *fmt, ...)
     if (c && A.nq < QUEUE) A.queue[A.nq++] = c;
 }
 
+/* ---- the new voice clips (the Game page's "New voice clips", voiceclips.c): a team the retail bank has no word for ----
+ * Each new clip takes the place of one retail clip, in the same place of the same sentence (never a sentence of its own),
+ * on the same queue and channels, with the same timing rule as the clip it replaces (a rink clip starts the next 26 ticks
+ * before its end, a speech clip waits for its whole length). The stoppage's wait (mods/pascript.c's pa_line_frames, part of
+ * the game) is left as it is: it counts the retail clips' lengths, on every machine alike. */
+static int begin(int interrupt, int drop_if_busy);
+#define VC_POOL 192
+static struct clip vc_pool[VC_POOL];                /* (the new clips, as the queue holds them: voiceclips.c keeps the samples) */
+static int vc_n;
+
+static const struct clip *vc_clip(int role, const char *name, const char *set, int speech)
+{
+    long len;
+    const char *file;
+    const int16_t *pcm = voiceclips_short(role, name, set, &len, &file);
+    if (!pcm || len < 2) return NULL;
+    for (int i = 0; i < vc_n; i++) if (vc_pool[i].pcm == pcm) return &vc_pool[i];
+    if (vc_n >= VC_POOL) return NULL;
+    struct clip *c = &vc_pool[vc_n++];
+    snprintf(c->name, sizeof c->name, "%s", name);
+    memcpy(&c->pcm, &pcm, sizeof pcm);                  /* (read only: the mixer plays it, nothing frees it) */
+    c->len = len;
+    c->speech = speech;
+    voiceclips_log("%s %s %s %.2f s", speech ? "highlights-host" : "rink-announcer", name, file, (double)len / RATE);
+    return c;
+}
+
+static void push(const struct clip *c)
+{
+    if (A.log) fprintf(stderr, "announcer: %s (new voice clip)\n", c->name);
+    if (A.nq < QUEUE) A.queue[A.nq++] = c;
+}
+
+static int ends_with(const char *s, const char *e)
+{
+    size_t a = strlen(s), b = strlen(e);
+    if (a < b) return 0;
+    for (size_t i = 0; i < b; i++) if (toupper((unsigned char)s[a - b + i]) != toupper((unsigned char)e[i])) return 0;
+    return 1;
+}
+
+/* a rink call's clips with the new ones in: the team's TEA / FRM clip by the roster set's own abbreviation (else the retail
+ * clip of the team it plays as, as today), a double minor's "four minutes", and "for fighting" / "for instigating", which the
+ * retail bank lacks, after the minutes of those penalties */
+static void say_line(int ev, struct Team *tm, int pen, const struct pa_line *l)
+{
+    char abbr[8], name[24];
+    const char *set = tm ? voiceclips_team_set(tm->tmteam, abbr) : NULL;
+    const char *art = tm ? pa_abbr(rosters_art(tm->tmteam)) : NULL;
+    const char *penclip = ev != PA_PENALTY ? NULL : pen == 0x26 || pen == 0x28 ? "FIGHTING.PEN" : pen == 0x2A ? "INSTIGAT.PEN" : NULL;
+    int minutes_said = 0;
+    for (int i = 0; i < l->n; i++) {
+        const char *c = l->clip[i];
+        size_t al = art ? strlen(art) : 0;
+        if (art && tm && (ends_with(c, ".tea") || ends_with(c, ".frm")) && strlen(c) == al + 4 && !strncmp(c, art, al)) {
+            snprintf(name, sizeof name, "%s.%s", abbr, ends_with(c, ".tea") ? "TEA" : "FRM");
+            const struct clip *v = abbr[0] ? vc_clip(VC_RINK, name, set, 0) : NULL;
+            if (v) { push(v); continue; }
+            if (set) voiceclips_log("MISSING rink-announcer %s (the retail %s)", name, c);
+        }
+        if (ev == PA_PENALTY && !minutes_said && !strcmp(c, "4.num") && i + 1 < l->n && !strcmp(l->clip[i + 1], "minutes.cor")) {
+            const struct clip *v = vc_clip(VC_RINK, "4MIN.COR", NULL, 0);
+            if (v) { push(v); i++; c = "minutes.cor"; }
+            else add("%s", c);
+            if (!v) continue;
+        } else add("%s", c);
+        if (ev == PA_PENALTY && !minutes_said && (!strcmp(c, "2min.cor") || !strcmp(c, "5min.cor") || !strcmp(c, "minutes.cor"))) {
+            minutes_said = 1;
+            const struct clip *v = penclip ? vc_clip(VC_RINK, penclip, NULL, 0) : NULL;
+            if (v) push(v);
+            else if (penclip) voiceclips_log("MISSING rink-announcer %s", penclip);
+        }
+    }
+}
+
+/* the highlight's line, "take you now to <rink> highlight of game between <away> and <home>" (PaHighlightIntro), with the new
+ * highlights host's rink and team clips where the roster set's teams have them (else the retail host's): all of it, or (a
+ * word missing) none of it */
+static void say_highlight(uint16_t home, uint16_t away)
+{
+    char ha[8], va[8], name[24];
+    const char *hs = voiceclips_team_set(home, ha), *vs = voiceclips_team_set(away, va);
+    const char *hart = pa_abbr(rosters_art(home)), *vart = pa_abbr(rosters_art(away));
+    const struct clip *w[8];
+    static const char *const fixed[5] = { "takeynow.bar", "highlite.bar", "of.bar", "gamebtwn.bar", "and.bar" };
+    for (int i = 0; i < 5; i++) if (!(w[i] = find(fixed[i]))) { voiceclips_log("MISSING highlights-host %s (the retail host's): no highlight line", fixed[i]); return; }
+    const struct clip *t[3];
+    static const char *const kind[3] = { "RNK", "AWA", "HOM" };
+    for (int k = 0; k < 3; k++) {
+        const char *abbr = k == 1 ? va : ha, *set = k == 1 ? vs : hs, *art = k == 1 ? vart : hart;
+        if (k == 0 && set && !strcmp(set, "2026 Olympics")) snprintf(name, sizeof name, "OLY.RNK");   /* (the Olympic rink) */
+        else snprintf(name, sizeof name, "%s.%s", abbr, kind[k]);
+        t[k] = abbr[0] ? vc_clip(VC_HIGHLIGHTS, name, set, 1) : NULL;
+        if (!t[k] && art) {
+            char retail[24];
+            snprintf(retail, sizeof retail, "%s.%s", art, kind[k]);
+            t[k] = find(retail);
+            if (set) voiceclips_log("MISSING highlights-host %s (the retail %s)", name, retail);
+        }
+        if (!t[k]) { voiceclips_log("MISSING highlights-host %s: no highlight line", name); return; }
+    }
+    if (!begin(1, 0)) return;
+    const struct clip *line[8] = { w[0], t[0], w[1], w[2], w[3], t[1], w[4], t[2] };
+    for (int i = 0; i < 8; i++) push(line[i]);
+}
+
 /* a new announcement: a goal and a penalty shot take over from what is being said; the rest wait their turn (or are dropped when
  * the voice is busy, as 95 PC's SpeechIdle) */
 static int begin(int interrupt, int drop_if_busy)
@@ -430,6 +537,7 @@ static void hook(int ev, struct Team *tm, int player, int a, int b)
         pa_script(ev, tm, player, a, b, &A.last_pen_team, &l);
         break;
     case PA_HIGHLIGHT: {                                /* a the home team, b the away team: PaHighlightIntro's eight clips */
+        if (voiceclips_on()) { say_highlight((uint16_t)a, (uint16_t)b); break; }   /* (the new voice clips: voiceclips.c) */
         uint16_t h = rosters_art((uint16_t)a), v = rosters_art((uint16_t)b);
         if (!pa_abbr(h) || !pa_abbr(v) || !begin(1, 0)) break;
         add("takeynow.bar");
@@ -443,7 +551,8 @@ static void hook(int ev, struct Team *tm, int player, int a, int b)
         break;
     }
     }
-    for (int i = 0; i < l.n; i++) add("%s", l.clip[i]);
+    if (l.n && voiceclips_on()) say_line(ev, tm, a, &l);   /* (the new voice clips: voiceclips.c) */
+    else for (int i = 0; i < l.n; i++) add("%s", l.clip[i]);
     SDL_AtomicSet(&A.talking, A.v[0].c || A.v[1].c || A.nq);
     SDL_UnlockMutex(A.lock);
 }
@@ -452,6 +561,12 @@ static void hook(int ev, struct Team *tm, int player, int a, int b)
 void announcer_mix(int16_t *out, int frames, unsigned rate)
 {
     if (!A.lock || !rate || !SDL_AtomicGet(&A.found)) return;
+    static int hltest = -1, hl_home, hl_away;             /* (a test, ANNOUNCER_HLTEST=HOME,AWAY: the highlight line of those teams of the roster set, once it is in) */
+    if (hltest < 0) { const char *e = SDL_getenv("ANNOUNCER_HLTEST"); hltest = e && sscanf(e, "%d,%d", &hl_home, &hl_away) == 2; }
+    if (hltest == 1 && native_frames() > 60) { hltest = 2; hook(PA_HIGHLIGHT, NULL, 0, hl_home, hl_away); }
+    static int pentest = -1, pt_pen, pt_mins;             /* (a test, ANNOUNCER_PENTEST=PENALTY,MINUTES: that penalty on the home team's first skater, once a game is on) */
+    if (pentest < 0) { const char *e = SDL_getenv("ANNOUNCER_PENTEST"); pentest = e && sscanf(e, "%d,%d", &pt_pen, &pt_mins) == 2; }
+    if (pentest == 1 && g.demoflag && native_frames() > 60) { pentest = 2; hook(PA_PENALTY, team_struct(0), 2, pt_pen, pt_mins); }
     SDL_LockMutex(A.lock);
     double step = (double)RATE / rate;
     int barr = !g.demoflag && segacd_voice_busy();      /* (Ron Barr's scouting line from the Sega CD, before the game: the next clip waits for him; never in play) */
