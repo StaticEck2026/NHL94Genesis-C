@@ -25,6 +25,7 @@
 #include "rosters.h"
 #include "native.h"
 #include "segacd.h"
+#include "voiceclips.h"
 #include "pcsfx.h"
 #include "cardcolor.h"
 #include "announcer.h"
@@ -60,6 +61,9 @@ static struct {
     long clip_len;
     double clip_at;
     int clip_id, queue[8], nqueue;          /* its paragraph, and the ones waiting */
+    int clip_vc, queue_vc[8];               /* (the New voice clips row) its new clip in place of the disc's, -1 the disc's: voiceclips.c */
+    int vc_cur, vc_cur_n;                   /* (the game's thread) the paragraph being typed: its new clip (-1 none) and its number */
+    int vc_typed;                           /* (VOICE_LOG) its words were logged */
     SDL_atomic_t screens;                   /* the Opening screens row: 1 the disc's */
     SDL_atomic_t title;                     /* the Title page row: 1 the disc's (its credits, then the license page) */
     int title_live;                         /* the disc's title page is up (segacd_title_hook) */
@@ -112,6 +116,7 @@ void segacd_start(void)
     if (started) return;
     started = 1;
     S.ea_at = -1;
+    S.clip_vc = S.vc_cur = -1;
     cd_event_hook = segacd_event;
     cd_picture_hook = photo_hook;
     cd_title_hook = title_hook;
@@ -298,6 +303,11 @@ static int scout_load(void)
 }
 static const uint8_t *scout_text(int n)
 {
+    if (S.vc_cur >= 0 && (n == S.vc_cur_n || (S.vc_cur_n == 0x1A && n >= 0xEA))) {   /* (its new clip's words) */
+        const uint8_t *t = voiceclips_scout_text(S.vc_cur);
+        if (t && !S.vc_typed) { S.vc_typed = 1; voiceclips_log("scouting-host text %.*s", (int)strcspn((const char *)t, "\r"), (const char *)t); }
+        return t;
+    }
     return scout_load() && n >= 0 && n < ST.n ? ST.text + ST.at[n] : NULL;
 }
 static int clip_name(int n, char *name, size_t size);
@@ -308,11 +318,15 @@ static int scout_hook(int what)
     if (what >= CD_SCOUT_FRAMES) {
         char name[24];
         long size;
+        if (S.vc_cur >= 0 && what - CD_SCOUT_FRAMES == S.vc_cur_n) return voiceclips_scout_frames(S.vc_cur);   /* (a new clip's length) */
         if (!SDL_AtomicGet(&S.voice) || !segacd_disc() || !clip_name(what - CD_SCOUT_FRAMES, name, sizeof name)) return 0;
         size = ob_cd_file_size(S.cd, name);
         return size > 0 ? (int)((size * 60 + VOICE_RATE - 1) / VOICE_RATE) : 0;
     }
-    return SDL_AtomicGet(&S.voice) && segacd_disc() && !SDL_AtomicGet(&S.session) && scout_load() && ST.n > 0xEA + 0x1B;
+    int on = SDL_AtomicGet(&S.voice) && segacd_disc() && !SDL_AtomicGet(&S.session) && scout_load() && ST.n > 0xEA + 0x1B;
+    S.vc_cur = -1;
+    voiceclips_scout_begin(on);                           /* (the New voice clips row: a roster set's teams' welcome, write-ups and players) */
+    return on;
 }
 
 static int clip_name(int n, char *name, size_t size)
@@ -327,11 +341,25 @@ static int clip_name(int n, char *name, size_t size)
     return 1;
 }
 
-/* paragraph n's clip to play now; 0 when the disc has none */
-static int clip_load(int n)
+/* paragraph n's clip to play now (vc: the new clip in place of the disc's, -1 none); 0 when there is none */
+static int clip_load(int n, int vc)
 {
     char name[24];
     uint8_t *b;
+    if (vc >= 0) {
+        long len = 0;
+        int16_t *c = voiceclips_scout_copy(vc, &len);
+        if (c && len > 1) {
+            SDL_free(S.clip);
+            S.clip = c;
+            S.clip_len = len;
+            S.clip_at = 0;
+            S.clip_id = n;
+            S.clip_vc = vc;
+            return 1;
+        }
+        SDL_free(c);
+    }
     if (!clip_name(n, name, sizeof name)) return 0;
     long size = ob_cd_read_file(S.cd, name, &b);
     if (size <= 0) return 0;
@@ -348,6 +376,7 @@ static int clip_load(int n)
     S.clip_len = c ? len : 0;
     S.clip_at = 0;
     S.clip_id = n;
+    S.clip_vc = -1;
     return c != NULL;
 }
 
@@ -365,20 +394,22 @@ static void voice_next(void)
     SDL_free(S.clip);
     S.clip = NULL;
     while (S.nqueue && !S.clip) {
-        int n = S.queue[0];
-        memmove(S.queue, S.queue + 1, (size_t)--S.nqueue * sizeof S.queue[0]);
-        clip_load(n);
+        int n = S.queue[0], vc = S.queue_vc[0];
+        memmove(S.queue, S.queue + 1, (size_t)(S.nqueue - 1) * sizeof S.queue[0]);
+        memmove(S.queue_vc, S.queue_vc + 1, (size_t)--S.nqueue * sizeof S.queue_vc[0]);
+        clip_load(n, vc);
     }
 }
 
-static void paragraph(int n)
+static void paragraph(int n, int vc)
 {
     char name[24];
-    if (!SDL_AtomicGet(&S.voice) || !segacd_disc() || !clip_name(n, name, sizeof name) || ob_cd_file_size(S.cd, name) <= 0) return;
-    if (S.clip && S.clip_id == n) return;                 /* (a frame played again) */
-    for (int i = 0; i < S.nqueue; i++) if (S.queue[i] == n) return;
-    if (!S.clip) clip_load(n);
-    else if (S.nqueue < (int)(sizeof S.queue / sizeof S.queue[0])) S.queue[S.nqueue++] = n;
+    if (!SDL_AtomicGet(&S.voice) || !segacd_disc()) return;
+    if (vc < 0 && (!clip_name(n, name, sizeof name) || ob_cd_file_size(S.cd, name) <= 0)) return;
+    if (S.clip && S.clip_id == n && S.clip_vc == vc) return;   /* (a frame played again) */
+    for (int i = 0; i < S.nqueue; i++) if (S.queue[i] == n && S.queue_vc[i] == vc) return;
+    if (!S.clip) clip_load(n, vc);
+    else if (S.nqueue < (int)(sizeof S.queue / sizeof S.queue[0])) { S.queue_vc[S.nqueue] = vc; S.queue[S.nqueue++] = n; }
 }
 
 void segacd_event(int ev, uint16_t n)
@@ -421,7 +452,10 @@ void segacd_event(int ev, uint16_t n)
         segacd_sfx_stop();
         break;
     case CD_EV_PARAGRAPH:
-        paragraph(n);
+        S.vc_cur = voiceclips_scout_paragraph(n);         /* (the New voice clips row: this paragraph's new clip, words and length; -1 the disc's) */
+        S.vc_cur_n = n;
+        S.vc_typed = 0;
+        paragraph(n, S.vc_cur);
         break;
     case CD_EV_SCOUT_END:                     /* Start on the scouting report: his voice ends now, as the page fades out */
         voice_stop();
