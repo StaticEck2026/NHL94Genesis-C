@@ -217,7 +217,7 @@ def layers(path, report=None):
     closed = ndimage.binary_closing(fill, disk(fix.get('close', 6))) if fix.get('fill', True) else fill
     if fix.get('hull'): closed = hull(closed)
     holes, nh = ndimage.label(ndimage.binary_fill_holes(closed) & ~closed)
-    if nh:                                                     # (not the bare ice a ring of lettering goes round: the circle's own)
+    if nh and fix.get("fill", True):                           # (not the bare ice a ring of lettering goes round: the circle's own)
         hs = ndimage.sum(holes > 0, holes, range(1, nh + 1))
         closed |= np.r_[False, hs < HOLE][holes] & (holes > 0)
     core = (closed | logo) & (RR < R_MAX)
