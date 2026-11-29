@@ -12,7 +12,6 @@ void pcspr_logo_set(int on);              /* the Game page: NHL 95 PC's centre i
 int pcspr_logos(void);                    /* 1 when the disc had them (after the search) */
 int pcspr_pc_frame(int fr);                 /* a cartridge frame's NHL 95 PC frame (-1 none): the skates' sounds, native/pcsfx.c */
 int pcspr_skater(int tm, int which, int side, uint32_t *out, int ow, int oh);   /* the select-sides screen's skater in a jersey (0, -1 none) */
-void pcspr_gen_set(int on);                /* the Game page: NHL 95 PC's poses in the cartridge's style with its sprites (Abdul's backport, genposes.c) */
 int pcspr_gen_found(void);
 void pcspr_gen_report(void);              /* (PCPOSES_REPORT) the PC frames the port can show the cartridge has none of, and their pictures */                 /* 1 when that backport was read (after the search) */
 void pcspr_set(int on);                    /* the Game page: 0 off (the cartridge's sprites), 1 on (the PC's, the cartridge's where the PC has none) */
