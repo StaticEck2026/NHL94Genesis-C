@@ -85,6 +85,14 @@ dotted in 9 (DitherRect), the text in SCOR3B's unlit dots (25h) under SCOR2B's l
 pixel of its rows 2 and 3 that is not black): its fill (the most common colour that is not a grey: the EA's orange) lit 27h, the rest of it
 (its outline and stripes) 25h. With no logo the line is in the middle of the box.
 
+**LED green** and **LED colour** draw the same logo pixels as LEDs instead: every other pixel (a checkerboard) is a lit dot, in three
+tones by what the pixel is in the logo, its fill brightest, the bevel round it middle and the stripes dimmest (green, or orange and dark red),
+the brighter two with a glow on the dots between them. **LED short** leaves the logo out and draws each box only as high as DrawCallBanner's
+banners (9 + 8 = 17 pixels: the line of text and its frame), centred across the cartridge's box and at its bottom.
+
+**Score box** (shown with any LED style): **Two-line** is the cartridge's score box as above; **One-line** draws it as one short box,
+"AWY 1 HOM 2", the away team then the home team, at the box's right edge and bottom.
+
 The PC's routines run on the cartridge's events, read once a game frame from its RAM (setvideo's sprite pass): PostGoalEvent at the
 referee's goal call (RefPen 0Eh, with a new ScoreSum entry), PostPenaltyEvent at a new PenSum entry (InProgress), the penalty shot when the
 penalty shot box opens (gmode2 bit 7), PostInjuryEvent when the injury box opens (InjCntDown 1 to 0), AddPenalty2's banners at each new PenBuf

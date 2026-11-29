@@ -1041,16 +1041,53 @@ static void panel_part(int sx0, int sx1, int x, int y)
  * they show (printscores1: the period label and the clock on the clock box's second row, the EASN logo under them; the away
  * team's abbreviation and score on the score box's second row, the home team's on its fourth, the score's two digits at its
  * column 5), drawn as NHL 95 PC's LED board draws (DrawTextOverlay: its 4 pixel black frame, the dotted dark face, the
- * SCOR3B / SCOR2B font's unlit then lit dots). The logo is the cartridge's own, each of its pixels a lit dot */
+ * SCOR3B / SCOR2B font's unlit then lit dots). The logo is the cartridge's own: in the board's two yellows (LED), or as LEDs, green
+ * or in its own orange and browns (LED green, LED colour); LED short leaves it out for a box as tall as the call banner. Score box's
+ * one line is such a box too */
 static void led_text(const char *t, int x, int y)
 {
     pc_PrintString(&A.f3, t, x, y, 0x25);
     pc_PrintString(&A.f2, t, x, y, 0x27);
 }
+/* a short box as the PC's call banner is (DrawCallBanner: the text and 2 either side, 9 high, a 4 pixel black frame): its text's
+ * own lines at x, y the face's top left */
+static void led_short(const char *const *t, int n, int x, int y)
+{
+    int w = 0;
+    for (int i = 0; i < n; i++) w += text_width(&A.f2, t[i]) + (i ? 6 : 0);
+    int x2 = x + w + 4;
+    pc_FillRect(x - 4, y - 4, x2 - x + 8, 9 + 8, 0);
+    pc_FillRect(x, y, x2 - x, 9, 0x10);
+    pc_DitherRect(x, y, x2 - x, 9, 9);
+    for (int i = 0, at = x + 2; i < n; at += text_width(&A.f2, t[i]) + 6, i++) led_text(t[i], at, y + 1);
+}
+static int led_short_w(const char *const *t, int n)
+{
+    int w = 0;
+    for (int i = 0; i < n; i++) w += text_width(&A.f2, t[i]) + (i ? 6 : 0);
+    return w + 4 + 8;
+}
+
 static void led_box(const obox *b, const state *s)
 {
     int W = b->w * 8, H = b->h * 8, bx = b->x1 + 1 - W, by = b->y1 + 1 - H;   /* (from its right and bottom: the screen's edge clips its left) */
     if (b->x0 > bx && b->x0 > 0) bx = b->x0;
+    int style = opt(PCLED_CLOCK);
+    char t[24];
+    snprintf(t, sizeof t, "%s %s", s->cper, s->cclock);
+    if (style == PCLED_CLOCK_LED_SHORT && b->kind == BX_CLOCK) {        /* (the short one: as tall as the banner, its bottom the box's, in the box's middle) */
+        const char *l[1] = { t };
+        led_short(l, 1, bx + (W - led_short_w(l, 1)) / 2 + 4, by + H - 4 - 9);
+        return;
+    }
+    if (b->kind == BX_SCORE && opt(PCLED_SCORE)) {           /* (Score box: one line, as tall as the banner: the away team's then the home team's) */
+        char a[16], h[16];
+        snprintf(a, sizeof a, "%s %d", s->abbr[1], s->score[1] % 100);
+        snprintf(h, sizeof h, "%s %d", s->abbr[0], s->score[0] % 100);
+        const char *l[2] = { a, h };
+        led_short(l, 2, bx + W - led_short_w(l, 2) + 4, by + H - 4 - 9);   /* (its right edge the box's) */
+        return;
+    }
     pc_FillRect(bx, by, W, H, 0);
     pc_FillRect(bx + 4, by + 4, W - 8, H - 8, 0x10);
     pc_DitherRect(bx + 4, by + 4, W - 8, H - 8, 9);
@@ -1064,11 +1101,9 @@ static void led_box(const obox *b, const state *s)
         }
         return;
     }
-    char t[24];
-    snprintf(t, sizeof t, "%s %s", s->cper, s->cclock);
     int logo = 0;
-    if (clockpic_set) {                                    /* (the logo: rows 2 and 3 of the box, columns 1 to 7: its fill, the most common colour that is
-                                                              not a grey, lit; the rest of it, its outline and stripes, unlit dots) */
+    if (clockpic_set && style != PCLED_CLOCK_LED_SHORT) {              /* (the logo: rows 2 and 3 of the box, columns 1 to 7: its fill, the most common colour that is
+                                                              not a grey; the rest of it, its outline and stripes) */
         uint16_t col[32]; int cnt[32], nc = 0, fill = -1;
         for (int y = 16; y < 32; y++)
             for (int x = 8; x < 64; x++) {
@@ -1080,13 +1115,35 @@ static void led_box(const obox *b, const state *s)
                 if (k == nc) { if (nc == 32) continue; col[nc] = c; cnt[nc++] = 0; }
                 if (++cnt[k] > (fill < 0 ? 0 : cnt[fill])) fill = k;
             }
-        for (int y = 16; y < 32; y++)
-            for (int x = 8; x < 64; x++) {
-                uint16_t c = clockpic[y][x] & 0xEEE;
-                if (!c) continue;
-                put(bx + x, by + y, gp[fill >= 0 && c == col[fill] ? 0x27 : 0x25]);
-                logo = 1;
-            }
+        if (style == PCLED_CLOCK_LED) {
+            for (int y = 16; y < 32; y++)
+                for (int x = 8; x < 64; x++) {
+                    uint16_t c = clockpic[y][x] & 0xEEE;
+                    if (!c) continue;
+                    put(bx + x, by + y, gp[fill >= 0 && c == col[fill] ? 0x27 : 0x25]);
+                    logo = 1;
+                }
+        } else {                                            /* (LED dots: the cartridge's own logo, pixel for pixel, as LEDs at every other pixel (a
+                                                              checker), the pixels between them the same LED's glow: its face (the fill) bright, its
+                                                              bevel (the light greys) mid, its stripes and shadow (the dark colours) dim with no glow; green, or the
+                                                              logo's orange and browns) */
+            static const uint32_t green[4] = { 0, 0x0A3214, 0x1E8C3C, 0x5AFF78 }, orange[4] = { 0, 0x501000, 0x96460F, 0xFFA028 };
+            const uint32_t *tone = style == PCLED_CLOCK_LED_GREEN ? green : orange;
+            for (int y = 16; y < 32; y++)
+                for (int x = 8; x < 64; x++) {
+                    uint16_t c = clockpic[y][x] & 0xEEE;
+                    if (!c) continue;
+                    int r = c >> 1 & 7, gr = c >> 5 & 7, bl = c >> 9 & 7, hi = r > gr ? (r > bl ? r : bl) : (gr > bl ? gr : bl);
+                    int k = fill >= 0 && c == col[fill] ? 3 : hi <= 3 ? 1 : 2;
+                    uint32_t v = tone[k];
+                    if ((x + y) & 1) {                             /* (between the LEDs: the glow; none beside a stripe's, so the stripes are gaps) */
+                        if (k == 1) continue;
+                        v = (((v >> 16 & 255) * 55 / 100) << 16) | (((v >> 8 & 255) * 55 / 100) << 8) | ((v & 255) * 55 / 100);
+                    }
+                    put(bx + x, by + y, 0xFF000000u | v);
+                    logo = 1;
+                }
+        }
     }
     led_text(t, bx + (W - text_width(&A.f2, t)) / 2, logo ? by + 7 : by + (H - 9) / 2);   /* (no logo, as in a power play: the line in the middle) */
 }
@@ -1117,7 +1174,7 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
         for (int i = 0; i < nboxes; i++) {
             const obox *b = &boxes[i];
             if ((b->kind != BX_CLOCK && b->kind != BX_SCORE) || b->x1 < 0) continue;
-            if (opt(PCLED_CLOCK) == PCLED_CLOCK_LED) { led_box(b, &s); continue; }
+            if (opt(PCLED_CLOCK) >= PCLED_CLOCK_LED) { led_box(b, &s); continue; }
             if (!drawn++) draw_panel(&s);
             int y = (b->y0 + b->y1 + 1) / 2 - 16;
             if (b->kind == BX_CLOCK) panel_part(131, 188, (b->x0 + b->x1 + 1) / 2 - 28, y);   /* (the clock and PERIOD) */

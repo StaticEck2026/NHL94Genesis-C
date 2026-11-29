@@ -6,14 +6,17 @@
 #define PCLED_H
 #include <stdint.h>
 
-enum { PCLED_BOARD, PCLED_CLOCK, PCLED_POPUP, PCLED_N };
-enum { PCLED_CLOCK_PC = 1, PCLED_CLOCK_LED };          /* (Clock and score's values past the cartridge's 0) */
+enum { PCLED_BOARD, PCLED_CLOCK, PCLED_POPUP, PCLED_SCORE, PCLED_N };
+/* Clock and score's values past the cartridge's 0: NHL 95 PC's scoreboard, or the cartridge's boxes in the LED board's style (its EA logo
+ * as the board draws its pictures, as green LEDs, as LEDs in the logo's colours, or a short box without it); Score box (PCLED_SCORE),
+ * for the LED ones: 0 two lines, 1 one */
+enum { PCLED_CLOCK_PC = 1, PCLED_CLOCK_LED, PCLED_CLOCK_LED_GREEN, PCLED_CLOCK_LED_COLOUR, PCLED_CLOCK_LED_SHORT };
 
 void pcled_start(void);                    /* look for NHL 95 PC's files on its disc image beside the program (a thread) */
 void pcled_wait(void);                     /* (headless) until the search ends */
 int pcled_searched(void);
 int pcled_found(void);                     /* 1 when the files were read (after the search) */
-void pcled_set(int what, int value);       /* PCLED_*: 0 the cartridge's, 1 NHL 95 PC's (Clock and score: 2 the LED boxes) */
+void pcled_set(int what, int value);       /* PCLED_*: 0 the cartridge's, 1 NHL 95 PC's (Clock and score: PCLED_CLOCK_*) */
 int pcled_active(void);                    /* any of them on, with the files */
 void pcled_tick(void);                     /* a game frame (the sprite pass's end, pcspr.c): the PC's overlay timers and the game's events */
 
