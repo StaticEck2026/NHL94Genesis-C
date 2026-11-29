@@ -1390,7 +1390,7 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
                 if (near < 4) continue;                              /* (a straight edge has 3 over it at most) */
             }
             int r = v < 0x80 ? rec[192 + v] : rec[320 + v - 0x80];
-            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]); pclayers_mask[py * 320 + px_] = 1;
+            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
         }
 }
 
@@ -1413,7 +1413,7 @@ static void pres_draw(const int *pres, uint32_t *pic, int w, int h, int pitch, c
             int px_ = x0 + x, py = y0 + y;
             if (px_ < 0 || px_ >= w || py < 0 || py >= h || !m[py * 320 + px_]) continue;
             int r = rec[192 + v];
-            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]); pclayers_mask[py * 320 + px_] = 1;
+            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
         }
 }
 
@@ -1991,7 +1991,7 @@ static void flag_draw(uint32_t *pic, int w, int h, int pitch)
             int v = f->px[y * f->w + x];
             int px_ = bx + x, py = by + y;
             if (v == 255 || px_ < 0 || px_ >= w || py < 0 || py >= h) continue;
-            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[v][0] << 16 | (uint32_t)P.pal[v][1] << 8 | P.pal[v][2]); pclayers_mask[py * 320 + px_] = 1;
+            pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[v][0] << 16 | (uint32_t)P.pal[v][1] << 8 | P.pal[v][2]);
         }
 }
 
@@ -2245,7 +2245,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             vis[y * 320 + x] = px[y * pitch_px + x] != clean[y * 320 + x];
-            if (vis[y * 320 + x]) { pic[(long)y * pitch + x] = 0xFF000000u | mdrt_vdp_rgb(clean[y * 320 + x], MDRT_RGB_GPGX); pclayers_mask[y * 320 + x] = 2; }
+            if (vis[y * 320 + x]) pic[(long)y * pitch + x] = 0xFF000000u | mdrt_vdp_rgb(clean[y * 320 + x], MDRT_RGB_GPGX);
         }
     logo_draw(&hidden, clean, 320, pic, w, h, pitch, drop);
     pres_draw(pres, pic, w, h, pitch, drop);
@@ -2268,7 +2268,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
                 if (px_ < 0 || px_ >= w || py < 0 || py >= h || !mask[py * 320 + px_]) continue;   /* (something in front of him there) */
                 if (list[i].flip) v = crest_flip(v);
                 int r = rec[192 + v];
-                pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]); pclayers_mask[py * 320 + px_] = 1;
+                pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
             }
         if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before);
     }
@@ -2282,13 +2282,8 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
  * component less by the steps taken, from it at most the level reached. Where the picture drawn again is not the one shown (a raster
  * effect), that pixel is left as it is. Nothing is drawn on the black between screens (#215). */
 static uint16_t idx_colour(int i) { return (uint16_t)((i & 7) << 1 | (i >> 3 & 7) << 5); }   /* (64 distinct bus format colours) */
-/* what this frame's layers drew where (1 a PC sprite or bench player; 2 the rink where a cartridge sprite was taken off): the
- * roster set's centre ice (logocolor.c, drawn after) paints under the one and over the other */
-uint8_t pclayers_mask[240 * 320];
-
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
-    memset(pclayers_mask, 0, sizeof pclayers_mask);
     fade_update(vdp);
     whiteice_fade_rink(fade_rink);
     int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
