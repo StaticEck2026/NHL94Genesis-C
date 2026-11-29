@@ -304,7 +304,21 @@ def rows(pc, season, team, art, folder=None):
             for r in range(4):
                 for k in range(5): cs[CREST[r][k] - FIRST] = [int(round(x)) for x in c[r, k]]
         out.append((name, side, cs))
+    for k, (name, side, cs) in enumerate(out):                          # (a design on an old PC jersey's template, recoloured)
+        tp = TEMPLATE.get((season, team, name))
+        if not tp: continue
+        rec, rs, cmap = tp; base = own(pc, rec, rs); new = [list(c) for c in cs]
+        for v in PARTS:
+            c = base[v - FIRST]; src = min(cmap, key=lambda a: sum(abs(int(x) - int(y)) for x, y in zip(a, c)))
+            k = min(1, (lum(c) + 1) / (lum(src) + 1)); new[v - FIRST] = [int(round(x * k)) for x in cmap[src]]   # (its shading kept)
+        out[k] = (name, rs, new)
     return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season)
+
+# alternates built on an old PC jersey's template (Abdul 2026-11-29: Florida's Hometown Remix is their inaugural jersey's
+# template in other colours): (season, team, jersey): (PC team, side, {the record's colour: the alternate's})
+TEMPLATE = {('2026-27', 'FLA', 'alt1'): ('FLA', 1, {(210, 36, 36): (255, 94, 141), (0, 36, 109): (0, 25, 56),
+                                                    (255, 255, 255): (255, 163, 106), (255, 255, 0): (255, 209, 48),
+                                                    (246, 230, 0): (255, 209, 48), (242, 250, 0): (255, 209, 48)})}
 
 def modern(pc, team, out, pals, names={}, season=''):
     """the rows with Abdul's modern jerseys (MODERN) in place of those built: home, away, the alternate nearest its body, or the
