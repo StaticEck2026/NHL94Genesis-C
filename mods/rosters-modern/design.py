@@ -22,7 +22,12 @@ MAIN = dict(hem=(135, 90, 135, 165), sleeve=(105, 45, 35, 85), sock=(75, 103, 75
             torso=(65, 25, 120, 80), helmet=(355, 10, 400, 60), pants=(385, 185, 470, 224), pants_line=(378, 212, 470, 212))
 SPECIAL = dict(hem=(68, 40, 68, 80), sleeve=(48, 22, 18, 42), sock=(212, 2, 212, 60), yoke=(44, 8, 58, 14),
                torso=(44, 30, 56, 40), helmet=(172, 8, 200, 36), pants=(14, 58, 48, 110), pants_line=(8, 95, 52, 95))
+OLD = dict(hem=(135, 85, 135, 165), sleeve=(95, 40, 0, 40), sock=(50, 68, 50, 200), yoke=(90, 12, 115, 24),
+           torso=(60, 25, 130, 90), helmet=(345, 2, 400, 60))   # (the older pictures, 1990s: a jersey to a row of 220, the sleeves level)
 MINRUN = dict(main=2, special=1)
+def layout(h):
+    """a main picture's lines and row height: rows of 225 (today's pictures) or 220 (the older ones)"""
+    return (MAIN, 225) if h % 225 == 0 else (OLD, 220)
 
 def is_bg(a, x, y): return sum(abs(int(p) - int(q)) for p, q in zip(a[y, x], a[y, 1])) < 20
 
@@ -95,7 +100,7 @@ def pants_of(a, kind, row, m):
         y0 = y
         while y < a.shape[0] and not all(is_bg(a, x, y + k) for k in range(3) if y + k < a.shape[0]): y += 1
         if y - y0 >= 70: spans.append((y0, y))
-    mine = [s for s in spans if s[0] // 225 == row]
+    mine = [s for s in spans if s[0] // layout(a.shape[0])[1] == row]
     if not mine: return None, []
     y0, y1 = mine[0]
     p = mode(a, (400, y0, 475, y1), 150)
@@ -103,32 +108,39 @@ def pants_of(a, kind, row, m):
     pl = runs(a, (378, yl, 470, yl), m)
     return p, [c for c, _ in pl if far(c, p)][:2]
 
+def pattern(bands, ground):
+    """a stripe pattern as the PC's sprites draw it (trained on NHL 95 PC's own jerseys and Abdul's handcrafted ones): the bands
+    less those of the ground colour between them (the jersey's body, the sock's), then its outer colour and its middle one"""
+    g = [c for c in bands if far(c, ground)]
+    if not g: return tuple(ground), tuple(ground)
+    return tuple(g[0]), tuple(g[len(g) // 2])
+
 def read(img, kind='main', row=0, body=None):
     """the design of the jersey in row row of the picture (kind main or special); body: its body colour when known (jerseys.py's,
     read round the crest)"""
-    L = MAIN if kind == 'main' else SPECIAL; m = MINRUN[kind]
-    a = full = np.asarray(img.convert('RGB'))
-    if kind == 'main': a = a[row * 225:(row + 1) * 225]
+    a = full = np.asarray(img.convert('RGB')); m = MINRUN[kind]
+    L, rh = layout(a.shape[0]) if kind == 'main' else (SPECIAL, 0)
+    if kind == 'main': a = a[row * rh:(row + 1) * rh]
     body = tuple(body) if body is not None else mode(a, L['torso'])
     yoke = mode(a, L['yoke'], 4)
     if yoke is None or not far(yoke, body, 90): yoke = None
     hem = runs(a, L['hem'], m)
     while hem and not far(hem[0][0], body): hem.pop(0)            # (the body above the bands)
-    waist = three(hem, body)
+    o, mid = pattern([c for c, _ in hem], body)
+    waist = [o, mid, o]
     sl = runs(a, L['sleeve'], m)
     u = max(range(max(1, len(sl) // 2)), key=lambda i: sl[i][1]) if sl else 0     # (the upper sleeve: the most of its first half)
     upper = sl[u][0] if sl else body
     rest = sl[u + 1:]
     total = sum(k for _, k in sl) or 1
     cuff = rest.pop()[0] if rest and rest[-1][1] >= total * 0.25 else upper
-    if len(rest) == 1: sleeve = [upper, rest[0][0], upper]
-    else: sleeve = three(rest, upper)
+    o, mid = pattern([c for c, _ in rest], upper)
+    sleeve = [o, mid, o]
     so = runs(a, L['sock'], m)
     if so and so[0][1] < 4 and len(so) > 1: so.pop(0)              # (its top's edge)
     base = max(so[:max(1, len(so) // 2)], key=lambda r: r[1])[0] if so else body
     i = next((j for j, r in enumerate(so) if r[0] == base), 0)
-    bands = [r[0] for r in so[i + 1:] if far(r[0], base)]
-    sock = (bands + [base, base])[:2]
+    sock = list(pattern([r[0] for r in so[i + 1:]], base))
     pants, pstripes = pants_of(full, kind, row, m)
     if pants is None and kind == 'main': pants, pstripes = pants_of(full, kind, 0, m)   # (the home pants, worn with it)
     helmet = mode(a, L['helmet'])
@@ -139,4 +151,4 @@ if __name__ == '__main__':
     import jerseys
     for t in sys.argv[2:]:
         im = jerseys.main_img(sys.argv[1], jerseys.NICK[t])
-        for r in range(im.height // 225): print(t, r, read(im, 'main', r))
+        for r in range(im.height // layout(im.height)[1]): print(t, r, read(im, 'main', r))

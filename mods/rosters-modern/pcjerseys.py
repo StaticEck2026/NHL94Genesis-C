@@ -185,6 +185,19 @@ def design_of(season, team, src, pants):
 
 CREST = [[0xC0 + 16 * r + k for k in range(5)] for r in range(4)]   # (the chest's crest: 5 x 4, a colour number each; drawn slanted)
 
+def strong(px, body):
+    """a crest cell's colour: not the average (a thin outline or lettering averages away into the body, Abdul 2026-11-29) but the
+    colour of the cell that stands out most from the jersey, its share of the cell times how far it is from the body, when it
+    covers a tenth of the cell or more"""
+    q = (px // 48).astype(int); key = q[:, 0] * 36 + q[:, 1] * 6 + q[:, 2]
+    best, score = None, 0
+    for u in np.unique(key):
+        sel = px[key == u]; share = len(sel) / len(px)
+        if share < 0.1: continue
+        c = sel.mean(0); sc = share * float(np.abs(c - np.array(body, float)).sum())
+        if sc > score: best, score = c, sc
+    return best if best is not None else px.mean(0)
+
 def crest(folder, team, name, body):
     """the jersey's crest as 4 rows of 5 colours on its body: its alternate's own (art/logos/dark/TEAM_altN.png), else the team's
     logo (dark/ on a dark jersey, rgba/ on a light one)"""
@@ -201,8 +214,8 @@ def crest(folder, team, name, body):
     h, w = rgb.shape[:2]; out = np.zeros((4, 5, 3))
     for r in range(4):
         for k in range(5):
-            cell = rgb[r * h // 4:max(r * h // 4 + 1, (r + 1) * h // 4), k * w // 5:max(k * w // 5 + 1, (k + 1) * w // 5)]
-            out[r, k] = cell.reshape(-1, 3).mean(0)
+            cell = rgb[r * h // 4:max(r * h // 4 + 1, (r + 1) * h // 4), k * w // 5:max(k * w // 5 + 1, (k + 1) * w // 5)].reshape(-1, 3)
+            out[r, k] = strong(cell, body)
     return out
 
 # Abdul's modern-era jerseys (2026-11-29), each made in one of the PC's slots (pcmodern.txt): which modern jersey each is.
