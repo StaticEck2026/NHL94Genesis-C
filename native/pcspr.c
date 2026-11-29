@@ -2352,12 +2352,12 @@ uint32_t pclayers_rgb(const mdrt_vdp *vdp, int i)
     return wb != b ? fade_level(wb) : c;
 }
 
-/* the select-sides screen's skater (frontend.c): NHL 95 PC's frame 55 (standing, facing the camera, his crest showing) in team tm's
+/* the select-sides screen's skater (frontend.c): NHL 95 PC's anthem frame 369 (standing on his line facing the camera, his crest showing) in team tm's
  * jersey which, side's colours otherwise, into out (ow x oh, 0xAARRGGBB, clear round him; his feet on the bottom row): 0, -1 none */
 int pcspr_skater(int tm, int which, int side, uint32_t *out, int ow, int oh)
 {
-    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !P.f[55].px) return -1;
-    const spr *f = &P.f[55];
+    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !P.f[369].px) return -1;
+    const spr *f = &P.f[369];
     uint8_t pal[256][3];
     const uint8_t *rec = jersey_colours_pc(tm, which, side & 1, 2, pal);
     memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);

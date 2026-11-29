@@ -1,5 +1,6 @@
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 import numpy as np, glob, json, os
+import design
 from PIL import Image, ImageDraw
 NICK={'ANA':'Ducks','BOS':'Bruins','BUF':'Sabres','CAR':'Hurricanes','CBJ':'BlueJackets','CGY':'Flames','CHI':'Blackhawks','COL':'Avalanche','DAL':'Stars','DET':'RedWings','EDM':'Oilers','FLA':'Panthers','LAK':'Kings','MIN':'Wild','MTL':'Canadiens','NJD':'Devils','NSH':'Predators','NYI':'Islanders','NYR':'Rangers','OTT':'Senators','PHI':'Flyers','PIT':'Penguins','SEA':'Kraken','SJS':'Sharks','STL':'Blues','TBL':'Lightning','TOR':'MapleLeafs','UTA':'Mammoth','VAN':'Canucks','VGK':'GoldenKnights','WPG':'Jets','WSH':'Capitals'}
 D=W + '/uni/'
@@ -32,10 +33,12 @@ def analyse(im):
         def far(c,ref,t=60): return sum(abs(int(x)-int(y)) for x,y in zip(c,ref))>t
         trims=[c for c,n in al if far(c,body) and n>40]
         trims=[c for c in trims if sum(c)>40 or True]
-        js.append(dict(body=body,trim=trims[:3]))
-    # pants: row 0, x 350-420, y 90-200
-    pc=a[90:200,345:425]; pm=bgmask(pc)
-    pants=cols(pc,pm)[0][0]
+        j=dict(body=body,trim=trims[:3])
+        own=design.pants_of(a,'main',r,2)[0]                # (its own pants, when its row has them: design.py)
+        if own is not None and r: j['pants']=own
+        js.append(j)
+    pants=design.pants_of(a,'main',0,2)[0]                  # (the first row's: the home pants, worn with the rest)
+    if pants is None: pants=(0,0,0)
     return js,pants
 if __name__=='__main__':
     out={}

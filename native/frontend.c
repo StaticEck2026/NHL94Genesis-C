@@ -1712,8 +1712,8 @@ static void game_starting(void)
     }
 }
 /* the select-sides screen's skater in each team's chosen jersey (Abdul 2026-11-29): NHL 95 PC's with the Game page's PC sprites on,
- * else the cartridge's frame SIDES_FRAME, from the cartridge's sprite pieces (video94.asm's addframe2) in the jersey's 16 colours */
-#define SIDES_FRAME 1
+ * else the cartridge's anthem frame SIDES_FRAME, from the cartridge's sprite pieces (video94.asm's addframe2) in the jersey's 16 colours */
+#define SIDES_FRAME 21                                  /* (the anthem's: SPAglide facing the viewer, as mods/hold.c lines them up) */
 static void jersey_palette(int team, int away, int k, uint16_t c[16])
 {
     int alts = rosters_jerseys((uint16_t)team);

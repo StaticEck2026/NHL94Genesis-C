@@ -126,6 +126,52 @@ def recolour(pc, art, side, src):
         out.append([int(min(255, round(x * k))) for x in src[part]])
     return out
 
+# the sprites' colour numbers by the part of the uniform they paint and their shade (the PC's own records: the median of each
+# number's lightness against its part's lightest, over the 28 teams' home and away), read off the anthem picture (frame 369) and
+# the rest: the upper sleeve, its three stripes shoulder to cuff and the lower sleeve; the shoulders (yoke); the body; the waist's
+# three bands top to bottom; the pants, their side stripes; the sock, its two bands top to bottom; the helmet
+PARTS = {0x9C: ('upper', 1), 0x9D: ('upper', .87), 0x9E: ('upper', .7),
+         0x99: ('sA', 1), 0x9A: ('sA', .85), 0x9B: ('sA', .7), 0x96: ('sB', .63), 0x97: ('sB', .8), 0x98: ('sB', 1),
+         0x93: ('sC', 1), 0x94: ('sC', .87), 0x95: ('sC', .7), 0x90: ('cuff', .7), 0x91: ('cuff', .86), 0x92: ('cuff', 1),
+         0x9F: ('yoke', .9), 0xA0: ('yoke', .8), 0xA1: ('yoke', .88), 0xA2: ('yoke', 1), 0xA3: ('yoke', .8),
+         0xA4: ('body', .9), 0xA5: ('body', 1), 0xA6: ('body', .87), 0xA7: ('body', .7),
+         0xA8: ('wA', 1), 0xA9: ('wA', .86), 0xAA: ('wA', .7), 0xAB: ('wB', 1), 0xAC: ('wB', .83), 0xAD: ('wB', .7),
+         0xAE: ('wC', 1), 0xAF: ('wC', .87), 0xB0: ('wC', .7),
+         0xB1: ('pants', .75), 0xB4: ('pants', 1), 0xB2: ('ps2', 1), 0xB3: ('ps1', 1),
+         0xB5: ('sock', 1), 0xB6: ('sock', .86), 0xB7: ('sock', .7), 0xB8: ('kA', 1), 0xB9: ('kA', .85), 0xBA: ('kA', .7),
+         0xBB: ('kB', 1), 0xBC: ('kB', .8), 0xBD: ('kB', .8), 0xBE: ('helmet', .83), 0xBF: ('helmet', 1)}
+
+def shade(c, k):
+    """c at shade k (1 its lightest): a dark colour lightened towards grey for its light shades, as the PC's own black (00, 24, 34)"""
+    if lum(c) < 60: return [int(min(255, x + 52 * max(0, k - .7) / .3)) for x in c]
+    return [int(min(255, round(x * k))) for x in c]
+
+def painted(pc, art, side, d):
+    """the 112 colours of a jersey whose design design.py read (d), part by part; numbers not a uniform's part as the art team's"""
+    parts = dict(upper=d['upper'], sA=d['sleeve'][0], sB=d['sleeve'][1], sC=d['sleeve'][2], cuff=d['cuff'],
+                 yoke=d['yoke'] or d['body'], body=d['body'], wA=d['waist'][0], wB=d['waist'][1], wC=d['waist'][2],
+                 pants=d['pants'], ps1=(d['pstripes'] or [d['pants']])[-1], ps2=(d['pstripes'] or [d['pants']])[0],
+                 sock=d['sock_base'], kA=d['sock'][0], kB=d['sock'][1], helmet=d['helmet'] or d['body'])
+    out = own(pc, art, side)
+    for v, (part, k) in PARTS.items(): out[v - FIRST] = shade(parts[part], k)
+    return out
+
+def design_of(season, team, src, pants):
+    """the design design.py reads from src's picture (its main picture's row, or its special's file), the pants as given when
+    the picture's row shows none; None for a picture it cannot read (a close-up)"""
+    import design, jerseys
+    from PIL import Image
+    if 'row' in src: im, kind, row = jerseys.main_img(season, jerseys.NICK[team]), 'main', src['row']
+    else:
+        f = os.path.join(uniforms.W, 'uni', season, src['file'])
+        if not os.path.exists(f): return None
+        im, kind, row = Image.open(f), 'special', 0
+        if im.size != (230, 120): return None
+    d = design.read(im, kind, row, src.get('body'))
+    if d['body'] is None: return None
+    if d['pants'] is None: d['pants'] = tuple(pants)
+    return d
+
 CREST = [[0xC0 + 16 * r + k for k in range(5)] for r in range(4)]   # (the chest's crest: 5 x 4, a colour number each; drawn slanted)
 
 def crest(folder, team, name, body):
@@ -165,7 +211,8 @@ def rows(pc, season, team, art, folder=None):
         g = lambda i: list(g2rgb(pal[i]))
         src = srcs.get(tuple(pal)) or dict(body=g(12), s1=g(9), s2=g(10), pants=g(5))
         side = min((0, 1), key=lambda s: abs(light[s] - lum(src['body'])))
-        cs = recolour(pc, art, side, src)
+        d = design_of(season, team, src, uniforms.J[season][team]['pants']) if 'row' in src or 'file' in src else None
+        cs = painted(pc, art, side, d) if d else recolour(pc, art, side, src)
         c = crest(folder, team, name, src['body']) if folder else None
         if c is not None:
             for r in range(4):

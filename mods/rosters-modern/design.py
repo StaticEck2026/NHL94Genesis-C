@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""A jersey's design read from nhluniforms.com's picture of it (Abdul 2026-11-29): the body, the shoulder yoke (or none), the
+sleeve's stripes and its lower sleeve, the waist's bands top to bottom, the pants and their side stripes, the socks and their
+bands, the helmet. Each is read along a line across the part in the picture (the hem's middle, the sleeve from the shoulder to
+the cuff, the sock top to bottom), the colours in the order they come; the picture's grey backdrop (as its left edge has it on
+that row) ends the line.
+
+The main picture (480 wide, a jersey to a row of 225: front, back, the sock at the left, the helmet and, under the first row,
+the pants) and the special jerseys' (230 x 120: front, back, the pants at the left, the helmet and the sock at the right) are
+laid out alike from team to team, so the lines are fixed for each. A main picture's row has its own pants at its bottom right.
+
+    python3 design.py <season> <team> ...     (prints each jersey's design)"""
+import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from PIL import Image
+
+def lum(c): return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+def far(a, b, t=70): return sum(abs(int(x) - int(y)) for x, y in zip(a, b)) > t
+
+# the lines, as (x0, y0, x1, y1) in the picture (a main picture's from its row's top), and the boxes (x0, y0, x1, y1)
+MAIN = dict(hem=(135, 90, 135, 165), sleeve=(105, 45, 35, 85), sock=(75, 103, 75, 224), yoke=(88, 18, 112, 30),
+            torso=(65, 25, 120, 80), helmet=(355, 10, 400, 60), pants=(385, 185, 470, 224), pants_line=(378, 212, 470, 212))
+SPECIAL = dict(hem=(68, 40, 68, 80), sleeve=(48, 22, 18, 42), sock=(212, 2, 212, 60), yoke=(44, 8, 58, 14),
+               torso=(44, 30, 56, 40), helmet=(172, 8, 200, 36), pants=(14, 58, 48, 110), pants_line=(8, 95, 52, 95))
+MINRUN = dict(main=2, special=1)
+
+def is_bg(a, x, y): return sum(abs(int(p) - int(q)) for p, q in zip(a[y, x], a[y, 1])) < 20
+
+def runs(a, line, minrun):
+    """the colours along the line, as [colour, pixels]: like neighbours merged, the picture's outlines and edges (shorter than
+    minrun) left out; it starts at the first pixel off the backdrop and ends at the next on it"""
+    x0, y0, x1, y1 = line; n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1; out = []; started = False; gap = 0
+    for i in range(n):
+        x = int(round(x0 + (x1 - x0) * i / (n - 1))); y = int(round(y0 + (y1 - y0) * i / (n - 1)))
+        if y >= a.shape[0] or x >= a.shape[1]: break
+        if is_bg(a, x, y):
+            gap += 1
+            if started and gap >= 3: break                       # (an edge's pixel can be the backdrop's grey: 3 in a row end it)
+            continue
+        started = True; gap = 0; c = a[y, x].astype(int)
+        if out and not far(out[-1][0], c): out[-1][1] += 1; out[-1][2] += c
+        else: out.append([c, 1, c.copy()])
+    out = [[tuple(int(v) for v in (s / k).round()), k] for _, k, s in out]
+    def merge(rs):
+        m = []
+        for c, k in rs:
+            if m and not far(m[-1][0], c): m[-1][1] += k
+            else: m.append([c, k])
+        return m
+    keep = merge([r for r in out if r[1] >= minrun])
+    def between(c, p, q):                                        # (a blend of its neighbours: an edge drawn soft)
+        d = np.array(q, float) - np.array(p, float); dd = float(d @ d)
+        if dd < 1: return False
+        t = min(1, max(0, float((np.array(c, float) - p) @ d) / dd))
+        return float(np.abs(np.array(p, float) + t * d - c).sum()) < 40
+    bg = tuple(int(v) for v in a[min(max(y0, y1), a.shape[0] - 1), 1])
+    for i in range(len(keep) - 1, -1, -1):
+        p = keep[i - 1][0] if i else None; q = keep[i + 1][0] if i + 1 < len(keep) else bg
+        c = keep[i][0]
+        if keep[i][1] <= 4 and p is not None and between(c, p, q) and far(c, p) and far(c, q): del keep[i]
+        elif keep[i][1] <= 4 and p is not None and not far(p, q, 30) and max(c) - min(c) < 16 and not far(c, p, 250): del keep[i]   # (a seam: a grey line drawn over a band)
+    return merge(keep)
+
+def mode(a, box, minpx=8):
+    """the commonest colour of the box off the backdrop (the colours a step of 32 apart)"""
+    x0, y0, x1, y1 = box; px = []
+    for y in range(y0, min(y1, a.shape[0])):
+        for x in range(x0, min(x1, a.shape[1])):
+            if not is_bg(a, x, y): px.append(a[y, x])
+    if len(px) < minpx: return None
+    px = np.array(px).astype(int); k = px // 32; key = k[:, 0] * 64 + k[:, 1] * 8 + k[:, 2]
+    u, n = np.unique(key, return_counts=True); sel = key == u[n.argmax()]
+    return tuple(int(v) for v in px[sel].mean(0).round())
+
+def three(bands, pad):
+    """3 bands from the list: a colour seen twice loses its thinner one, then the thinnest go; too few: pad after"""
+    b = [list(x) for x in bands]
+    while len(b) > 3:
+        dup = [i for i in range(len(b)) if any(j != i and not far(b[j][0], b[i][0]) for j in range(len(b)))]
+        pool = dup or range(len(b))
+        del b[min(pool, key=lambda i: b[i][1])]
+    out = [tuple(x[0]) for x in b]
+    return out + [tuple(pad)] * (3 - len(out))
+
+def pants_of(a, kind, row, m):
+    """the pants and their side stripes (front last) of row row: a main picture's pants are drawn at its right edge (x 440: the
+    pants, about 105 high, and helmets, about 45), each the row its top is in; a row with none has None (the first row's are worn)"""
+    if kind == 'special':
+        p = mode(a, SPECIAL['pants'], 150)
+        pl = runs(a, SPECIAL['pants_line'], m) if p is not None else []
+        return p, ([c for c, _ in pl if far(c, p)][:2] if p is not None else [])
+    x = 440; spans = []; y = 0
+    while y < a.shape[0]:
+        if is_bg(a, x, y): y += 1; continue
+        y0 = y
+        while y < a.shape[0] and not all(is_bg(a, x, y + k) for k in range(3) if y + k < a.shape[0]): y += 1
+        if y - y0 >= 70: spans.append((y0, y))
+    mine = [s for s in spans if s[0] // 225 == row]
+    if not mine: return None, []
+    y0, y1 = mine[0]
+    p = mode(a, (400, y0, 475, y1), 150)
+    yl = min(y1 - 4, y0 + (y1 - y0) * 3 // 4)
+    pl = runs(a, (378, yl, 470, yl), m)
+    return p, [c for c, _ in pl if far(c, p)][:2]
+
+def read(img, kind='main', row=0, body=None):
+    """the design of the jersey in row row of the picture (kind main or special); body: its body colour when known (jerseys.py's,
+    read round the crest)"""
+    L = MAIN if kind == 'main' else SPECIAL; m = MINRUN[kind]
+    a = full = np.asarray(img.convert('RGB'))
+    if kind == 'main': a = a[row * 225:(row + 1) * 225]
+    body = tuple(body) if body is not None else mode(a, L['torso'])
+    yoke = mode(a, L['yoke'], 4)
+    if yoke is None or not far(yoke, body, 90): yoke = None
+    hem = runs(a, L['hem'], m)
+    while hem and not far(hem[0][0], body): hem.pop(0)            # (the body above the bands)
+    waist = three(hem, body)
+    sl = runs(a, L['sleeve'], m)
+    u = max(range(max(1, len(sl) // 2)), key=lambda i: sl[i][1]) if sl else 0     # (the upper sleeve: the most of its first half)
+    upper = sl[u][0] if sl else body
+    rest = sl[u + 1:]
+    total = sum(k for _, k in sl) or 1
+    cuff = rest.pop()[0] if rest and rest[-1][1] >= total * 0.25 else upper
+    if len(rest) == 1: sleeve = [upper, rest[0][0], upper]
+    else: sleeve = three(rest, upper)
+    so = runs(a, L['sock'], m)
+    if so and so[0][1] < 4 and len(so) > 1: so.pop(0)              # (its top's edge)
+    base = max(so[:max(1, len(so) // 2)], key=lambda r: r[1])[0] if so else body
+    i = next((j for j, r in enumerate(so) if r[0] == base), 0)
+    bands = [r[0] for r in so[i + 1:] if far(r[0], base)]
+    sock = (bands + [base, base])[:2]
+    pants, pstripes = pants_of(full, kind, row, m)
+    if pants is None and kind == 'main': pants, pstripes = pants_of(full, kind, 0, m)   # (the home pants, worn with it)
+    helmet = mode(a, L['helmet'])
+    return dict(body=body, yoke=yoke, sleeve=sleeve, upper=upper, cuff=cuff, waist=waist, pants=pants,
+                pstripes=pstripes, sock_base=base, sock=sock, helmet=helmet)
+
+if __name__ == '__main__':
+    import jerseys
+    for t in sys.argv[2:]:
+        im = jerseys.main_img(sys.argv[1], jerseys.NICK[t])
+        for r in range(im.height // 225): print(t, r, read(im, 'main', r))

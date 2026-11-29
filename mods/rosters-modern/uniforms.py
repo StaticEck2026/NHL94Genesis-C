@@ -82,12 +82,13 @@ def rows(season, team, art):
     return out
 
 def sources(season, team, art):
-    """{a row's 16 colours (tuple): its jersey's body, stripes and pants in full colour} for the rows made from nhluniforms.com's
-    pictures (pcjerseys.py: the PC's jerseys); a row from the cartridge's colours has none"""
+    """{a row's 16 colours (tuple): its jersey's body, stripes and pants in full colour, and where its picture is (row: of the main
+    picture; file: a special's)} for the rows made from nhluniforms.com's pictures (pcjerseys.py: the PC's jerseys); a row from the
+    cartridge's colours has none"""
     out = {}; p = J[season][team]['pants']
-    for j, pants in [(x, p) for x in J[season][team]['jerseys']] + [(x, x['pants']) for x in SPECIALS.get(season, {}).get(team, [])]:
+    for j, pants, at in [(x, x.get('pants', p), dict(row=i)) for i, x in enumerate(J[season][team]['jerseys'])] + [(x, x['pants'], dict(file=x['file'])) for x in SPECIALS.get(season, {}).get(team, []) if 'file' in x]:
         a, b = stripes_rgb(j['body'], j['trim'])
-        out.setdefault(tuple(palette(art, j, pants)), dict(body=list(j['body']), s1=list(a), s2=list(b), pants=list(pants)))
+        out.setdefault(tuple(palette(art, j, pants)), dict(body=list(j['body']), s1=list(a), s2=list(b), pants=list(pants), **at))
     return out
 
 def special_rows(season, team, art):
@@ -111,19 +112,19 @@ def main_rows(season, team, art):
         out = [(team, 'home', h), (team, 'away', a)]
         p = J[season][team]['pants']
         for x in alts:                                   # (its alternates: nhluniforms.com's, unless one is the old home or away)
-            pal = palette(art, x, p)
+            pal = palette(art, x, x.get('pants', p))
             if all(pal != o[2] for o in out) and dist(x['body'], home['body']) > 40 and len(out) < 5: out.append((team, f'alt{len(out) - 1}', pal))
         for x in alts:                                   # (then those the colour of its home, gold fringe or other trim: after, so the
-            pal = palette(art, x, p)                     #  alternates numbered before keep their numbers; Abdul 2026-11-29)
+            pal = palette(art, x, x.get('pants', p))                     #  alternates numbered before keep their numbers; Abdul 2026-11-29)
             if all(pal != o[2] for o in out) and len(out) - 2 < ALTS: out.append((team, f'alt{len(out) - 1}', pal))
         return out
     p = J[season][team]['pants']
-    out = [(team, 'home', palette(art, home, p)), (team, 'away', palette(art, away, p))]
+    out = [(team, 'home', palette(art, home, home.get('pants', p))), (team, 'away', palette(art, away, away.get('pants', p)))]
     if team == 'VAN':                                    # (its black one: the cartridge's away)
         alts = [x for x in alts if not black(x['body'])]
         out.append((team, 'alt1', list(CART[('VAN', 'away')])))
     for a in alts:                                       # (an alternate that looks as home or away, or another alternate, is not one)
-        pal = palette(art, a, p)
+        pal = palette(art, a, a.get('pants', p))
         if all(pal != o[2] for o in out) and sum(1 for o in out if o[1].startswith('alt')) < 3: out.append((team, f'alt{sum(1 for o in out if o[1].startswith("alt")) + 1}', pal))
     return out
 
