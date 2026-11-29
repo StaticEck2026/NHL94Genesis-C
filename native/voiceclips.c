@@ -564,6 +564,7 @@ static const char *active_set(void)
     if (!strcmp(dir, "@1993-94-opening")) return "1993-94 Opening Night";
     if (!strcmp(dir, "@1993-94-deadline")) return "1993-94 Trade Deadline";
     for (int i = 0; i < 3; i++) if (!strncmp(name, modern_sets[i], strlen(modern_sets[i]))) return modern_sets[i];
+    if (!strncmp(name, "26-27 Current", 13)) return "Current";   /* (the Current set's name since 2026-11-29: its clips are "Current"'s) */
     return NULL;
 }
 

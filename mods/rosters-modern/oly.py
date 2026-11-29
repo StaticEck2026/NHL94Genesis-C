@@ -7,24 +7,28 @@ name around it). Photos: his NHL one when he has one, else the cartridge's stock
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 import csv, os, sys, shutil, hashlib, collections
 import numpy as np, math
-from build import ascii_name, SK, GK, CART
+CART = W + '/cart/'                                       # (build.py's; it is imported where a set is built: add)
 import uniforms
 
 M = W + '/'
 O = os.path.dirname(os.path.abspath(__file__)) + '/olympics/'
-NATIONS = [  # abbr, name, art team (songs, banner colours), home body, home trim, away trim, pants
-    ('CAN', 'Canada', 'MTL', [213, 43, 30], [[255, 255, 255], [0, 0, 0]], [[213, 43, 30], [0, 0, 0]], [0, 0, 0]),
-    ('USA', 'United States', 'NYR', [10, 34, 80], [[255, 255, 255], [190, 30, 45]], [[10, 34, 80], [190, 30, 45]], [10, 34, 80]),
-    ('SWE', 'Sweden', 'BUF', [0, 82, 147], [[254, 204, 0], [255, 255, 255]], [[0, 82, 147], [0, 82, 147]], [0, 82, 147]),
-    ('FIN', 'Finland', 'TOR', [0, 47, 108], [[255, 255, 255], [0, 47, 108]], [[0, 47, 108], [0, 47, 108]], [0, 47, 108]),
-    ('CZE', 'Czechia', 'WSH', [215, 20, 26], [[255, 255, 255], [17, 69, 126]], [[215, 20, 26], [17, 69, 126]], [17, 69, 126]),
-    ('SUI', 'Switzerland', 'DET', [255, 0, 0], [[255, 255, 255], [0, 0, 0]], [[255, 0, 0], [0, 0, 0]], [0, 0, 0]),
-    ('GER', 'Germany', 'CHI', [20, 20, 20], [[221, 0, 0], [255, 206, 0]], [[20, 20, 20], [221, 0, 0]], [20, 20, 20]),
-    ('SVK', 'Slovakia', 'STL', [11, 78, 162], [[255, 255, 255], [238, 28, 37]], [[11, 78, 162], [238, 28, 37]], [11, 78, 162]),
-    ('LAT', 'Latvia', 'PHI', [158, 48, 57], [[255, 255, 255], [158, 48, 57]], [[158, 48, 57], [158, 48, 57]], [158, 48, 57]),
-    ('DEN', 'Denmark', 'CGY', [200, 16, 46], [[255, 255, 255], [200, 16, 46]], [[200, 16, 46], [200, 16, 46]], [0, 0, 0]),
-    ('ITA', 'Italy', 'VAN', [0, 82, 165], [[255, 255, 255], [0, 146, 70]], [[0, 82, 165], [206, 43, 55]], [0, 82, 165]),
-    ('FRA', 'France', 'NYR', [0, 35, 149], [[255, 255, 255], [237, 41, 57]], [[0, 35, 149], [237, 41, 57]], [0, 35, 149]),
+# abbr, name, art team (songs; the playoff tree's banner, whose two bands are the cartridge's: the nearest to the country's colours),
+# home (dark) jersey (body, two trims), away jersey (body, two trims), pants, the setup banner's two colours (darker first). The 2026
+# Olympic jerseys (NHL.com, Dec 11 2025: each team's colours; Sweden's yellow, Germany's yellow away), Abdul 2026-11-29
+R, K, W_, N_ = [200, 16, 46], [17, 17, 17], [255, 255, 255], [10, 34, 80]
+NATIONS = [
+    ('CAN', 'Canada', 'DET', ([213, 43, 30], [K, W_]), (W_, [[213, 43, 30], K]), K, ([213, 43, 30], K)),
+    ('USA', 'United States', 'NYR', (N_, [W_, [190, 30, 45]]), (W_, [N_, [190, 30, 45]]), N_, (N_, [190, 30, 45])),
+    ('SWE', 'Sweden', 'BUF', ([254, 204, 0], [[0, 82, 147], [0, 82, 147]]), ([0, 82, 147], [[254, 204, 0], [254, 204, 0]]), [0, 82, 147], ([0, 82, 147], [254, 204, 0])),
+    ('FIN', 'Finland', 'TOR', ([0, 47, 108], [W_, W_]), (W_, [[0, 47, 108], [0, 47, 108]]), [0, 47, 108], ([0, 47, 108], [0, 94, 184])),
+    ('CZE', 'Czechia', 'WSH', ([215, 20, 26], [W_, [17, 69, 126]]), (W_, [[215, 20, 26], [17, 69, 126]]), [17, 69, 126], ([17, 69, 126], [215, 20, 26])),
+    ('SUI', 'Switzerland', 'DET', ([218, 41, 28], [W_, W_]), (W_, [[218, 41, 28], [218, 41, 28]]), [218, 41, 28], ([218, 41, 28], [218, 41, 28])),
+    ('GER', 'Germany', 'BOS', ([20, 20, 20], [[255, 206, 0], [221, 0, 0]]), ([255, 206, 0], [[20, 20, 20], [221, 0, 0]]), [20, 20, 20], ([20, 20, 20], [255, 206, 0])),
+    ('SVK', 'Slovakia', 'QUE', ([11, 78, 162], [W_, [238, 28, 37]]), (W_, [[11, 78, 162], [238, 28, 37]]), [11, 78, 162], ([11, 78, 162], [238, 28, 37])),
+    ('LAT', 'Latvia', 'DET', ([158, 48, 57], [W_, W_]), (W_, [[158, 48, 57], [158, 48, 57]]), [158, 48, 57], ([158, 48, 57], [158, 48, 57])),
+    ('DEN', 'Denmark', 'DET', ([200, 16, 46], [W_, W_]), (W_, [[200, 16, 46], [200, 16, 46]]), [200, 16, 46], ([200, 16, 46], [200, 16, 46])),
+    ('ITA', 'Italy', 'TOR', ([0, 82, 165], [W_, [0, 146, 70]]), (W_, [[0, 82, 165], [0, 146, 70]]), [0, 82, 165], ([0, 82, 165], [0, 146, 70])),
+    ('FRA', 'France', 'MTL', ([0, 35, 149], [W_, [237, 41, 57]]), (W_, [[0, 35, 149], [237, 41, 57]]), [0, 35, 149], ([0, 35, 149], [237, 41, 57])),
 ]
 OLY = {n[0] for n in NATIONS}
 ARENA = 'Milano Santagiulia Arena'
@@ -45,12 +49,58 @@ def tier(club):
         if any(x in w for x in names.split()): return p
     return 0.08
 
-def key_of(name): return ascii_name(name).lower().replace('.', '').replace(' ', '').replace('-', '')
+def key_of(name):
+    from build import ascii_name
+    return ascii_name(name).lower().replace('.', '').replace(' ', '').replace('-', '')
 def jitter(name, k=0.06): return (int(hashlib.md5(name.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF - 0.5) * 2 * k
 
 def read(d, f): return list(csv.DictReader(open(os.path.join(d, f))))
 
+def style_rows(abbr, art, home, away, pants, ban):
+    """the nation's colours.csv rows: its home and away jerseys on its art team's palette, and the banners' two colours"""
+    out = []
+    for name, (b, t) in (('home', home), ('away', away)):
+        out.append([abbr, name, ' '.join('%04X' % w for w in uniforms.palette(art, dict(body=b, trim=t), pants))])
+    m = list(uniforms.CART[(art, 'matchup')]); m[1], m[2] = uniforms.q(ban[0]), uniforms.q(ban[1])
+    m2 = list(uniforms.CART[(art, 'matchup2')]); m2[3], m2[4] = m[1], m[2]
+    out.append([abbr, 'matchup', ' '.join('%04X' % w for w in m)])
+    out.append([abbr, 'matchup2', ' '.join('%04X' % w for w in m2)])
+    return out
+
+def pc_rows(pc, art, home, away, pants):
+    """the nation's pcjerseys.csv rows (NHL 95 PC's sprites): its art team's record nearest each jersey's lightness, recoloured"""
+    import pcjerseys as P
+    t = P.PCN.index(art); light = [P.lum(pc.body(s, t)) for s in (0, 1)]; out = []
+    for name, (b, tr) in (('home', home), ('away', away)):
+        src = dict(body=b, s1=tr[0], s2=tr[1], pants=pants)
+        side = min((0, 1), key=lambda s: abs(light[s] - P.lum(b)))
+        out.append([name, 'home' if side == 0 else 'away', ' '.join('%02X%02X%02X' % tuple(c) for c in P.recolour(pc, art, side, src))])
+    return out
+
+def restyle(dst, pc=None):
+    """an existing set's nations (teams.csv's art and songs, colours.csv's rows, pcjerseys.csv's rows with pc) from NATIONS, in place"""
+    ct = {r['team']: r for r in csv.DictReader(open(CART + 'teams.csv'))}
+    N = {n[0]: n for n in NATIONS}
+    path = os.path.join(dst, 'teams.csv'); rows = list(csv.reader(open(path))); h = rows[0]
+    for r in rows[1:]:
+        if r and r[0] in N:
+            r[h.index('art')] = N[r[0]][2]; r[h.index('songs')] = ct[N[r[0]][2]]['songs']
+    csv.writer(open(path, 'w', newline='')).writerows(rows)
+    path = os.path.join(dst, 'colours.csv'); rows = list(csv.reader(open(path))); h = rows[0]
+    keep = [r for r in rows[1:] if r and r[0] not in N]
+    for a, n in N.items():
+        keep += [r + [''] * (len(h) - len(r)) for r in style_rows(a, n[2], n[3], n[4], n[5], n[6])]
+    csv.writer(open(path, 'w', newline='')).writerows([h] + keep)
+    if pc is not None:
+        path = os.path.join(dst, 'pcjerseys.csv'); rows = list(csv.reader(open(path))); h = rows[0]
+        keep = [r for r in rows[1:] if r and r[0] not in N]
+        for a, n in N.items():
+            keep += [[a] + r for r in pc_rows(pc, n[2], n[3], n[4], n[5])]
+        csv.writer(open(path, 'w', newline='')).writerows([h] + keep)
+
+
 def add(dst, key):
+    from build import ascii_name, SK, GK                  # (needs the work folder's downloads: dressed.json ...)
     sets = [M + 'sets/' + k for k in ([key] + [k for k in ('deadline', 'opening', 'current') if k != key])]
     # the NHL players' rows (and pictures) in the sets, the set's own first
     P, G, PIC = {}, {}, {}
@@ -75,7 +125,7 @@ def add(dst, key):
     nhl_over = [np.mean(sorted([overall(r, SK) for r in own_p if r['team'] == t['team']], reverse=True)[:18]) for t in read(dst, 'teams.csv')]
     mu, sd = np.mean(nhl_over), np.std(nhl_over) or 1
     photos_dir = os.path.join(dst, 'art', 'photos')
-    for abbr, name, art, body, htrim, atrim, pants in NATIONS:
+    for abbr, name, art, (body, htrim), (abody, atrim), pants, ban in NATIONS:
         found = 0; overs = []; cycle = ['C', 'LW', 'RW']; ci = 0
         for r in roster[abbr]:
             nm = ascii_name(r['name'])[:24]; k = key_of(r['name']); num = r['number']
@@ -111,15 +161,11 @@ def add(dst, key):
         teams.append(dict(team=abbr, city=name, nickname=name, arena=ARENA, conference='olympic', art=art,
                           rating=c(40 + 52 * q, 35, 92), offense=c(7 * q, 0, 7), defense=c(7 * (1 - q), 0, 7),
                           pp=c(1 + 3 * q, 1, 4), pk=c(1 + 3 * (1 - q), 1, 4), home=2, away=2, songs=ct['songs'], banner=''))
-        home = dict(body=body, trim=htrim); away = dict(body=[255, 255, 255], trim=atrim)
-        colours.append([abbr, 'home', ' '.join('%04X' % w for w in uniforms.palette(art, home, pants))])
-        colours.append([abbr, 'away', ' '.join('%04X' % w for w in uniforms.palette(art, away, pants))])
-        second = next((t for t in htrim if not uniforms.white(t)), [255, 255, 255])   # (the banners: its colours, not its art team's)
-        m = list(uniforms.CART[(art, 'matchup')]); m[1], m[2] = uniforms.q(body), uniforms.q(second)
-        m2 = list(uniforms.CART[(art, 'matchup2')]); m2[3], m2[4] = m[1], m[2]
-        colours.append([abbr, 'matchup', ' '.join('%04X' % w for w in m)])
-        colours.append([abbr, 'matchup2', ' '.join('%04X' % w for w in m2)])
+        colours += style_rows(abbr, art, (body, htrim), (abody, atrim), pants, ban)
         shutil.copy(O + f'logos/{abbr}.png', os.path.join(dst, 'art', 'logos', f'{abbr}.png'))
+        from PIL import Image                               # (a plain centre ice: no NHL team's, Abdul 2026-11-29)
+        ice = Image.fromarray(np.zeros((32, 48), np.uint8), 'P'); ice.putpalette(Image.open(os.path.join(dst, 'art', 'ice', 'STL.png')).getpalette())
+        ice.save(os.path.join(dst, 'art', 'ice', f'{abbr}.png'))
         report[abbr] = (found, len(roster[abbr]), teams[-1]['rating'], round(float(z), 2))
     def append(fn, rows, dict_rows=False):
         path = os.path.join(dst, fn); head = next(csv.reader(open(path)))
@@ -131,5 +177,10 @@ def add(dst, key):
     return report
 
 if __name__ == '__main__':
-    for key in sys.argv[1:]:
-        print(key, add(M + 'sets/' + key, key))
+    if sys.argv[1:2] == ['--restyle']:                    # (--restyle <NHL95.iso> <set folder> ...: the nations' jerseys and banners again)
+        import pcjerseys
+        pc = pcjerseys.PC(sys.argv[2])
+        for d in sys.argv[3:]: restyle(d, pc); print('restyled', d)
+    else:
+        for key in sys.argv[1:]:
+            print(key, add(M + 'sets/' + key, key))
