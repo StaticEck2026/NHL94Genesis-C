@@ -1115,6 +1115,7 @@ static void led_box(const obox *b, const state *s)
         led_short(l, 2, bx + W - led_short_w(l, 2) + 4, by + H - 4 - 9);   /* (its right edge the box's) */
         return;
     }
+    if (b->kind == BX_SCORE) { by += 4; H -= 4; }      /* (two lines: one row of unlit dots under the home team, as over the away team, the bottom where it was: Abdul) */
     pc_FillRect(bx, by, W, H, 0);
     pc_FillRect(bx + 4, by + 4, W - 8, H - 8, 0x10);
     pc_DitherRect(bx + 4, by + 4, W - 8, H - 8, 9);
