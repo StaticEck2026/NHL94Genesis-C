@@ -1778,13 +1778,25 @@ const uint8_t *rosters_colour_photo(uint32_t pic)
  * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder (mods/rosters-modern/classic.py makes it) */
 static int is_builtin(const char *dir);
 static int builtin_of(const char *dir);
+
+/* the rosters/ folder: the working folder's, else the one beside the program (main.c's rosters_set_base: a shortcut or a
+ * launcher can start the game in another folder, and Windows' default for a pinned program is not the program's own) */
+static char base_rosters[512];
+void rosters_set_base(const char *base) { snprintf(base_rosters, sizeof base_rosters, "%srosters", base ? base : ""); if (!base) base_rosters[0] = 0; }
+const char *rosters_root(void)
+{
+    struct stat st;
+    if (stat("rosters", &st) == 0 && S_ISDIR(st.st_mode)) return "rosters";
+    if (base_rosters[0] && stat(base_rosters, &st) == 0 && S_ISDIR(st.st_mode)) return base_rosters;
+    return "rosters";
+}
 static void classic_ice(const char *season)
 {
     const struct romsrc *cs = cart_src();
     for (int a = 0; a < CART_TEAMS; a++) {
         char path[300];
         mdrt_png p;
-        snprintf(path, sizeof path, "rosters/centre-ice/%s/%s.png", season, cart_abbr[a]);
+        snprintf(path, sizeof path, "%s/centre-ice/%s/%s.png", rosters_root(), season, cart_abbr[a]);
         if (art_load(path, &p, 0, 0) <= 0) continue;
         int w, h;
         uint16_t pal[16];
@@ -2275,7 +2287,7 @@ const char *rosters_list_dir(int i, char *out, size_t size)
     if (i <= ROSTERS_BUILTINS) { snprintf(out, size, "%s", builtin[i - 1].dir); return out; }   /* (built in) */
     if (sent.b && !strcmp(n, sent.label)) snprintf(out, size, "%s", n);   /* (the roster set a host sent: by its name) */
     else if (strpbrk(n, "/\\") || (n[0] && n[1] == ':')) snprintf(out, size, "%s", n);   /* (found by the player: its path) */
-    else snprintf(out, size, "rosters/%s", n);
+    else snprintf(out, size, "%s/%s", rosters_root(), n);
     return out;
 }
 
@@ -2595,13 +2607,14 @@ int rosters_list(const char *const **names, const char *const **labels)
         about[1 + k] = NULL;
     }
     n = 1 + ROSTERS_BUILTINS;
-    DIR *d = opendir("rosters");
+    const char *root = rosters_root();
+    DIR *d = opendir(root);
     struct dirent *e;
     while (d && (e = readdir(d)) && nf < LIST_MAX * 2) {
         char path[600];
         struct stat st;
         if (e->d_name[0] == '.' || strlen(e->d_name) >= sizeof found[0]) continue;
-        snprintf(path, sizeof path, "rosters/%.200s/teams.csv", e->d_name);
+        snprintf(path, sizeof path, "%.300s/%.200s/teams.csv", root, e->d_name);
         if (stat(path, &st) == 0 || is_package(e->d_name)) snprintf(found[nf++], sizeof found[0], "%.63s", e->d_name);   /* (a folder, or a package) */
     }
     if (d) closedir(d);
@@ -2613,7 +2626,7 @@ int rosters_list(const char *const **names, const char *const **labels)
         for (int k = 0; k < ROSTERS_BUILTINS; k++) clash |= !strcmp(found[i], builtin[k].list);
         if (clash) { fprintf(stderr, "rosters/%s: the name is a built-in roster set's: give the folder another\n", found[i]); list_unread++; continue; }
         if (!strcmp(found[i], "cartridge")) { fprintf(stderr, "rosters/cartridge: the name is the cartridge's own: give the folder another\n"); list_unread++; continue; }
-        snprintf(dir, sizeof dir, "rosters/%.63s", found[i]);
+        snprintf(dir, sizeof dir, "%.500s/%.63s", root, found[i]);
         if (read_rosters(dir, &L, 0) < 0) { fprintf(stderr, "%s: %s (not in the menu)\n", dir, err); src_close(); list_unread++; continue; }   /* (no cartridge yet: its art is read when it is played) */
         snprintf(list_name[n], sizeof list_name[n], "%.63s", found[i]);
         listed(n++, L, dir);
