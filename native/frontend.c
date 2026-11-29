@@ -1333,11 +1333,12 @@ static void game_page_init(void)
     cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", cd_off_on, 2, 1, 0, 4 };
     static const char *const led_board[2] = { "Cartridge", "NHL 95 PC LED" }, *const led_pc[2] = { "Cartridge", "NHL 95 PC" };
     cd_opts[CD_PCBOARD] = (ob_game_opt){ "pc_led_board", "Message board", led_board, 2, 0, 0, 4 };   /* (NHL 95 PC's LED board in place of the goal, injury and penalty shot boxes) */
-    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_pc, 2, 0, 0, 4 };   /* (its scoreboard's clock and scores in place of the two boxes) */
+    static const char *const led_clock[3] = { "Cartridge", "NHL 95 PC", "LED" };
+    cd_opts[CD_PCCLOCK] = (ob_game_opt){ "pc_clock_score", "Clock and score", led_clock, 3, 0, 0, 4 };   /* (its scoreboard's clock and scores in place of the two boxes, or the two boxes in its LED board's style) */
     cd_opts[CD_PCPOPUP] = (ob_game_opt){ "pc_popup_text", "Pop-up text", led_pc, 2, 0, 0, 4 };       /* (its call banners in place of the referee window's text) */
         game_help[CD_PCBOARD] = "NHL 95 PC's LED message board in the top left of the rink, from your NHL 95 PC disc image: the goal, the penalty, the penalty shot and the injury, with its pictures, in place of the cartridge's boxes.";
-        game_help[CD_PCCLOCK] = "NHL 95 PC's scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box.";
-        game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window.";
+        game_help[CD_PCCLOCK] = "The clock box and the score box. NHL 95 PC: its scoreboard, from your NHL 95 PC disc image: its clock and period in place of the clock box, and its crests, scores, line and line energy in place of the score box. LED: the cartridge's own two boxes, where they are and with what they show (the period and clock over the EA logo, each team and its score), drawn in the style of NHL 95 PC's LED message board: its black frame, dotted face and yellow lettering.";
+        game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window, and where the cartridge puts that text: under the referee, or on its line on the penalty screen.";
     cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
     static const char *const nations[1 + OLYMPICS_NATIONS] = { "off", "Canada", "United States", "Sweden", "Finland", "Czechia", "Switzerland",
                                                                "Germany", "Slovakia", "Latvia", "Denmark", "Italy", "France" };

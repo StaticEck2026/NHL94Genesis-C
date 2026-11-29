@@ -76,6 +76,15 @@ layer, as the PC's DrawRinkOverlays (5CE12) draws them over its rink. The cartri
 window's text box 3 high at row 10) are taken out first (`pcled_hide`: the VDP drawn again with their map entries blank, 7FFh), so the
 sprites, white ice and the fade see the picture without them.
 
+**Clock and score: LED** is not the PC's: it is a design of this port's (asked for by the repository's owner), the cartridge's own clock box and
+score box, where and as big as they are (Framer's 9 x 5 and 8 x 5 cells) and with what they show (printscores1: PerLabels' period label, its
+small font's ST, ND and RD spelt out, then showclock's clock, the shootout's in a penalty shot or shootout, its minutes' tens left out when 0;
+the EASN logo under them, which the cartridge leaves out in a power play; printscores1_ps: the away team's abbreviation and score on the score
+box's second row, the home team's on its fourth), drawn as DrawTextOverlay draws the LED board: a 4 pixel black frame, the face filled 10h and
+dotted in 9 (DitherRect), the text in SCOR3B's unlit dots (25h) under SCOR2B's lit (27h). The logo is the cartridge's own picture of the box (each
+pixel of its rows 2 and 3 that is not black): its fill (the most common colour that is not a grey: the EA's orange) lit 27h, the rest of it
+(its outline and stripes) 25h. With no logo the line is in the middle of the box.
+
 The PC's routines run on the cartridge's events, read once a game frame from its RAM (setvideo's sprite pass): PostGoalEvent at the
 referee's goal call (RefPen 0Eh, with a new ScoreSum entry), PostPenaltyEvent at a new PenSum entry (InProgress), the penalty shot when the
 penalty shot box opens (gmode2 bit 7), PostInjuryEvent when the injury box opens (InjCntDown 1 to 0), AddPenalty2's banners at each new PenBuf
@@ -85,9 +94,12 @@ the face off (pfaceoff2, behind the cartridge's fade to black). UpdateTextOverla
 chkprogress calls it. Their random numbers are pcled.c's own.
 
 Where it is not the PC's:
-- The screen: 224 lines with no 32 line panel strip above the rink. The board and the banner keep the PC's view coordinates from the top left
-  of the rink view (the board at 0Ch, 0Ch; the banner at 0Ch, 95h, which is near the bottom of the PC's 168 line view and above the clock box
-  here); in 4:3 the Genesis' 256 column pixel is wider than the PC's. The scoreboard is three parts of the PC's 320 x 32 panel, drawn where
+- The screen: 224 lines with no 32 line panel strip above the rink. The board keeps the PC's view coordinates from the top left of the rink
+  view (0Ch, 0Ch). The banner does not: at the PC's 0Ch, 95h it would be far from the referee, so it is where the cartridge puts the text it
+  replaces (penalty94.asm prefmes): on the vertical rink framed under the referee's window (RefsMap on plane A at 2, 2, 7 x 8 cells; the text
+  at column 5 less half its length, row 10, in a frame 3 rows high), its middle the middle of the cartridge's frame (x 44 in 4:3 and 16:9
+  alike, the frame at 11-76, 83-100), its text on the cartridge's text row (y 88); on the penalty screen on the cartridge's line, row 11,
+  centred on column 17 (str_prefmes_3); in 4:3 the Genesis' 256 column pixel is wider than the PC's. The scoreboard is three parts of the PC's 320 x 32 panel, drawn where
   the cartridge's boxes are: the clock and PERIOD part (131-187) at the clock box, the home part (0-69: crest, score, LINE, energy) and the
   away part (250-319) side by side, right-aligned at the score box; the panel's penalty lists and line group bars (70-130, 188-249) are not
   drawn. In 4:3 the two score parts reach over the rink's bottom middle.
