@@ -95,7 +95,7 @@ def genesis(card):
     grey = Image.fromarray(idx, 'P'); grey.putpalette([v for c in PAL for v in c])
     return grey, colour
 
-SEASON = {'opening': 20252026, 'deadline': 20252026, 'current': 20262027}
+SEASON = {'opening': 20252026, 'deadline': 20252026, 'opening27': 20262027, 'current': 20262027}
 
 # goalies whose NHL action shot is not his masked head (a referee, a jersey, a blur): their head shot instead
 NO_ACTION = {'Trent Miner', 'Joey Daccord', 'Kevin Lankinen', 'Ukko-Pekka Luukkonen', 'Dustin Wolf', 'John Gibson', 'Jakub Dobes',

@@ -25,13 +25,13 @@ def dressed(gid,team):
     return out
 if __name__=='__main__':
     today=datetime.date(2026,11,28).isoformat()
-    sets={'opening':{},'deadline':{},'current':{}}
+    sets={'opening':{},'deadline':{},'opening27':{},'current':{}}
     for t in TEAMS:
         g=[x for x in games(t,20252026) if x['gameState'] in ('OFF','FINAL')]
         op=g[:3]; dl=[x for x in g if x['gameDate']>='2026-03-07'][:3]
         g2=[x for x in games(t,20262027) if x['gameState'] in ('OFF','FINAL') and x['gameDate']<today]
-        cu=g2[-3:]
-        for k,gs in (('opening',op),('deadline',dl),('current',cu)):
+        cu=g2[-3:]; o27=g2[:3]                            # (2026-27 Opening Night: the season's first three games)
+        for k,gs in (('opening',op),('deadline',dl),('opening27',o27),('current',cu)):
             sets[k][t]=[dict(game=x['id'],date=x['gameDate'],players=dressed(x['id'],t)) for x in gs]
-        print(t,len(op),len(dl),len(cu),cu[-1]['gameDate'] if cu else '-',flush=True)
+        print(t,len(op),len(dl),len(o27),len(cu),cu[-1]['gameDate'] if cu else '-',flush=True)
     json.dump(sets,open(W + '/dressed.json','w'))
