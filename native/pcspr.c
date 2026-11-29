@@ -2165,10 +2165,10 @@ static void logo_draw(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         }
 }
 
-/* the flag is up: the anthem on the rink, as pcspr_present draws (its files found, a game's screen, the display on) */
+/* the flag is up: the anthem on the rink, as pcspr_present draws (its files found, a game's screen, the display on, not paused) */
 static int flag_now(const mdrt_vdp *v)
 {
-    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && in_game() && (v->s.reg[1] & 0x40) && !fade_black;
+    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && in_game() && (v->s.reg[1] & 0x40) && !fade_black && !(g.sflags & HI(sfpz));   /* (not over the pause screen, Abdul 2026-11-29) */
 }
 
 /* the anthem's flag over the middle of the ice, between the two lines of players, waving (the PC's four pictures, each shown for two steps of 12/100 s) */

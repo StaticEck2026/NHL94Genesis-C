@@ -57,6 +57,8 @@ const struct art_piece *art_map(int *n) { *n = 0; return NULL; }
 const struct art_piece *art_piece_at(uint32_t number) { (void)number; return NULL; }
 const char *art_piece_name(const struct art_piece *p, char *out, size_t size) { (void)p; if (size) *out = 0; return out; }
 int art_tiles(const struct romsrc *s, uint32_t a, uint8_t *out, int max) { (void)s; (void)a; (void)out; (void)max; return -1; }
+int art_logo_at(const struct romsrc *s, uint32_t bmp, uint8_t px[ART_LOGO * ART_LOGO]) { (void)s; (void)bmp; (void)px; return -1; }   /* (olympics.c: no roster sets, no tournament) */
+uint32_t art_rgb(uint16_t word) { (void)word; return 0; }
 int art_map_overlaps(void) { return 0; }
 void art_map_report(void) { printf("art map: not in the vanilla build\n"); }
 

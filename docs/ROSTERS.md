@@ -235,10 +235,15 @@ teams each; else from all of them).
 ### The Olympic tournament
 
 A roster set with the 2026 Olympic men's teams after its playoff teams (abbreviations `CAN`, `USA`, `SWE`, `FIN`,
-`CZE`, `SUI`, `GER`, `SVK`, `LAT`, `DEN`, `ITA`, `FRA`) can play their tournament: pick a country on the Game page's
-**Olympic tournament** row, then New Playoffs. The twelve are seeded by `rating`; seeds 5 to 12 play a qualification
-round (5 v 12, 6 v 11, 7 v 10, 8 v 9) while the top four wait, then the quarterfinals, semifinals and the gold medal
-game. A top-four country starts at the quarterfinals. Off, New Playoffs is the NHL's (native/olympics.c). The playoff
+`CZE`, `SUI`, `GER`, `SVK`, `LAT`, `DEN`, `ITA`, `FRA`) can play their tournament: turn on the Game page's **Olympic
+tournament** row, then pick New Tournament (after Shootout) and a country as Team 1. It follows the 2026 format, every
+game a single game: three groups of four (the 2026 draw), 3 points a regulation win, 2 an overtime win, 1 an overtime
+loss; the twelve seeded on the groups (points, goal difference, goals, then `rating`); a qualification round (5 v 12,
+6 v 11, 7 v 10, 8 v 9) while the top four wait; the quarterfinals, semifinals, and the bronze and gold medal games. The
+other games are decided by `rating`. Between games the tournament has its own page (the group tables, the knockout
+games, the countries' flags) in place of the playoff tree, and Continue Tournament carries on from the save, the
+tournament itself kept in `out/olympics.ini` beside the setup options. Off, New Playoffs is the NHL's
+(native/olympics.c). The playoff
 screen has room for 49 teams' banners of their own; past that, only the playoff teams' are loaded there.
 
 ## The art
