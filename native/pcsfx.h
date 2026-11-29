@@ -1,4 +1,4 @@
-/* NHL 95 PC's goal siren and end of period horn beside the cartridge game (native/pcsfx.c). */
+/* NHL 95 PC's goal siren, end of period horn and sound effects beside the cartridge game (native/pcsfx.c). */
 #pragma once
 #include <stdint.h>
 

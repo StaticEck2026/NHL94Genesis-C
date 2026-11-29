@@ -7,7 +7,9 @@
  * plays in place of the cartridge's own siren or horn: the cartridge's still plays in the game (its sound RAM, the Z80's), and
  * only its notes are kept from the chips (pcsfx_mutes, from native/segacd.c's filter). It only changes the sound; the game is
  * unchanged (states, replays and online play are the same). The announcer's wait for the siren (RULE_ANNOUNCE 2) is the
- * game's own: RULE_SIREN, the PC siren's fixed length (mods/hold.c), which the row sets from the file the host has. */
+ * game's own: RULE_SIREN, the PC siren's fixed length (mods/hold.c), which the row sets from the file the host has.
+ *
+ * The Sound effects row plays NHL 95 PC's other effects the same way (PCFF001.PAT's programs; "NHL 95 PC's sound effects" below). */
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -428,7 +430,7 @@ static void site(int at, int cart, int a, int b, int c)
         break;
     }
     case PCS_PLAYERWALL: if (c == 1 || (pcv((int16_t)a) <= -0x1000 && (int16_t)b >= 0xA)) pc = 0xB1; break;
-    case PCS_IMPACT: S.lastimpact = (int16_t)a; return;
+    case PCS_IMPACT: S.lastimpact = (int16_t)a; if (sfx_log()) fprintf(stderr, "pcsfx: frame %ld site %d cart %d (%d %d %d) pc 0\n", native_frames(), at, cart, a, b, c); return;
     case PCS_CHECK:
         if (a == 2) pc_sound(0xB1);
         if (a && S.lastimpact > 0x20 && !pccrowd_rand(2)) pc = 0x93;
