@@ -222,6 +222,35 @@ static char *fold_text(const char *in, const char **why)
     return out;
 }
 
+/* a team's record as the screen writes it, "6-21-1", where the host says it "6, 21 and 1" (Abdul): "are W, L and O," and
+ * "went W, L and O," in the folded words, in place */
+static void records_dashed(char *t)
+{
+    static const char *const verbs[2] = { "are ", "went " };
+    for (int v = 0; v < 2; v++)
+        for (char *p = t; (p = strstr(p, verbs[v])) != NULL; ) {
+            char *q = p + strlen(verbs[v]), *o = q;
+            int len[3], ok = 1;
+            for (int i = 0; i < 3 && ok; i++) {
+                if (!isdigit((unsigned char)*q)) { ok = 0; break; }
+                char *e = q;
+                while (isdigit((unsigned char)*e)) e++;
+                len[i] = (int)(e - q);
+                static const char *const sep[3] = { ", ", " and ", "," };
+                if (strncmp(e, sep[i], strlen(sep[i])) != 0) { ok = 0; break; }
+                q = e + (i < 2 ? strlen(sep[i]) : 0);
+            }
+            if (!ok) { p = o; continue; }
+            char rec[40];
+            const char *a = o, *b = strstr(o, ", ") + 2, *c = strstr(b, " and ") + 5;
+            snprintf(rec, sizeof rec, "%.*s-%.*s-%.*s", len[0], a, len[1], b, len[2], c);
+            size_t rl = strlen(rec);
+            memmove(o + rl, q, strlen(q) + 1);           /* (shorter: in place) */
+            memcpy(o, rec, rl);
+            p = o + rl;
+        }
+}
+
 /* a player's name as both sides are compared: its letters and digits, lower case, of the folded text ("J.T. Miller",
  * "JT Miller" and "jt miller" are one man); 0 when nothing is left or it does not fit */
 static int name_key(const char *s, char *key, int cap)
@@ -321,7 +350,7 @@ static int load(const char *dir)
                 free(nm);
             }
         }
-        if (!why && role == VC_SCOUT) r->text = fold_text(fl[8], &why);
+        if (!why && role == VC_SCOUT && (r->text = fold_text(fl[8], &why)) != NULL) records_dashed(r->text);
         if (!why && r->text && SDL_getenv("VOICE_TEXTS")) printf("voice text %s: %.*s\n", r->clip, (int)strcspn(r->text, "\r"), r->text);   /* (a test: the words as typed) */
         if (!why) {
             snprintf(r->path, sizeof r->path, "%s/%s", dir, fl[10]);
