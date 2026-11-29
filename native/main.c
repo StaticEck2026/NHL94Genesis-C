@@ -98,6 +98,7 @@
 #include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
+#include "benchfloor.h"
 #include "hats.h"
 #include "pcspr.h"
 #include "pcled.h"
@@ -1004,6 +1005,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--announcer-find")) announcer_find = 1;   /* (looks beside the program as the window does, then says what it found) */
         else if (!strcmp(argv[i], "--hats") && i + 1 < argc) hats_rom = argv[++i];
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
+        else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--pc-sprites")) pcspr_cli = 1;
         else if (!strcmp(argv[i], "--pc-board")) pcled_cli[PCLED_BOARD] = 1;
         else if (!strcmp(argv[i], "--pc-clock")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_PC;

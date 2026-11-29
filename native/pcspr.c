@@ -24,6 +24,7 @@
 #include "native.h"
 #include "pcspr.h"
 #include "whiteice.h"
+#include "benchfloor.h"
 #include "fight93.h"
 #include "anim_gen.h"
 #include "pcsong.h"
@@ -2025,7 +2026,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     flag_draw(pic, w, h, pitch);
 }
 
-/* The host's layers over a finished picture: the PC's pictures (pcspr_present), then white ice (whiteice.c). Both look for the
+/* The host's layers over a finished picture: the PC's pictures (pcspr_present), the PC's bench floors (benchfloor.c), then white ice (whiteice.c). Both look for the
  * cartridge's colours (the ice, the red line, the logo's), which a fade (cramfade) has changed: so while one runs they are put on
  * the picture as it is without the fade (the colours in fade_u, each pixel's colour RAM entry found by drawing the VDP again with
  * entry i as colour i), and what they changed is then faded as the cartridge's colours are, a level (34) a step: toward black each
@@ -2038,9 +2039,10 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     whiteice_fade_rink(fade_rink);
     int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
     if (led) vdp = pcled_hide(vdp, &px, &pitch_px, pic, w, h, pitch);   /* (the cartridge's boxes the PC's overlays replace: pcled.c) */
-    int layers = led || whiteice_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
+    int layers = led || whiteice_on() || benchfloor_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
     if (!fade_on || !layers || w > 320 || h > 240) {
         pcspr_present(vdp, px, pitch_px, pic, w, h, pitch);
+        if (w <= 320 && h <= 240) benchfloor_present(vdp, pic, w, h, pitch);
         whiteice_present(pic, w, h, pitch);
         if (led) pcled_draw(pic, w, h, pitch);
         return;
@@ -2062,6 +2064,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     memcpy(u.s.cram, fade_u, sizeof fade_u);
     fade_on = 0;                                                 /* (the layers as without the fade) */
     pcspr_present(&u, upx, 320, upic, w, h, 320);
+    benchfloor_present(&u, upic, w, h, 320);
     whiteice_present(upic, w, h, 320);
     if (led) pcled_draw(upic, w, h, 320);
     fade_on = 1;
