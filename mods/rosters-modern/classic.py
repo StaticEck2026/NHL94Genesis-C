@@ -2,8 +2,10 @@
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
 """The classic seasons' centre ice (Abdul 2026-11-28: realistic centre ice for 92-93 and 93-94 too): for the cartridge's roster set
 and the Sega CD's (1992-93) and the built-in 1993-94 ones, each team's centre ice as it painted it that season, made as centre.py
-makes the modern sets' (thefaceoff.net's archive the reference, the game's turn and squash; the logos as painted then, cut from it):
-  centre-ice/1992-93/<ABBR>.png, centre-ice/1993-94/<ABBR>.png   80 x 64, full colour, ABBR the cartridge's team
+makes the modern sets' (thefaceoff.net's archive the reference, the game's turn and squash; its layers cut from it):
+  centre-ice/<season>/<ABBR>.png        the logo and ring, 116 x 94, full colour, ABBR the cartridge's team
+  centre-ice/<season>/text/<ABBR>.png   the arena's name round it (Centre ice arena text)
+  centre-ice/<season>/line/<ABBR>.png   the season's centre red line, 256 x 4 (Centre red line: Realistic)
 The game reads them from rosters/centre-ice/ next to it (rosters.c classic_ice): NHL's art, so never in the repository.
 A team with no centre ice that season (Anaheim and Florida before 1993-94) takes the next season's; Dallas in 1992-93 is the
 Minnesota North Stars. Needs tfo.py's list (tfo/list.json) and pictures."""
@@ -22,11 +24,6 @@ TEAMS = {'ANH': ('Mighty Ducks of Anaheim', 'ANA'), 'BOS': ('Boston Bruins', 'BO
          'WSH': ('Washington Capitals', 'WSH'), 'WPG': ('Winnipeg Jets', 'WIN')}
 SEASONS = {'1992-93': ('1993', '1993-03-01'), '1993-94': ('1994', '1994-03-01')}
 OLD = {('DAL', '1992-93'): ('Minnesota North Stars', 'MNS')}
-# how each centre ice is made, as centre.py's SEASON: then most rinks painted two small logos, one each side of the red line, with
-# the arena's name round the circle's inside, so by default the reference's own, inside radius 270 (the name left out)
-HOW = {('WSH', '1992-93'): ('ref', 345)}         # (its wordmark, wider than the two logos then)
-DEFAULT = ('ref', 270)
-
 def svg_logos(date):
     """nhl.com's logo of each team that season, by its code"""
     d = json.loads(logos.dl(f'https://api-web.nhle.com/v1/standings/{date}', W + f'/standings_{date}.json'))
@@ -53,10 +50,6 @@ if __name__ == '__main__':
             if ref is None or url is None: print(season, abbr, 'none'); continue
             jpg = W + f'/tfo/{abbr}_{season}.' + ref['media'].split('.')[-1]
             if not os.path.exists(jpg): logos.dl('https://static.wixstatic.com/media/' + ref['media'], jpg)
-            svg = logos.dl(url, W + '/logos/svg/' + url.rsplit('/', 1)[1])
-            how, r = HOW.get((abbr, season), DEFAULT)
-            a = centre.clean(jpg)
-            rgba, m = centre.logo_of(a, r)
-            if how == 'svg': rgba = centre.svg_like(svg, m)
-            centre.to_game(rgba).save(W + f'/centre-ice/{season}/{abbr}.png')
-            print(season, abbr, ref['title'], url.rsplit('/', 1)[1])
+            out = W + f'/centre-ice/{season}'
+            centre.make(jpg, [out, out + '/text', out + '/line'], abbr, abbr + season)
+            print(season, abbr, ref['title'])

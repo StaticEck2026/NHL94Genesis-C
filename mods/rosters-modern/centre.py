@@ -1,83 +1,176 @@
 #!/usr/bin/env python3
 import os, sys; W = os.environ.get('ROSTERS_MODERN_WORK', 'out/rosters-modern'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (the work folder: downloads, caches, the sets)
-"""Each team's centre ice as the team paints it that season (Abdul 2026-11-28: our own, the logo alone, no text round the circle,
-in its proper orientation; thefaceoff.net's centre ice archive as the reference for which logo, how big and which way up).
+"""Each team's centre ice as the team paints it that season (Abdul 2026-11-28/29: our own, in its proper orientation, the faceoff
+circle's ring in the season's colour over it, a disc reaching the ring, a logo painted outside the circle drawn there; the arena's
+name and the season's own red line as options; thefaceoff.net's centre ice archive the reference).
 
 The reference (tfo.py's download: tfo/<TEAM>_<season>.jpg, 1000 x 1000, the rink across, the main camera at the bottom, the
-faceoff circle's ring 365 from the middle) says which logo is painted, how big and turned how. Ours is drawn from nhl.com's own
-SVG of that logo (logos.py's) where it has it, scaled to the logo's size in the reference; a design nhl.com has no SVG of (an
-anniversary logo, a logo on a painted disc) is taken from the reference itself: the logo alone, inside the faceoff circle, the
-centre red line and dot taken out, the bare ice clear.
+faceoff circle's ring 361 to 365 from the middle, the bare ice white) is cut into what is painted on the ice, in its layers:
+  the logo   what is painted that is not lettering: the logo or logos, a disc (all of it, its white too: it is paint), a logo
+             painted outside the circle; with the ring (the reference's own, its colour)
+  the text   the lettering on the bare ice round it (the arena's name, inside the ring or outside it) and the small marks with it
+  the line   the centre red line as that rink paints it (cut from a stretch of it clear of the logo and the lettering)
+The bare ice is clear (the game's own ice shows there: blue or white). The reference's centre red line and dot are taken out of
+the logo and the text (the game draws its own line; the Realistic red line option draws the line layer).
 
-The game's rink runs up the screen with the benches on the left, so the logo is turned 90 degrees anticlockwise (its top to the
-benches' side, upright to the camera across from them), and the faceoff circle, 84 x 66 of the game's pixels, is squashed as the
-game draws it. Two pictures:
-  logos/<season>/ice/rgba/<TEAM>.png  80 x 64, full colour, clear round it: centred on the game's own centre ice (logocolor.c)
+The game's rink runs up the screen with the benches on the left, so the reference is turned 90 degrees anticlockwise (its top to
+the benches' side) and squashed as the game draws the faceoff circle (84 x 68 of its pixels at the ring's outside). Pictures:
+  logos/<season>/ice/rgba/<TEAM>.png  116 x 94, the logo and ring, centred on the game's own centre ice (logocolor.c)
+  logos/<season>/ice/text/<TEAM>.png  116 x 94, the lettering, the same place
+  logos/<season>/ice/line/<TEAM>.png  256 x 4, the red line along the rink, centred on the centre dot (its top row the benches' side)
   logos/<season>/ice/<TEAM>.png       48 x 32, the game's own centre ice (the cartridge's centre ice palette, as rosters.c reads
-                                      it): the same logo's middle in the 16 colours, what the Cartridge centre ice shows, and what
-                                      logocolor.c finds the full-colour picture by
+                                      it): the logo's middle in the 16 colours, what the Cartridge centre ice shows, and what
+                                      logocolor.c finds the full-colour pictures by
 The cartridge's centre ice picture (its palette) comes from the cartridge's roster set exported (nhl94 --export-rosters
 out/rosters/cartridge, from the user's own ROM): CART_ICE."""
-import io, numpy as np, cairosvg
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image
+from scipy import ndimage
 import logos
 
 CART_ICE = os.environ.get('CART_ICE', 'out/rosters/cartridge/art/ice/ANH.png')
 C = (499.5, 500.0)              # (the reference's centre dot)
-R_IN = 358                      # (inside its faceoff circle's ring)
-GW, GH = 80, 64                 # (the full-colour picture: the game's faceoff circle, 84 x 66 at its ring's outside, inside it)
-SX, SY = 41.5 / 365, 33 / 365   # (the reference's pixels to the game's: across the rink, along it)
+RING = (352, 378)               # (its faceoff circle's ring, 361 to 365, with its soft edges)
+HOLE = 200000                   # (a hole in a logo bigger than this: the bare ice inside a ring, not the logo's white)
+R_MAX = 500                     # (as far out as anything is taken: the lettering outside the ring)
+GW, GH = 116, 94                # (the pictures: the game's pixels round its centre ice)
+SX, SY = 42 / 365, 34 / 365     # (the reference's pixels to the game's: across the rink, along it; the ring's outside to the game's)
 IW, IH = 48, 32                 # (the game's own centre ice)
-
-# what each season's centre ice has, where it is not the team's primary logo drawn from nhl.com's SVG:
-#   ('ref', r)  the reference's own logo, inside radius r (a ring of text round it left out)
-#   ('svg', r)  the primary logo, as big as the reference's inside radius r (its ring of text left out)
-SEASON = {
-    'current': {'CAR': ('ref', R_IN), 'CGY': ('ref', R_IN), 'DAL': ('ref', R_IN), 'DET': ('ref', R_IN), 'FLA': ('ref', R_IN),
-                'LAK': ('svg', 215), 'MTL': ('svg', 262), 'NSH': ('ref', R_IN), 'NYR': ('svg', 200), 'PHI': ('ref', R_IN),
-                'SJS': ('ref', R_IN), 'VGK': ('ref', R_IN)},
-    '2025-26': {'CBJ': ('ref', R_IN), 'CGY': ('ref', R_IN), 'CHI': ('ref', R_IN), 'COL': ('ref', R_IN), 'DAL': ('ref', R_IN),
-                'DET': ('ref', R_IN), 'FLA': ('ref', R_IN), 'LAK': ('ref', 228), 'MIN': ('ref', R_IN), 'MTL': ('svg', 262),
-                'NSH': ('ref', R_IN), 'NYR': ('ref', 228), 'PHI': ('ref', R_IN), 'SJS': ('ref', R_IN), 'VGK': ('ref', R_IN),
-                'WPG': ('ref', R_IN)},
-}
+LINE = (476, 524)               # (the reference's red line, its edges with it)
+LINE_H = 4                      # (the game's red line: 4 rows)
+LINE_W = 256                    # (the line's picture: as long as the rink is wide either side of the centre)
+BAND = (480, 520)               # (the band of the reference squashed to them: the line's 25 to about 2.5 rows)
+FADE = 0.85                     # (paint on ice, not a sticker: logocolor.c blends it this much over the ice; noted for the sheets)
 
 def lin(a): a = a / 255; return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
-def clean(path):
+YY, XX = np.mgrid[:1000, :1000]
+RR = np.hypot(XX - C[0], YY - C[1])
+ANG = np.arctan2(YY - C[1], XX - C[0])
+
+def load(path):
+    return np.asarray(Image.open(path).convert('RGB')).astype(float)
+
+def ice_of(a):
+    return np.median(a[(RR > 369) & (RR < 377)], 0)   # (the bare ice just outside the ring)
+
+def clean(a):
     """the reference without the centre red line and dot (its columns filled from either side)"""
-    a = np.asarray(Image.open(path).convert('RGB')).astype(float)
-    l, r = a[:, 477:478], a[:, 522:523]; t = np.linspace(0, 1, 44)[None, :, None]
-    a[:, 478:522] = l * (1 - t) + r * t
+    a = a.copy()
+    l, r = a[:, LINE[0] - 1:LINE[0]], a[:, LINE[1]:LINE[1] + 1]; t = np.linspace(0, 1, LINE[1] - LINE[0])[None, :, None]
+    a[:, LINE[0]:LINE[1]] = l * (1 - t) + r * t
     return a
 
-def fill_holes(m):
-    """m with what the outside can't reach set"""
-    im = Image.fromarray(np.pad(m, 1).astype(np.uint8) * 255, 'L').copy()   # (fromarray's shares the array: read only)
-    ImageDraw.floodfill(im, (0, 0), 128)
-    return (np.asarray(im) != 128)[1:-1, 1:-1]
+def disk(r):
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    return x * x + y * y <= r * r
 
-def logo_of(a, r):
-    """the reference's logo inside radius r: RGBA, the bare ice clear (the logo's own white inside it kept)"""
-    H, Wd, _ = a.shape; yy, xx = np.mgrid[:H, :Wd]
-    rr = (xx - C[0]) ** 2 + (yy - C[1]) ** 2
-    inside = rr < (min(r, R_IN) - 4) ** 2
-    ice = np.median(a[(rr > 369 ** 2) & (rr < 377 ** 2)], 0)   # (the bare ice just outside the ring, inside the arena's name)
+def line_tile(a, ice):
+    """the red line along the game's rink, LINE_W of its pixels centred on the centre dot: each of its rows the reference's band
+    there (turned: the reference's top to the left, its right to the top; squashed to the game's 4 rows), where something else is
+    painted over it (the logo, the lettering) the line's typical row alike (solid or open there), past the reference's ends
+    the line reflected; the bare ice clear"""
+    band = a[:, BAND[0]:BAND[1]]
+    d = np.sqrt(((band - ice) ** 2).sum(-1))
+    outer = np.r_[0:100, 900:1000]
+    paint = band[outer][d[outer] > 60]
+    if len(paint) < 50: return None
+    red = np.median(paint, 0)
+    t = np.clip((((band - ice) * (red - ice)).sum(-1)) / max(((red - ice) ** 2).sum(), 1), 0, 1)
+    off = np.sqrt(((band - (ice + t[..., None] * (red - ice))) ** 2).sum(-1))   # (from the line's own colours: ice to red)
+    known = (off < 30).all(1) & (np.abs(np.arange(1000) - C[1]) > 370)         # (outside the circle: inside it, the logo's own)
+    if known.sum() < 40: return None
+    mid = band.shape[1] // 2
+    solid = np.sqrt(((band[:, mid - 3:mid + 3].mean(1) - red) ** 2).sum(-1)) < 60  # (the line's middle red: solid; else open)
+    ys = np.nonzero(known)[0]
+    line = band.copy()
+    for k in (False, True):                                                      # (inside the circle: the line's typical row there)
+        same = ys[solid[ys] == k]
+        pool = same if len(same) else ys
+        line[~known & (solid == k)] = np.median(band[pool], 0)
+    n = LINE_W * 8
+    ry = C[1] + ((np.arange(n) + 0.5) / 8 - LINE_W / 2) / SX                   # (each eighth of a game pixel's reference row)
+    ry = np.round(ry).astype(int)
+    while (ry < 0).any() or (ry > 999).any():                                    # (reflected at the reference's ends)
+        ry = np.where(ry < 0, -ry - 1, ry); ry = np.where(ry > 999, 1999 - ry, ry)
+    rows = line[ry]                                                         # (n along, the band across)
+    al = np.clip((np.sqrt(((rows - ice) ** 2).sum(-1)) - 15) / 45, 0, 1)
+    im = np.rot90(np.dstack([rows, al * 255]).clip(0, 255).astype(np.uint8), 1)   # (anticlockwise: across up the screen, along to the right)
+    big = Image.fromarray(np.ascontiguousarray(im), 'RGBA').resize((n, LINE_H * 8), Image.LANCZOS)
+    return logos.average(big, LINE_W, LINE_H, 8)
+
+def layers(path, report=None):
+    """the reference cut into the logo (with the ring) and the text: two 1000 x 1000 RGBA, and the line's tile"""
+    a0 = load(path); ice = ice_of(a0)
+    line = line_tile(a0, ice)
+    a = clean(a0)
     d = np.sqrt(((a - ice) ** 2).sum(-1))
-    m = (rr < (min(r, R_IN) - 8) ** 2) & (d > 40)                 # (not the ring's own soft edge: it would close the logo in)
-    al = np.where(fill_holes(m), 1.0, np.clip((d - 15) / 45, 0, 1)) * inside
-    return np.dstack([a, al * 255]).astype(np.uint8), m
-
-def svg_like(svg, m):
-    """nhl.com's logo as big as the logo the reference has where m is, and where it is (a 1000 x 1000 RGBA like the reference)"""
-    ys, xs = np.nonzero(m); x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-    png = cairosvg.svg2png(bytestring=svg, output_width=2048)
-    im = logos.drop_marks(Image.open(io.BytesIO(png)).convert('RGBA')); im = im.crop(im.getbbox())
-    sc = min((x1 - x0) / im.width, (y1 - y0) / im.height)
-    im = im.resize((max(1, round(im.width * sc)), max(1, round(im.height * sc))), Image.LANCZOS)
-    out = Image.new('RGBA', (1000, 1000), (0, 0, 0, 0))
-    out.alpha_composite(im, (round((x0 + x1) / 2 - im.width / 2), round((y0 + y1) / 2 - im.height / 2)))
-    return np.asarray(out)
+    paint = (d > 40) & (RR < R_MAX)
+    inner = RR < RING[0]
+    ang = np.round((ANG + np.pi) / (2 * np.pi) * 720).astype(int) % 720
+    rim = (RR > 330) & (RR < RING[0])
+    reach = np.bincount(ang[rim], weights=paint[rim], minlength=720) / np.maximum(np.bincount(ang[rim], minlength=720), 1)
+    disc = paint[inner].mean() > 0.55 and (reach > 0.5).mean() > 0.6   # (a disc: most of the circle paint, reaching the ring)
+    if disc:                                                   # (a disc reaches the ring: stretched out to it where it stops short)
+        edge = []
+        for k in range(0, 720, 4):
+            sel = (ang == k) & (RR > 250) & (RR < 359)
+            r, p = RR[sel], paint[sel]
+            o = np.argsort(r); r, p = r[o], p[o]
+            out = np.nonzero(p)[0]
+            edge.append(r[out[-1]] if len(out) else 250)
+        e = float(np.median(edge))
+        if e < 359:
+            k = e / 361
+            src = RR < 361
+            sy, sx = C[1] + (YY - C[1]) * k, C[0] + (XX - C[0]) * k
+            st = np.dstack([ndimage.map_coordinates(a[..., i], [sy, sx], order=1) for i in range(3)])
+            a = np.where(src[..., None], st, a)
+            d = np.sqrt(((a - ice) ** 2).sum(-1)); paint = (d > 40) & (RR < R_MAX)
+        if report is not None: report['disc_edge'] = round(e, 1)
+    # what crosses the ring (a logo over it, a disc reaching past it) keeps it; the ring itself parts what is inside from outside
+    ang = np.round((ANG + np.pi) / (2 * np.pi) * 1440).astype(int) % 1440
+    ring = (RR >= RING[0]) & (RR < RING[1])
+    across = np.bincount(ang[ring], weights=paint[ring], minlength=1440) / np.maximum(np.bincount(ang[ring], minlength=1440), 1)
+    crossing = ndimage.binary_opening(across > 0.95, np.ones(3, bool))
+    parts = paint & ~(ring & ~crossing[ang])
+    lab, n = ndimage.label(parts, np.ones((3, 3), bool))
+    logo = np.zeros_like(paint); text = np.zeros_like(paint)
+    if n:
+        sl = ndimage.find_objects(lab)
+        rmin = ndimage.minimum(RR, lab, range(1, n + 1)); rmax = ndimage.maximum(RR, lab, range(1, n + 1))
+        size = ndimage.sum(parts, lab, range(1, n + 1))
+        is_logo = np.zeros(n + 1, bool)
+        for i in range(n):
+            big = max(sl[i][0].stop - sl[i][0].start, sl[i][1].stop - sl[i][1].start)
+            if rmin[i] >= RING[0] - 4:  is_logo[i + 1] = big >= 150 and size[i] > 4000      # (outside: a logo, or lettering)
+            elif rmax[i] < RING[1]:     is_logo[i + 1] = rmin[i] < 230 or big >= 120             # (inside: the logo, or lettering round it)
+            else:                       is_logo[i + 1] = True                                    # (across the ring: a logo)
+            if size[i] < 30: is_logo[i + 1] = False
+        logo = is_logo[lab] & parts
+        text = ~is_logo[lab] & (lab > 0) & ~(ring & ~crossing[ang])
+    # the logo's own white (paint, not ice) kept: closed, its holes filled; a disc all of it inside the ring
+    closed = ndimage.binary_closing(logo, disk(6))
+    holes, nh = ndimage.label(ndimage.binary_fill_holes(closed) & ~closed)
+    if nh:                                                     # (not the bare ice a ring of lettering goes round: the circle's own)
+        hs = ndimage.sum(holes > 0, holes, range(1, nh + 1))
+        closed |= np.r_[False, hs < HOLE][holes] & (holes > 0)
+    core = closed & (RR < R_MAX)
+    if disc: core |= RR < 362
+    soft = np.clip((d - 15) / 45, 0, 1)
+    al_logo = np.where(core, 1.0, soft * ndimage.binary_dilation(logo, disk(3)))
+    # the ring, the reference's own colour, as thick as the game's (1 to 2 of its pixels: about 13 of the reference's)
+    rp = ring & ~crossing[ang] & (RR > 358) & (RR < 368) & paint
+    if rp.sum() > 500:
+        col = np.median(a[rp], 0)
+        band = ~crossing[ang] & (RR > 353) & (RR < 368)
+        edge = np.clip(np.minimum(RR - 353, 368 - RR), 0, 1)
+        a = np.where(band[..., None], a * (1 - edge[..., None]) + col * edge[..., None], a)
+        al_logo = np.where(band, np.maximum(al_logo, edge), al_logo)
+    al_text = soft * ndimage.binary_dilation(text, disk(2)) * ~core
+    if report is not None: report.update(disc=disc, logo=int(logo.sum()), text=int(text.sum()))
+    mk = lambda al: np.dstack([a, al * 255]).clip(0, 255).astype(np.uint8)
+    return mk(al_logo), mk(al_text), line
 
 def to_game(rgba):
     """the reference's picture as the game draws it: turned (top to the left), squashed as its circle is, GW x GH, averaged by cover"""
@@ -107,18 +200,22 @@ def indexed(full, team):
     ice = Image.fromarray(idx, 'P'); ice.putpalette(Image.open(CART_ICE).getpalette())
     return ice
 
-def centre(team, key, ref, svg):
-    how, r = SEASON.get(key, {}).get(team, ('svg', R_IN))
-    a = clean(ref)
-    rgba, m = logo_of(a, r)
-    if how == 'svg': rgba = svg_like(svg, m)
-    full = to_game(rgba)
-    return full, indexed(full, team + key)
+def make(ref, dirs, name, team, report=None):
+    """the reference's layers into dirs (the logo's, the text's, the line's: NAME.png in each), and the game's own centre ice"""
+    logo, text, line = layers(ref, report)
+    full = to_game(logo)
+    for d in dirs: os.makedirs(d, exist_ok=True)
+    full.save(f'{dirs[0]}/{name}.png'); to_game(text).save(f'{dirs[1]}/{name}.png')
+    if line is not None: line.save(f'{dirs[2]}/{name}.png')
+    elif os.path.exists(f'{dirs[2]}/{name}.png'): os.remove(f'{dirs[2]}/{name}.png')
+    return indexed(full, team)
 
 if __name__ == '__main__':
     for key in sys.argv[1:] or ('2025-26', 'current'):
-        os.makedirs(W + f'/logos/{key}/ice/rgba', exist_ok=True)
+        ice_dir = W + f'/logos/{key}/ice'
         for t in logos.T:
-            full, ice = centre(t, key, W + f'/tfo/{t}_{key}.jpg', open(W + f'/logos/svg/{t}_{key}.svg', 'rb').read())
-            full.save(W + f'/logos/{key}/ice/rgba/{t}.png'); ice.save(W + f'/logos/{key}/ice/{t}.png')
+            rep = {}
+            ice = make(W + f'/tfo/{t}_{key}.jpg', [ice_dir + '/rgba', ice_dir + '/text', ice_dir + '/line'], t, t + key, rep)
+            ice.save(W + f'/logos/{key}/ice/{t}.png')
+            print(key, t, rep)
         print(key, 'ok')

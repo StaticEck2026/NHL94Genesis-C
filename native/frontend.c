@@ -835,7 +835,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCSFX (CD_ROWS + 43)                           /* (NHL 95 PC's sound effects in place of the cartridge's, its own files: pcsfx.c) */
 #define CD_PCSCORE (CD_ROWS + 44)                         /* (the score box: the LED one's two lines or one, or NHL 92's crests over the scores: pcled.c) */
 #define CD_FULLLOGOS (CD_ROWS + 45)                       /* (a roster set's logos and centre ice in full colour: logocolor.c) */
-#define CD_OPTS (CD_ROWS + 46)
+#define CD_ICETEXT (CD_ROWS + 46)                         /* (with Realistic centre ice: the arena's name round it, art/ice/text) */
+#define CD_ICELINE (CD_ROWS + 47)                         /* (with Realistic centre ice: the season's centre red line, art/ice/line) */
+#define CD_OPTS (CD_ROWS + 48)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -946,6 +948,8 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
     if (index == CD_ALTJERSEY) { SDL_AtomicSet(&alt_jerseys, value); return; }
     if (index == CD_FULLLOGOS) { logocolor_set(value); return; }
+    if (index == CD_ICETEXT) { logocolor_ice_text(value); return; }
+    if (index == CD_ICELINE) { logocolor_ice_line(value); return; }
     if (index == CD_OLYMPICS) { olympics_set(value); return; }
     if (index == CD_SFX) { segacd_set_sfx(value); return; }
     if (index == CD_SFXALL) { sfxall_set(value); return; }
@@ -1349,6 +1353,9 @@ static void game_page_init(void)
     static const char *const fight_cheat[2] = { "off", "on" };
     cd_opts[CD_FIGHTCHEAT] = (ob_game_opt){ "debug_fight_cheat", "Debug: type FIGHT for a fight", fight_cheat, 2, 0, 0, 4 };
     cd_opts[CD_PCLOGO] = (ob_game_opt){ "pc_centre_logo", "Centre ice logo", cd_logo_pc, 4, 1, 0, 4 };   /* (the cartridge's crest, NHL 95 PC's, NHL 94 PC's, or the roster set's full-colour one) */
+    static const char *const red_line[2] = { "Cartridge", "Realistic" };
+    cd_opts[CD_ICETEXT] = (ob_game_opt){ "centre_ice_text", "Centre ice arena text", cd_off_on, 2, 0, 0, 4 };   /* (with Realistic: the arena's name round the centre ice) */
+    cd_opts[CD_ICELINE] = (ob_game_opt){ "centre_red_line", "Centre red line", red_line, 2, 0, 0, 4 };   /* (with Realistic: the season's own red line) */
     static const char *const anthem_of[3] = { "Off", "NHL 95 PC", "NHL 96 PC" };
     cd_opts[CD_PCANTHEM] = (ob_game_opt){ "pc_anthems", "National anthems", anthem_of, 3, 0, 0, 4 };   /* (NHL 95 PC's FM songs or NHL 96 PC's recordings, played before the
                                                                                                          * first face off; off by default: RULE_ANTHEM's wait changes the game, on in Recommended) */
@@ -1389,6 +1396,8 @@ static void game_page_init(void)
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
         game_help[CD_ALTJERSEY] = "Choose each team's jersey on the select-sides screen (Up / Down): its usual one, the other team's colours of it (home or away), or a roster set's alternate jerseys.";
+        game_help[CD_ICETEXT] = "With the Realistic centre ice logo: the arena's name painted round the centre ice that season (inside the faceoff circle or outside it), and the small marks with it, where the roster set has them. Off: the logo and the circle alone.";
+        game_help[CD_ICELINE] = "With the Realistic centre ice logo: the centre red line as the home team's rink painted it that season (solid, dashed, open or checkered), from the boards to the boards and through the logo, where the roster set has it. Cartridge: the game's own red line.";
         game_help[CD_FULLLOGOS] = "A roster set's team logos and centre ice in full colour, where the set has them: at the game's own pixels, blended into what is behind them. Off: the game's own 16-colour logos.";
         game_help[CD_OLYMPICS] = "New Playoffs as the 2026 Olympic men's tournament, as this country, with a roster set that has the Olympic teams (2025-26 Opening Night or Trade Deadline): qualification, quarterfinals, semifinals and the gold medal game, seeded by team rating. Off: the NHL playoffs.";
     segacd_start();
@@ -1461,7 +1470,9 @@ static void game_page_init(void)
     pv[0][CD_PCSCORE] = pv[1][CD_PCSCORE] = pv[2][CD_PCSCORE] = 0;   /* (two lines, as the cartridge's box: NHL 92 in none, Recommended's scoreboard being NHL 95 PC's) */
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
-    pv[0][CD_FULLLOGOS] = pv[1][CD_FULLLOGOS] = 0; pv[2][CD_FULLLOGOS] = 1;   /* (the game's own logos in Cartridge and Sega CD; full colour in Recommended) */
+    pv[0][CD_FULLLOGOS] = pv[1][CD_FULLLOGOS] = 0; pv[2][CD_FULLLOGOS] = 1;
+    pv[0][CD_ICETEXT] = pv[1][CD_ICETEXT] = 0; pv[2][CD_ICETEXT] = 1;         /* (the arena's name and the season's red line in Recommended) */
+    pv[0][CD_ICELINE] = pv[1][CD_ICELINE] = 0; pv[2][CD_ICELINE] = 1;   /* (the game's own logos in Cartridge and Sega CD; full colour in Recommended) */
     pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;

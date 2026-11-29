@@ -297,8 +297,9 @@ def build(key, out):
     for sub, pick in (('logos', lambda t, f: f == f'{t}.png'),                      # (the game's own 16 colours: logos.py)
                       ('logos/rgba', lambda t, f: f == f'{t}.png'),                 # (full colour, on white: the main menu)
                       ('logos/dark', lambda t, f: f == f'{t}.png' or f.startswith(f'{t}_alt')),   # (on black: the score box; alternates, crests.py)
-                      ('ice', lambda t, f: f == f'{t}.png'), ('ice/rgba', lambda t, f: f == f'{t}.png')):   # (centre ice: centre.py)
-        src = lg + (sub[6:] if sub.startswith('logos') else sub) + '/'   # (logos.py's work folder: <season>/, rgba/, dark/, ice/, ice/rgba/)
+                      ('ice', lambda t, f: f == f'{t}.png'), ('ice/rgba', lambda t, f: f == f'{t}.png'),   # (centre ice: centre.py)
+                      ('ice/text', lambda t, f: f == f'{t}.png'), ('ice/line', lambda t, f: f == f'{t}.png')):   # (its arena text, its red line)
+        src = lg + (sub[6:] if sub.startswith('logos') else sub) + '/'   # (logos.py's work folder: <season>/, rgba/, dark/, ice/, ice/rgba/, ice/text/, ice/line/)
         os.makedirs(os.path.join(out, 'art', sub), exist_ok=True)
         for t in teams:
             for f in sorted(f for f in os.listdir(src) if pick(t, f)): shutil.copy(src + f, os.path.join(out, 'art', sub, f))

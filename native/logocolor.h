@@ -9,6 +9,10 @@
 void logocolor_set(int on);
 /* the Game page's "Centre ice logo" Realistic: the roster set's centre ice in full colour (art/ice/rgba) */
 void logocolor_ice(int on);
+/* the Game page's "Centre ice arena text": with it, the arena's name round the centre ice (art/ice/text) */
+void logocolor_ice_text(int on);
+/* the Game page's "Centre red line" Realistic: with it, the season's own centre red line (art/ice/line) in place of the game's */
+void logocolor_ice_line(int on);
 
 /* the frame pic (w x h, ARGB, rows pitch apart) with the roster set's full-colour logos and centre ice; nothing to the game */
 void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);

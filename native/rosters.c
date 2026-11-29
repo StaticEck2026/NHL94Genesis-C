@@ -143,6 +143,10 @@ struct team {
      * game's centre ice): drawn over the game's own, pixel for pixel, blended into what is behind them (logocolor.c) */
     uint32_t logo_rgba[ART_LOGO * ART_LOGO], ice_rgba[ICE_MAX];
     int has_logo_rgba, has_ice_rgba, ice_rgba_w, ice_rgba_h;
+    /* the arena's name round its centre ice (art/ice/text/ABBR.png, as big as ice/rgba) and the season's centre red line
+     * (art/ice/line/ABBR.png, up to 256 x 4, centred on the centre dot): the Centre ice arena text and Centre red line options */
+    uint32_t ice_text[ICE_MAX], ice_line[ROSTERS_LINE_W * ROSTERS_LINE_H];
+    int has_ice_text, ice_line_w;
 };
 struct photo { char name[LEN_PHOTO + 1]; uint8_t px[ART_LOGO * ART_LOGO]; };
 struct folder {
@@ -905,6 +909,13 @@ static int read_art(const char *dir, struct folder *L)
             memcpy(T->ice_rgba, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height));
             T->ice_rgba_w = p.width; T->ice_rgba_h = p.height; T->has_ice_rgba = 1;
             mdrt_png_free(&p);
+            if ((r = art_png(dir, "ice/text", T->abbr, &p, T->ice_rgba_w, T->ice_rgba_h)) < 0) return -1;
+            if (r) { memcpy(T->ice_text, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height)); T->has_ice_text = 1; mdrt_png_free(&p); }
+            if ((r = art_png(dir, "ice/line", T->abbr, &p, 0, ROSTERS_LINE_H)) < 0) return -1;
+            if (r) {
+                if (p.width > ROSTERS_LINE_W) { mdrt_png_free(&p); return fail("%s/art/ice/line/%s.png: %d pixels long; it can be up to %d", dir, T->abbr, p.width, ROSTERS_LINE_W); }
+                memcpy(T->ice_line, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height)); T->ice_line_w = p.width; mdrt_png_free(&p);
+            }
         }
     }
     return 0;
@@ -938,6 +949,8 @@ static void full_colour(const struct folder *L, struct tables *T)
             F->ice_rw = M->ice_rgba_w;
             F->ice_rh = M->ice_rgba_h;
             F->has_ice = 1;
+            if ((F->has_text = M->has_ice_text)) memcpy(F->text, M->ice_text, sizeof(uint32_t) * (size_t)(M->ice_rgba_w * M->ice_rgba_h));
+            if ((F->line_w = M->ice_line_w)) memcpy(F->line, M->ice_line, sizeof(uint32_t) * (size_t)(F->line_w * ROSTERS_LINE_H));
         }
     }
 }
@@ -1774,7 +1787,8 @@ const uint8_t *rosters_colour_photo(uint32_t pic)
 }
 
 /* the classic seasons' centre ice in full colour (Centre ice logo: Realistic), for the cartridge's roster set and the built-in ones:
- * rosters/centre-ice/<season>/ABBR.png (up to 128 x 128, centred on the centre ice), ABBR the cartridge's team whose centre ice it
+ * rosters/centre-ice/<season>/ABBR.png (up to 128 x 128, centred on the centre ice; text/ABBR.png the arena's name, line/ABBR.png
+ * the centre red line, as a roster set's art/ice/text and art/ice/line), ABBR the cartridge's team whose centre ice it
  * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder (mods/rosters-modern/classic.py makes it) */
 static int is_builtin(const char *dir);
 static int builtin_of(const char *dir);
@@ -1796,6 +1810,15 @@ static void classic_ice(const char *season)
         memcpy(F->ice, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height));
         F->ice_w = w; F->ice_h = h; F->ice_rw = p.width; F->ice_rh = p.height; F->has_ice = 1;
         mdrt_png_free(&p);
+        snprintf(path, sizeof path, "rosters/centre-ice/%s/text/%s.png", season, cart_abbr[a]);   /* (the arena's name round it) */
+        F->has_text = 0;
+        if (art_load(path, &p, F->ice_rw, F->ice_rh) > 0) { memcpy(F->text, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height)); F->has_text = 1; mdrt_png_free(&p); }
+        snprintf(path, sizeof path, "rosters/centre-ice/%s/line/%s.png", season, cart_abbr[a]);   /* (the season's centre red line) */
+        F->line_w = 0;
+        if (art_load(path, &p, 0, ROSTERS_LINE_H) > 0) {
+            if (p.width <= ROSTERS_LINE_W) { memcpy(F->line, p.rgba, sizeof(uint32_t) * (size_t)(p.width * p.height)); F->line_w = p.width; }
+            mdrt_png_free(&p);
+        }
     }
 }
 

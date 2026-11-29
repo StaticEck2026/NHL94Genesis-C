@@ -30,14 +30,14 @@ Run them in this order from the repository's folder. Each one caches what it dow
    `dark/` from the dark SVG (the score box, on black); the Olympic flags too.
 4b. `tfo.py`: thefaceoff.net's NHL centre ice archive, the reference for each team's centre ice: its list and the pictures
    of the sets' seasons (`tfo/`).
-4c. `centre.py` (after `logos.py` and `tfo.py`): each team's centre ice as the team paints it that season, logo only (no
-   text round it), drawn from nhl.com's SVG where the reference shows a logo nhl.com has, else cut from the reference; sized
-   to the faceoff circle and turned as the game's rink runs (its top toward the benches): `ice/rgba/<TEAM>.png` (80 x 64,
-   full colour) and `ice/<TEAM>.png` (the game's own 48 x 32 centre ice in the cartridge's palette). `SEASON` lists the teams
-   whose centre ice is not the primary logo.
+4c. `centre.py` (after `logos.py` and `tfo.py`; needs scipy): each team's centre ice as the team paints it that season, cut
+   from the reference in layers: the logo with the faceoff circle's ring in its own colour (a disc reaching the ring, the logo's
+   own white kept, a logo painted outside the circle kept there) `ice/rgba/<TEAM>.png` 116 x 94, the arena's lettering
+   `ice/text/<TEAM>.png` (the Centre ice arena text option), the centre red line `ice/line/<TEAM>.png` 256 x 4 (the Centre red
+   line option), and `ice/<TEAM>.png` (the game's own 48 x 32 centre ice in the cartridge's palette).
 4d. `classic.py` (after `tfo.py`): the same for the cartridge's teams in 1992-93 and 1993-94, for the cartridge's, the Sega
-   CD's and the built-in 1993-94 roster sets: `centre-ice/<season>/<ABBR>.png` (kept here in `centre-ice/`), which the
-   game reads from `rosters/centre-ice/` next to it: copy the folder there.
+   CD's and the built-in 1993-94 roster sets: `centre-ice/<season>/<ABBR>.png`, `text/`, `line/` (kept here in
+   `centre-ice/`), which the game reads from `rosters/centre-ice/` next to it: copy the folder there.
 5. `jerseys.py`: each team's home, away and alternate jerseys (body, stripes, pants) from nhluniforms.com's pages.
 6. `photos.py`: each player's head shot of that season and team (a goalie: his NHL action shot cropped to his masked
    head, when it shows him with that team), on the cards' dark background, as the game's 8-grey photo
