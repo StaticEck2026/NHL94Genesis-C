@@ -504,9 +504,11 @@ static int rock_ready(void)
  * same on every machine of a netplay session), so its moments stay the cartridge's. At a moment of the other timing nothing is
  * heard (the cartridge's song goes on in the game, its notes dropped: segacd_mute_song). */
 static SDL_atomic_t timing;                                          /* 1 NHL 95 PC's */
+static SDL_atomic_t organ = { 1 };                                         /* the Rink organ row: 0 the cartridge's, 1 the Sega CD's, 2 NHL 95 PC's */
 void pcsong_set_music_timing(int pc) { SDL_AtomicSet(&timing, pc ? 1 : 0); }
+void pcsong_set_organ(int v) { SDL_AtomicSet(&organ, v); SDL_AtomicSet(&K.on, v == 2); }
 static int pc_src(void) { return SDL_AtomicGet(&K.on) && SDL_AtomicGet(&S.found) && S.lock; }
-static int cd_src(void) { return !pc_src() && segacd_music(); }
+static int cd_src(void) { return !pc_src() && SDL_AtomicGet(&organ) >= 1 && segacd_music(); }
 static int pc_timing(void) { return SDL_AtomicGet(&timing) && (pc_src() || cd_src()); }
 static int log_on(void) { static int l = -1; if (l < 0) l = getenv("PCSONG_LOG") != NULL; return l; }
 
@@ -600,6 +602,7 @@ void pcsong_song_moment(int index, int fresh)
     uint16_t n = g.SongNum;
     if (n == 0xFFFF || !S.lock) return;                              /* (ChooseSong's none: a highlight) */
     int pc = pc_src(), at_pc = SDL_AtomicGet(&timing);
+    if (!pc && !cd_src() && segacd_music()) segacd_fm_song(n);      /* (the Genesis organ with the Sega CD's music on: the cartridge's FM song, no track) */
     if (pc_timing() || (pc && !at_pc)) segacd_mute_song(n);          /* (not the cartridge's song: another moment, or the PC's own cue) */
     if (!fresh || !pc || at_pc) return;
     if (log_on()) fprintf(stderr, "pcsong: frame %ld the cartridge's song %d (SongIndex %d): the PC's cue\n", native_frames(), n, index);
@@ -847,7 +850,7 @@ int pcsong_found95(void) { return SDL_AtomicGet(&S.searched) && SDL_AtomicGet(&S
 int pcsong_found96(void) { return SDL_AtomicGet(&S.searched) && SDL_AtomicGet(&S.found96); }
 void pcsong_set(int on) { SDL_AtomicSet(&S.on, on < 0 ? 0 : on > 2 ? 2 : on); }
 void pcsong_stop(void) { S.playing = 0; K.playing = 0; }
-void pcsong_rock_set(int on) { SDL_AtomicSet(&K.on, on ? 1 : 0); }
+void pcsong_rock_set(int on) { pcsong_set_organ(on ? 2 : 1); }   /* (--pc-crowd: the PC's organ; else the Sega CD's, as before) */
 
 #define GAIN96 0.5f                         /* (NHL 96 PC's recordings run near full scale; the 95 FM songs about half of it) */
 

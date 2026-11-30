@@ -51,6 +51,7 @@ static struct {
     double at;                              /* its frame, at 44.1 kHz */
     long frames;                            /* its length */
     int song_on_cd;                         /* the game's song is the disc's now: its FM notes are dropped */
+    int fm_song;                            /* (the Rink organ's Genesis) song n + 1 about to start: the cartridge's FM, no track; 0 none */
     int mute_song;                          /* (the in-game music timing, native/pcsong.c) song n + 1 about to start is not heard; 0 none */
     int cue_track;                          /* the track a cue of NHL 95 PC's timing started (pcsong: segacd_cue), 0 none */
     uint8_t fx_slot[8];                     /* a track slot's effect is the disc's: its FM notes and samples are dropped */
@@ -436,6 +437,11 @@ void segacd_event(int ev, uint16_t n)
             S.mute_song = 0;
             if (m == n) { S.song_on_cd = 1; if (cd_log()) fprintf(stderr, "segacd: frame %ld song %02X not heard (the in-game music timing)\n", native_frames(), n); break; }
         }
+        if (S.fm_song) {                      /* (the Rink organ row: the cartridge's own song) */
+            int m = S.fm_song - 1;
+            S.fm_song = 0;
+            if (m == n) { if (S.track && !S.bed) stop_why("the Genesis organ"); break; }
+        }
         S.cue_track = 0;
         if (n == 0x7A && SDL_AtomicGet(&S.voice) == 1 && segacd_disc()) {   /* Ron Barr alone, as on the disc: no song */
             if (S.track && !S.bed) stop_why("Ron Barr");
@@ -515,6 +521,7 @@ int segacd_sfx_taken(int id) { return !SDL_AtomicGet(&S.session) && segacd_disc(
  * notes dropped, no track); song n's track played now as a cue of NHL 95 PC's timing; that cue stopped (the PC's drop) */
 int segacd_music(void) { return music_on(); }
 void segacd_mute_song(uint16_t n) { S.mute_song = n + 1; }
+void segacd_fm_song(uint16_t n) { S.fm_song = n + 1; }
 static int song_track_of(uint16_t n) { return n >= 0x30 && n <= 0x77 ? n - 0x29 : 0; }
 int segacd_cue(uint16_t n)
 {

@@ -36,6 +36,7 @@
 #include "announcer.h"
 #include "voiceclips.h"
 #include "pcsfx.h"
+#include "debugcodes.h"
 #include "pcsong.h"
 #include "pccrowd.h"
 #include "fightrate.h"
@@ -840,7 +841,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_VOICECLIPS (CD_ROWS + 46)                      /* (the new voice clips, mods/voice-clips: voiceclips.c; each role follows its retail voice's row) */
 #define CD_ICETEXT (CD_ROWS + 47)                         /* (with Realistic centre ice: the arena's name round it, art/ice/text) */
 #define CD_ICELINE (CD_ROWS + 48)                         /* (with Realistic centre ice: the season's centre red line, art/ice/line) */
-#define CD_OPTS (CD_ROWS + 49)
+#define CD_DEBUGPER (CD_ROWS + 49)                       /* (debug: the period 5 or 30 seconds long; offline only: debugcodes.c) */
+#define CD_ORGAN (CD_ROWS + 50)                          /* (the rink organ's source: the cartridge's FM songs, the Sega CD's tracks, NHL 95 PC's cues: pcsong.c) */
+#define CD_OPTS (CD_ROWS + 51)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -849,7 +852,7 @@ static void crowd_apply(void)
     segacd_set_crowd((ob_game_get(&host, CD_CROWD) ? 1 : 0) | (ob_game_get(&host, CD_CROWD_CD) ? 2 : 0));
     segacd_set_crowd_vol(crowd_vol_of(CD_CROWD_CARTVOL), crowd_vol_of(CD_CROWD_CDVOL));
     pcsfx_set_crowd(ob_game_get(&host, CD_CROWD_PC) != 0);
-    pcsong_rock_set(ob_game_get(&host, CD_CROWD_PC) != 0);              /* (and its organ and rock cues at the whistles) */
+    pcsong_set_organ(ob_game_get(&host, CD_ORGAN));                    /* (the rink organ: its own row, not the PC crowd's, Abdul 2026-11-30) */
     pcsfx_set_crowd_vol(crowd_vol_of(CD_CROWD_PCVOL));
     pccrowd_set_reactions(ob_game_get(&host, CD_CROWD_REACT) != 0);
     pcsong_set_music_timing(ob_game_get(&host, CD_MUSIC_TIMING) != 0);
@@ -879,16 +882,27 @@ int native_fight_cheat_take(void)
     if (F.session || native_net_on()) return 0;
     return SDL_AtomicCAS(&fight_cheat_armed, 1, 0);
 }
+static int debug_offline(void) { return !F.session && !native_net_on(); }
+/* the codes typed (debugcodes.c's, and FIGHT): each matched as the last letters typed */
 static void fight_cheat_key(const SDL_Event *e)
 {
-    static char typed[6];
-    if (e->type != SDL_KEYDOWN || e->key.repeat || !SDL_AtomicGet(&fight_cheat_on) || F.session || native_net_on()) return;
+    static char typed[9];
+    static const struct { const char *code; int dc; } codes[] = { { "fight", -1 }, { "homegoal", DC_HOMEGOAL }, { "awaygoal", DC_AWAYGOAL },
+        { "pshot", DC_PSHOT }, { "penalty", DC_PENALTY }, { "injury", DC_INJURY } };
+    if (e->type != SDL_KEYDOWN || e->key.repeat || !SDL_AtomicGet(&fight_cheat_on) || !debug_offline()) return;
     SDL_Keycode k = e->key.keysym.sym;
     if (k < SDLK_a || k > SDLK_z) { typed[0] = 0; return; }
     size_t n = strlen(typed);
-    if (n == 5) { memmove(typed, typed + 1, 4); n = 4; }
-    typed[n] = (char)k; typed[n + 1] = 0;
-    if (!strcmp(typed, "fight")) { SDL_AtomicSet(&fight_cheat_armed, 1); typed[0] = 0; fprintf(stderr, "debug: the next check starts a fight\n"); }
+    if (n == 8) { memmove(typed, typed + 1, 7); n = 7; }
+    typed[n] = (char)k; typed[n + 1] = 0; n++;
+    for (size_t i = 0; i < sizeof codes / sizeof codes[0]; i++) {
+        size_t c = strlen(codes[i].code);
+        if (n < c || strcmp(typed + n - c, codes[i].code)) continue;
+        if (codes[i].dc < 0) SDL_AtomicSet(&fight_cheat_armed, 1); else debugcodes_arm(codes[i].dc);
+        fprintf(stderr, "debug: %s typed\n", codes[i].code);
+        typed[0] = 0;
+        return;
+    }
 }
 static int cd_restart;                                    /* (the roster set changed: the console powers on again) */
 
@@ -936,7 +950,7 @@ static void cd_changed(void *ctx, int index, int value)
 {
     (void)ctx;
     if (index == CD_MUSIC) { segacd_set_music(value); return; }
-    if (index == CD_CROWD || index == CD_CROWD_CARTVOL || index == CD_CROWD_CD || index == CD_CROWD_CDVOL || index == CD_CROWD_PC || index == CD_CROWD_PCVOL || index == CD_CROWD_REACT || index == CD_MUSIC_TIMING) { crowd_apply(); return; }
+    if (index == CD_CROWD || index == CD_CROWD_CARTVOL || index == CD_CROWD_CD || index == CD_CROWD_CDVOL || index == CD_CROWD_PC || index == CD_CROWD_PCVOL || index == CD_CROWD_REACT || index == CD_MUSIC_TIMING || index == CD_ORGAN) { crowd_apply(); return; }
     if (index == CD_VOICE) { segacd_set_voice(value); return; }
     if (index == CD_SCREENS) { segacd_set_screens(value); return; }
     if (index == CD_TITLE) { segacd_set_title(value); return; }
@@ -975,6 +989,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PCSPR) { pcspr_set(value); return; }
     if (index == CD_PCREF) { pcspr_ref_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
+    if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_PCREFPHYS) {                          /* (Visual only: the picture's; Full: RULE_REFEREE, a game rule) */
         pcspr_ref_phys_set(value == 1);
         rule_from_row("referee_in_play", RULE_REFEREE, value == 2);
@@ -1272,7 +1287,9 @@ static void game_page_init(void)
     cd_opts[CD_CROWD_CARTVOL] = (ob_game_opt){ "crowd_cart_vol", "Cartridge crowd volume", (const char *const *)vols, CROWD_VOLS, CROWD_VOL_100, 0, 3 };
     cd_opts[CD_CROWD_CD] = (ob_game_opt){ "crowd_cd", "Sega CD crowd bed", cd_off_on, 2, 0, 0, 3 };     /* (the disc's track 2) */
     cd_opts[CD_CROWD_CDVOL] = (ob_game_opt){ "crowd_cd_vol", "Sega CD crowd volume", (const char *const *)vols, CROWD_VOLS, CROWD_VOL_100, 0, 3 };
-    cd_opts[CD_CROWD_PC] = (ob_game_opt){ "crowd_pc", "PC crowd bed", cd_off_on, 2, 0, 0, 4 };         /* (NHL 95 PC's two crowd voices, on the same crowd meter) */
+    cd_opts[CD_CROWD_PC] = (ob_game_opt){ "crowd_pc", "PC crowd bed", cd_off_on, 2, 0, 0, 4 };
+    static const char *const organ[3] = { "Genesis", "Sega CD", "NHL 95 PC" };
+    cd_opts[CD_ORGAN] = (ob_game_opt){ "rink_organ", "Rink organ", organ, 3, 1, 0, 4 };         /* (NHL 95 PC's two crowd voices, on the same crowd meter) */
     cd_opts[CD_CROWD_PCVOL] = (ob_game_opt){ "crowd_pc_vol", "PC crowd volume", (const char *const *)vols, CROWD_VOLS, CROWD_VOL_100, 0, 4 };
     static const char *const react[2] = { "Cartridge", "NHL 95 PC" };
     cd_opts[CD_CROWD_REACT] = (ob_game_opt){ "crowd_react", "Crowd reactions", react, 2, 0, 0, 4 };
@@ -1333,7 +1350,8 @@ static void game_page_init(void)
         game_help[CD_CROWD_CARTVOL] = "How loud the cartridge's crowd is.";
         game_help[CD_CROWD_CD] = "The Sega CD disc's crowd bed (track 2).";
         game_help[CD_CROWD_CDVOL] = "How loud the Sega CD crowd is.";
-        game_help[CD_CROWD_PC] = "NHL 95 PC's crowd, from your NHL 95 PC files: its two crowd voices played as the PC game plays them from the crowd level (Crowd reactions says whose level), and the rink organ plays the home team's cues (In-game music timing says when).";
+        game_help[CD_CROWD_PC] = "NHL 95 PC's crowd, from your NHL 95 PC files: its two crowd voices played as the PC game plays them from the crowd level (Crowd reactions says whose level), and nothing else: the rink organ has its own row.";
+        game_help[CD_ORGAN] = "Which music plays for the rink organ during a game (In-game music timing says when). Genesis: the cartridge's FM songs, even with the Sega CD's music on. Sega CD: the disc's tracks of the same songs (the cartridge's where the disc has none). NHL 95 PC: the PC game's own organ and rock cues for the home team, from your NHL 95 PC files (the Sega CD's, else the cartridge's, where they are not found).";
         game_help[CD_MUSIC_TIMING] = "When the rink organ plays during a game. Genesis: the cartridge's moments (each period's start, a power play at the face off, late in a period, two seconds after a home goal, late in the third). NHL 95 PC: the PC game's (at the whistle for an offside, icing or a frozen puck, at a home goal, a power play, each period after the first; it stops at the drop). The organ is the PC crowd bed's NHL 95 PC cues, else the Sega CD's songs; the cartridge's own songs keep the Genesis timing.";
         game_help[CD_CROWD_PCVOL] = "How loud NHL 95 PC's crowd is.";
         game_help[CD_CROWD_REACT] = "When the crowd gets loud, and its cheers, boos and groans: the cartridge's, or NHL 95 PC's (its own crowd level for each hit, shot, save, post, goal and penalty, its boo and groan from your NHL 95 PC files, the cartridge's cheers and boos kept quiet). The PC crowd bed follows whichever is chosen.";
@@ -1369,7 +1387,9 @@ static void game_page_init(void)
     static const char *const ref_phys[3] = { "off", "visual only", "full" };   /* (an older ini's "on" is not one: the default, visual only) */
     cd_opts[CD_PCREFPHYS] = (ob_game_opt){ "pc_referee_bumps", "Referee physics", ref_phys, 3, 1, 0, 4 };   /* (NHL 95 PC's checkcx for the referee: his side only, or in play) */
     static const char *const fight_cheat[2] = { "off", "on" };
-    cd_opts[CD_FIGHTCHEAT] = (ob_game_opt){ "debug_fight_cheat", "Debug: type FIGHT for a fight", fight_cheat, 2, 0, 0, 4 };
+    cd_opts[CD_FIGHTCHEAT] = (ob_game_opt){ "debug_fight_cheat", "Debug: typed codes", fight_cheat, 2, 0, 0, 4 };
+    static const char *const debug_per[3] = { "off", "5 seconds", "30 seconds" };
+    cd_opts[CD_DEBUGPER] = (ob_game_opt){ "debug_period", "Debug: period length", debug_per, 3, 0, 0, 4 };
     cd_opts[CD_PCLOGO] = (ob_game_opt){ "pc_centre_logo", "Centre ice logo", cd_logo_pc, 4, 1, 0, 4 };   /* (the cartridge's crest, NHL 95 PC's, NHL 94 PC's, or the roster set's full-colour one) */
     static const char *const red_line[2] = { "Cartridge", "Realistic" };
     cd_opts[CD_ICETEXT] = (ob_game_opt){ "centre_ice_text", "Centre ice arena text", cd_off_on, 2, 0, 0, 4 };   /* (with Realistic: the arena's name round the centre ice) */
@@ -1404,7 +1424,8 @@ static void game_page_init(void)
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
         game_help[CD_PCSPR] = "NHL 95 PC's skaters and goalies, from your NHL 95 PC files.";
         game_help[CD_PCREF] = "A referee skating on the ice, NHL 95 PC's, from your NHL 95 PC files.";
-        game_help[CD_FIGHTCHEAT] = "A debug aid: with this on, typing F I G H T on the keyboard during a game makes the next check between two skaters start a fight (Fighting must be on). Off in online play.";
+        game_help[CD_FIGHTCHEAT] = "A debug aid: with this on, type a code on the keyboard during a game. FIGHT: the next check between two skaters starts a fight (Fighting must be on). HOMEGOAL / AWAYGOAL: a goal for that team. PSHOT: a penalty shot. PENALTY: a random minor penalty. INJURY: a random injury. Each happens once, then waits to be typed again. Off in online play.";
+        game_help[CD_DEBUGPER] = "A debug aid: every period this long (overtime too), in place of the Period Length on the setup menu. Off: the setup menu's. Off in online play.";
         game_help[CD_PCREFPHYS] = "The referee on the ice and the play, as in NHL 95 PC. Visual only: skaters who run into him bump him aside, and play is unchanged. Full: he is in play: skaters bounce off him, the puck deflects off him, a pad player's check knocks him down, and every third knock down is a roughing penalty (a game rule: online, the host's).";
         game_help[CD_PCLOGO] = "The logo at centre ice: the cartridge's, NHL 95 PC's, or NHL 94 PC's (NHL 95's where 94 has none) from your PC game files, or Realistic: the home team's centre ice as the team paints it that season, in full colour, where the roster set has it (the cartridge's elsewhere).";
         game_help[CD_PCANTHEM] = "The national anthems before the first face off: NHL 95 PC's songs or NHL 96 PC's recordings, from your PC game discs (the other when one is missing). The crowd cheers over the last bars, as the PC's does.";
@@ -1421,7 +1442,8 @@ static void game_page_init(void)
     sfxall_start();                                       /* (after segacd_start: it follows the game's sound events after it) */
     cardcolor_start();
     segacd_intro_hook = intro_hook;
-    fight_cheat_hook = native_fight_cheat_take;           /* (debug: FIGHT typed, mods/fight.c's checkfight) */
+    fight_cheat_hook = native_fight_cheat_take;
+    debugcodes_init(debug_offline);           /* (debug: FIGHT typed, mods/fight.c's checkfight) */
     jersey_colours_hook = jersey_colours;                 /* (the select-sides screen's jerseys: setplayercolors) */
     /* the presets: a quick select over the rows below (each row stays free to change; the row then reads Custom).
      * Cartridge = every row at its default; Sega CD = everything the disc gives, as the disc has it; Recommended =
@@ -1473,6 +1495,7 @@ static void game_page_init(void)
     pv[1][CD_SFXALL] = 0;                                                      /* (the Sound limit: the cartridge's in Cartridge and Sega CD, all sounds in Recommended) */
     pv[2][CD_SFXALL] = 1;
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
+    pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[1][CD_PCREFPHYS] = 0;                                                   /* (the PC games' look: not the Sega CD's) */
     pv[2][CD_PCREFPHYS] = 1;                                                   /* (visual only in Recommended: Full changes play) */
     pv[1][CD_PCSPR] = 0;                                                       /* (the PC games' look: not the Sega CD's; off in Recommended until tried) */
@@ -1500,7 +1523,8 @@ static void game_page_init(void)
     for (size_t k = 0; k < sizeof disc_look / sizeof *disc_look; k++) pv[2][disc_look[k]] = 1;
     pv[0][CD_CROWD] = pv[2][CD_CROWD] = 1; pv[1][CD_CROWD] = 0;                 /* (the cartridge's bed: on in Cartridge and Recommended, off on the Sega CD) */
     pv[0][CD_CROWD_CD] = 0; pv[1][CD_CROWD_CD] = 1; pv[2][CD_CROWD_CD] = 1;     /* (the disc's: on in Sega CD and Recommended) */
-    for (int p = 0; p < 3; p++) { pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = pv[p][CD_CROWD_PCVOL] = CROWD_VOL_100; pv[p][CD_CROWD_PC] = 0; pv[p][CD_CROWD_REACT] = 0; pv[p][CD_MUSIC_TIMING] = 0; pv[p][CD_PCSFX] = 0; }   /* (100%; the PC's off in all, its reactions the cartridge's, the organ at the cartridge's moments) */
+    for (int p = 0; p < 3; p++) { pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = pv[p][CD_CROWD_PCVOL] = CROWD_VOL_100; pv[p][CD_CROWD_PC] = 0; pv[p][CD_CROWD_REACT] = 0; pv[p][CD_MUSIC_TIMING] = 0; pv[p][CD_PCSFX] = 0; }
+    pv[0][CD_ORGAN] = 0; pv[1][CD_ORGAN] = pv[2][CD_ORGAN] = 1;              /* (the organ: the cartridge's in Cartridge, the disc's in Sega CD and Recommended) */   /* (100%; the PC's off in all, its reactions the cartridge's, the organ at the cartridge's moments) */
     pv[2][CD_DEDITHER] = OB_POSTFX_LIVE;                                       /* (the movie without the dither) */
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
     for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */
@@ -1519,13 +1543,13 @@ static void game_page_init(void)
         { CD_ICETEXT, 3 }, { CD_ICELINE, 3 }, { CD_HATS, 3 },
         { CD_PCCLOCK, 4 }, { CD_PCSCORE, 4 }, { CD_PCBOARD, 4 }, { CD_PCPOPUP, 4 }, { CD_TICKER, 4 }, { CD_STARS, 4 }, { CD_CUP, 4 },
         { CD_PCPHOTOS, 4 },
-        { CD_MUSIC, 5 }, { CD_MUSIC_TIMING, 5 }, { CD_PCANTHEM, 5 }, { CD_SFX, 5 }, { CD_PCSFX, 5 }, { CD_SFXALL, 5 }, { CD_PCSIREN, 5 },
+        { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_MUSIC_TIMING, 5 }, { CD_PCANTHEM, 5 }, { CD_SFX, 5 }, { CD_PCSFX, 5 }, { CD_SFXALL, 5 }, { CD_PCSIREN, 5 },
         { CD_PCHORN, 5 }, { CD_ANNOUNCER, 5 }, { CD_ANNOUNCE, 5 }, { CD_VOICECLIPS, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
         { CD_CROWD_CARTVOL, 5 }, { CD_CROWD_CD, 5 }, { CD_CROWD_CDVOL, 5 }, { CD_CROWD_PC, 5 }, { CD_CROWD_PCVOL, 5 }, { CD_CROWD_REACT, 5 },
         { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 }, { 5, 6 }, { 6, 6 }, { 7, 6 }, { 8, 6 },   /* (the Sega CD's rules: cd_rows' first) */
         { CD_SCREENS, 6 }, { CD_TITLE, 6 }, { CD_INTRO, 6 }, { CD_DEDITHER, 6 }, { CD_SMOOTH, 6 }, { CD_COLOUR, 6 }, { CD_SPLIT, 6 },
         { CD_MOVIELOOK, 6 }, { CD_PHOTOS, 6 }, { CD_CAREER, 6 },
-        { CD_FIGHTCHEAT, 7 },
+        { CD_FIGHTCHEAT, 7 }, { CD_DEBUGPER, 7 },
     };
     static int order[CD_OPTS];
     int norder = 0;

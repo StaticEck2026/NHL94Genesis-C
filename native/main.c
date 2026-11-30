@@ -92,6 +92,7 @@
 #include "symbols_gen.h"
 #include "z80.h"
 #include "native.h"
+#include "debugcodes.h"
 #include "fightrate.h"
 #include "segacd.h"
 #include "announcer.h"
@@ -1069,6 +1070,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-sfx") && i + 1 < argc) { pcsfx_file = argv[++i]; rules_arg("goal_siren=1"); }   /* (RULE_SIREN: the announcer's wait for it) */
         else if (!strcmp(argv[i], "--pc-siren")) pcsiren_cli = 1;
         else if (!strcmp(argv[i], "--segacd-music")) { segacd_on = 1; segacd_set_music(1); }
+        else if (!strcmp(argv[i], "--rink-organ") && i + 1 < argc) pcsong_set_organ(atoi(argv[++i]));   /* (the Game page's Rink organ: 0 Genesis, 1 Sega CD, 2 NHL 95 PC) */
         else if (!strcmp(argv[i], "--segacd-crowd") && i + 1 < argc) { segacd_on = 1; segacd_set_crowd(atoi(argv[++i])); }
         else if (!strcmp(argv[i], "--segacd-voice") && i + 1 < argc) { segacd_on = 1; segacd_set_voice(atoi(argv[++i])); }
         else if (!strcmp(argv[i], "--crop43")) crop43 = 1;
@@ -1281,6 +1283,7 @@ int main(int argc, char **argv)
         if ((q = strstr(h, "bench:"))) holdtest_bench = atoi(q + 6);
         test_frame_hook = holdtest_frame;
     }
+    if (getenv("NHL94_DEBUG_CODES")) debugcodes_init(NULL);   /* (test aid: the Game page's debug codes at given frames, debugcodes.c) */
     if (announcer_find) { announcer_start(); announcer_wait(); fprintf(stderr, "announcer found: %d\n", announcer_found()); return !announcer_found(); }
     if (voice_dir) {
         if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
