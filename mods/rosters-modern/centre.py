@@ -111,12 +111,37 @@ def regular(solid, band, red, ice):
     H = int(np.clip(round(h / (h + f) * P), 1, P - 1))
     return P, H
 
+CIRCLE_G = 365 * SX               # (the circle's edge, the game's pixels from the centre)
+OUT_R = 139                     # (the reference's rows outside the face off circle at each end: 0-138, 861-999)
+
+def outer_line(solid):
+    """the line outside the face off circle, as the game's pixels: (P, H), a hole of H pixels every P (H 0: solid; H P: open). From
+    the reference's stretch outside the circle (both ends, read from the circle out): its period and how much of it is solid, drawn
+    evenly. Reflecting the reference past its ends instead ran its middle (inside the circle, under the logo) out to the boards, and
+    a design finer than the game's pixels came out as stray runs: solid, then double, then dashed (Abdul 2026-11-30, Buffalo and
+    Columbus)"""
+    top, bot = solid[:OUT_R][::-1], solid[1000 - OUT_R:]                         # (each from the circle out)
+    seg = top & bot if (top != bot).mean() < 0.2 else top                        # (the two ends alike: both; else the benches' side)
+    if seg.mean() >= 0.9: return 1, 0
+    if seg.mean() <= 0.1: return 1, 1
+    best, per, dipped = 0.0, OUT_R, False
+    for lag in range(4, OUT_R - 20):                                            # (the period: where the stretch is most like itself moved on,
+        x, y = seg[:-lag].astype(float), seg[lag:].astype(float)                #  after it has first been unlike: long runs are alike to
+        if x.std() == 0 or y.std() == 0: continue                               #  themselves a little way on, which is no period)
+        c = np.corrcoef(x, y)[0, 1]
+        dipped = dipped or c < 0
+        if dipped and c > best + 0.02 and c >= 0.6: best, per = c, lag
+    f = seg[OUT_R - per:].mean()                                                 # (solid, of one period)
+    P = max(3, int(round(per * SX)))
+    H = int(np.clip(round((1 - f) * P), 1, P - 1))
+    return P, H
+
 def line_tile(a, ice):
     """the red line along the game's rink as pixel art (Abdul 2026-11-29: crisp, solid or the traditional open design, never
     blurred): LINE_W of the game's pixels centred on the centre dot, LINE_H rows (the game's line and its dithered edges, all of
-    it replaced): its edges clear, its 4 middle rows the line in the reference's red, solid where the reference's line is solid
-    there, open (its outer rows only) where it is open; inside the circle, where the logo is over it, as its middle is; past the
-    reference's ends the line reflected"""
+    it replaced): its edges clear, its 4 middle rows the line in the reference's red, one even pattern along all of it (Abdul
+    2026-11-30: Buffalo's went solid, double, then dashed; Columbus's had a hole, then a pattern, then solid): solid where it is
+    solid, holes (its outer rows only) as the reference's stretch of it outside the circle has them, by regular or outer_line"""
     band = a[:, BAND[0]:BAND[1]]
     d = np.sqrt(((band - ice) ** 2).sum(-1))
     outer = np.r_[0:100, 900:1000]
@@ -127,25 +152,9 @@ def line_tile(a, ice):
     solid = np.sqrt(((band[:, mid - 3:mid + 3].mean(1) - red) ** 2).sum(-1)) < 70   # (the line's middle red: solid; else open)
     n = LINE_W * 8
     ry = np.round(C[1] + ((np.arange(n) + 0.5) / 8 - LINE_W / 2) / SX).astype(int)   # (each eighth of a game pixel's reference row)
-    while (ry < 0).any() or (ry > 999).any():                                    # (reflected at the reference's ends)
-        ry = np.where(ry < 0, -ry - 1, ry); ry = np.where(ry > 999, 1999 - ry, ry)
-    full = solid[ry].reshape(LINE_W, 8).mean(1) >= 0.5
-    for _ in range(2):                                                           # (no run of a pixel or two: stray marks, not the design)
-        edges = np.flatnonzero(np.diff(full.astype(int))) + 1
-        runs = np.split(np.arange(LINE_W), edges)
-        for i, r in enumerate(runs):
-            if 0 < i < len(runs) - 1 and len(r) < 3: full[r] = full[runs[i - 1][0]]
-    reg = regular(solid, band, red, ice)
-    if not reg:                                                                  # (holes enough to be a pattern: made even)
-        edges = np.flatnonzero(np.diff(full.astype(int))) + 1
-        runs = np.split(np.arange(LINE_W), edges)[1:-1]
-        hs = [len(r) for r in runs if not full[r[0]]]; fs = [len(r) for r in runs if full[r[0]]]
-        if len(hs) >= 5 and len(fs) >= 5:
-            H = int(round(np.median(hs))); reg = (H + max(1, int(round(np.median(fs)))), H)
-    if reg:                                                                      # (an even pattern: drawn evenly, as pixel art)
-        P, H = reg
-        k = (np.arange(LINE_W) - LINE_W // 2) % P
-        full = k >= H
+    P, H = regular(solid, band, red, ice) or outer_line(solid)                 # (the pattern: even where the reference's holes are alike,
+    k = (np.arange(LINE_W) - LINE_W // 2) % P                                   #  else as its stretch outside the circle comes out)
+    full = k >= H                                                                # (one pattern from the boards to the boards, under the logo too)
     out = np.zeros((LINE_H, LINE_W, 4), np.uint8)
     c = np.r_[np.round(red).clip(0, 255), 255].astype(np.uint8)
     out[1, :] = out[LINE_H - 2, :] = c                                           # (its edges: always)
