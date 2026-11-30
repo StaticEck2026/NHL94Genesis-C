@@ -312,6 +312,8 @@ static struct {
     uint16_t vcount, scorebytes, pensum, injcnt, gmode2;
     uint8_t gmode, sfhor, puckass, penbuf[0x42];
     int goal_pending, goal_wait, goalevent, goal_ref;
+    uint8_t saved[12];                       /* (puckgoalie's big save flag, SortCords +63h, by object) */
+    int16_t carrier, pvx, pvy;               /* (the puck's carrier and its speed the frame before) */
     int fanlevel;                            /* the fan-o-meter's Crowdlevel (pccrowd_fanometer), 0 none */
     int hl, hlclock;                         /* (a highlight: gmode gmhl; its clock stopped the last frame) */
     int s3flag, periodend, period_gsp;       /* (CrowdOnStoppage's sflags3 bit 7 and periodendtime, per period) */
@@ -650,6 +652,7 @@ void pcled_tick(void)
         T.goal_pending = T.goal_ref = T.goalevent = 0;
         T.period_gsp = -1;
         T.fanlevel = 0;
+        memset(T.saved, 0, sizeof T.saved); T.carrier = -1;
         T.rnd = 0x5EED0000u ^ g.Vcount;
     } else {
         int d = (uint16_t)(g.Vcount - T.vcount);
@@ -700,7 +703,27 @@ void pcled_tick(void)
         int pen = g.PenBuf[0], minutes = 0;
         for (int i = 0; i < 0x40 && g.PenBuf[i]; i += 2) minutes |= pen_has_minutes(g.PenBuf[i]);
         if (minutes && T.s.bannermsg != -1) T.s.bannertimer = 0x50;   /* (checkfornewpen: the referee's signal) */
-        if (pen && pen != 0xE && !pc_CrowdOnStoppage(pen / 2)) close_shown();   /* (assrefwhistle) */
+        int16_t c = (int16_t)puck_carrier();
+        if (pen / 2 == 4 && c >= 0 && c < 12 && T.saved[c] && T.s.ovltimer == -1) {   /* (assrefgoalpa, RefPen 4: the goalie covers
+                                                           *  after a big save, the SAVED animation; else CrowdOnStoppage's) */
+            T.saved[c] = 0;
+            pc_LoadTeamPPV(8);
+            if (T.s.ovlseq != -1) pc_CloseTextOverlay();
+        } else if (pen && pen != 0xE && !pc_CrowdOnStoppage(pen / 2)) close_shown();   /* (assrefwhistle) */
+    }
+    {                                                     /* puckgoalie (57096): a goalie who catches a shot from the other team's
+                                                           * man (shotplayer) past 58h on the goalie's own end, the puck's |vx| + |vy|
+                                                           * over 4268h, not in a highlight (the PC's fall-back saves, slower, are not
+                                                           * the cartridge's); assgoalie clears it when he no longer has the puck */
+        int16_t c = (int16_t)puck_carrier();
+        if (c != T.carrier && c >= 0 && c < 12 && sortobj(c)->position == 0 && T.carrier < 0 && !(gmode & (1 << gmhl))) {
+            const struct SortObj *gl = sortobj(c), *sh = (int16_t)g.shotplayer >= 0 && g.shotplayer < 12 ? sortobj(g.shotplayer) : NULL;
+            T.saved[c] = sh && ((c < 6) ^ (g.shotplayer < 6)) && (sh->Ypos < 0 ? -sh->Ypos : sh->Ypos) > 0x58
+                         && ((sh->Ypos > 0) ^ ((gl->pflags & 0x80) != 0))
+                         && (T.pvx < 0 ? -T.pvx : T.pvx) + (T.pvy < 0 ? -T.pvy : T.pvy) > 0x4268;
+        }
+        for (int i = 0; i < 12; i++) if (i != c) T.saved[i] = 0;
+        T.carrier = c; T.pvx = puck->Xvel; T.pvy = puck->Yvel;
     }
     if (hor && !T.sfhor && T.s.bannertimer == 0) T.s.bannermsg = -1;   /* (chkprogress: play stopped for the penalty) */
     if (puckass != T.puckass) {
