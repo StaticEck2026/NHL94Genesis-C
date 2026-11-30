@@ -557,7 +557,7 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
         return;
     }
     if ((g.sflags & HI(sfhor)) && !(d0 & 8)) d0 = (uint16_t)((d0 + 2) & 7);
-    if (g.sflags2 & HI(sf2faceoff)) { faceoffinput(d0, d1, o); return; }
+    if (g.sflags2 & HI(sf2faceoff)) { if (hold_skip(d1)) return; faceoffinput(d0, d1, o); return; }   /* (RULE_SKIP: B or C ends NHL 95 PC's between-play, mods/hold.c) */
     if (o->pflags2 & 8) { lineinput(d0, d1, d2, o); return; }
     if (!PFLAG(o, pfjoycon)) return;
     if (onetimer_input(d1, o)) return;                    /* (RULE_ONETIMER 1: NHL 95 PC's one-timer, mods/pass.c) */

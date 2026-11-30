@@ -42,6 +42,7 @@ static struct {
     int16_t *p96[2];                          /* NHL 96 PC's: the same at RATE96 */
     long l96[2];
     int playing, which, cur;                  /* cur: the set playing, 0 NHL 95 PC's, 1 NHL 96 PC's */
+    unsigned skips;                          /* (hold_skips when it began: a skip since (RULE_SKIP) stops it, as PreGameIntro's StopDigiSample) */
     int cheer;                                /* the game frame of the anthem the crowd cheers at (the game's: its last note) */
     double at;
 } S;
@@ -802,6 +803,7 @@ static int anthem_hook(int home_art, int away_art)
     S.which = first | (first != second ? (second + 1) << 1 : 0);     /* (bit 0 the first anthem; bits 1-2: the second, +1) */
     S.playing = 1;
     S.at = 0;
+    S.skips = hold_skips();
     S.cheer = hold_anthem_frames(rules[RULE_ANTHEM], home_art) - 1;     /* (the rule's set, as the game waits: the song's last note) */
     const long *len = set ? S.l96 : S.len;
     long total = len[first] + (first != second ? len[second] : 0);
@@ -875,6 +877,7 @@ void pcsong_mix(int16_t *out, int frames, unsigned rate)
         if (!p) K.playing = 0;
         SDL_UnlockMutex(S.lock);
     }
+    if (S.playing && hold_skips() != S.skips) S.playing = 0;   /* (RULE_SKIP: the anthem skipped) */
     if (!S.playing) return;
     SDL_LockMutex(S.lock);
     int first = S.which & 1, second = S.which >> 1 ? (S.which >> 1) - 1 : -1;

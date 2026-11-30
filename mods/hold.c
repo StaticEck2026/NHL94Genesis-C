@@ -1157,6 +1157,41 @@ int hold_wait(void)
     return 0;
 }
 
+/* RULE_SKIP: NHL 95 PC's skip between plays. Its doinput (504DA) takes B or C (regd1 bits 4, 5) on a controlled player's pad while the
+ * puck is on asstab 1Ch (puckfaceoff2, the face off set up and its wait; not a penalty shot's) as introskipped, and nothing else of that
+ * press; PreGameIntro's loop (47E6B: the skate out and anthem) takes them from either pad the same way and stops its sample. Then
+ * puckfaceoff2 (51BDB) waits no more (not for the referee, the board's overlay or AllInPlace): it frees the overlay's art, clears the
+ * banner and the text lines, sets fadeinpending (the picture comes back by a fade from black) and puts every player at his spot. The
+ * announcer's queue goes on (only PreGameIntro's skip stops it).
+ * Here the hold is the same wait: the walk to the spots (sk_on) is taken to its end, the anthem's song and walk too, the announcer's
+ * wait ends (his speech goes on; one held for the goal song still comes, but play does not wait for it), the picture goes black and
+ * fades in (forceblack2, palcount 18h: the cartridge's own fade in after a face off's set up), and the host's board drops its
+ * message (pcled.c) and the anthem stops (pcsong.c) by hold_skips. All from the game's own state and pad, so every copy agrees. */
+static unsigned skips;
+unsigned hold_skips(void) { return skips; }
+int hold_skip(uint16_t d1)
+{
+    if (!RULE(RULE_SKIP) || !(d1 & 0x30) || (g.BA_PS_flags & HI(2))) return 0;   /* (B 10h, C 20h; not a penalty shot's) */
+    const struct SortObj *pk = sortobj(puckscnum);
+    if (pk->asslist[pk->assnum & 7] != pfaceoff2 || PFLAG(pk, pfna)) return 0;   /* (asstab 1Ch: the face off set up, waiting for the drop) */
+    int held = sk_on || (anth && pending) || sg.on || (pending && wanted() && (int16_t)(until - g.Vcount) > 0);
+    if (!held) return 0;
+    if (getenv("HOLDLOG")) fprintf(stderr, "hold: frame %d skipped (walk %d, anthem %d, song %d)\n", g.Vcount, sk_on, anth, sg.on);
+    if (anth && pending) {                              /* (the anthem: its song over and everyone at his spot) */
+        if (!anth_pose) anthem_pose();
+        int done = anth_len + anth_skate();
+        anth_t0 = (uint16_t)(g.Vcount - done);
+        anthem_pose();
+    }
+    if (sk_on) { sk_t0 = (uint16_t)(g.Vcount - sk_dur); skate_pose(); }   /* (the walk's last frame: all at their spots, the view on the dot) */
+    if (sg.on) sg.frames = 0;                           /* (the speech after the goal song: no wait for it) */
+    until = g.Vcount;
+    forceblack2();                                      /* (fadeinpending: black, then the fade in) */
+    g.palcount = 0x18;
+    skips++;
+    return 1;
+}
+
 void hold_reset(void) { siren.on = 0; if (sk_lock) { g.sflags &= (uint16_t)~HI(sfslock); sk_lock = 0; } sk_on = 0; sk_cap = 0; pending = 0; anth = 0; anth_pose = 0; sg.on = 0; face_set = 0; }
 
 /* The pause's state, kept in every state (native/rules.c's part): a rollback, or a machine that joins, goes on with the wait,

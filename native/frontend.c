@@ -774,6 +774,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_CUP, "cup_celebration", 4 },                  /* (NHL 95 PC's Stanley Cup presentation: mods/cup.c) */
     { RULE_PCLINES, "pc_lines", 4 },                     /* (NHL 95 PC's lines: four forward lines, three pairs: mods/pclines.c) */
     { RULE_CELEBRATE, "celebration_puck", 4 },           /* (NHL 95 PC's assscore: a celebrating skater leaves the puck: mods/cup.c) */
+    { RULE_SKIP, "skip_between_plays", 4 },              /* (NHL 95 PC's skip between plays, B or C: mods/hold.c) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_HOLD 9                                          /* (RULE_HOLD) */
@@ -794,6 +795,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_CUP 26                                          /* (RULE_CUP) */
 #define CD_PCLINES 27                                      /* (RULE_PCLINES) */
 #define CD_CELEBRATE 28                                    /* (RULE_CELEBRATE) */
+#define CD_SKIP 29                                         /* (RULE_SKIP) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1279,7 +1281,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "PC between-play pause", "Fighting", "Fight ratings", "Rink announcer: when he speaks",
                                                   "Double minors and majors", "Fake shot", "Drop pass", "Shot blocking", "Goalie saves",
-                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall", "Stanley Cup celebration", "Lines", "Celebrating with the puck" };
+                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall", "Stanley Cup celebration", "Lines", "Celebrating with the puck", "Skip between plays" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1361,7 +1363,8 @@ static void game_page_init(void)
             "A player checked over the boards at a bench. Cartridge: he flips into the boards, lies on the ice and gets up. NHL 95 PC: as in NHL 95 PC, he goes over the boards into the bench, then hops back over them onto the ice. Random: either one, picked at each fall. Which hits put a player over the bench boards stays the cartridge's. PC player sprites show NHL 95 PC's fall; the cartridge's fall keeps the cartridge's pictures.",
             "When the cup is won. Cartridge: at the final horn of the game that wins the Stanley Cup, a winning skater skates to the middle with the cup overhead. NHL 95 PC: as in NHL 95 PC, the camera goes to the bench, the winning skater nearest the bench door skates there and turns to face it, the presenter brings the cup out and hands it over, the winner lifts it and skates off with it while the presenter applauds, and his team-mates gather in the middle. The presenter shows only with PC player sprites on (the cartridge has no picture of him).",
             "How a team's lines go. Cartridge: three even strength lines (Sc1, Sc2, Chk), each with its own defence pair. NHL 95 PC: as in NHL 95 PC, four forward lines (Ln1 to Ln4) and three defence pairs; each forward line change puts the next pair on, so the pairs turn over on their own. At even strength the line change box offers A, B and C: the three forward lines not just on. Lines 1 to 3 and the pairs are the line editor's Sc1, Sc2 and Chk (their forwards, their defence), with no man on two of them: where the roster's own lines share a man, the best one left takes his place. Line 4 is the roster set's fourth line, or the best three forwards left. The computer changes lines by the PC coach: four lines when the score is close, the top lines late when behind.",
-            "The puck at the final horn of a win. Cartridge: the winner who has it keeps it while his team celebrates, and if a celebration cuts off a shot he was winding up, he cannot skate until C is pressed again. NHL 95 PC: as in NHL 95 PC, he leaves the puck where it is at the horn and skates between celebrations like the others." };
+            "The puck at the final horn of a win. Cartridge: the winner who has it keeps it while his team celebrates, and if a celebration cuts off a shot he was winding up, he cannot skate until C is pressed again. NHL 95 PC: as in NHL 95 PC, he leaves the puck where it is at the horn and skates between celebrations like the others.",
+            "Skipping the wait between plays. Off: you watch it. B or C (NHL 95 PC): as in NHL 95 PC, pressing B or C while the PC between-play pause holds the face off (the skate to the spots, the announcer, the anthem) ends it: the picture fades in with everyone at his spot and the board's message gone. The announcer finishes his line. The three stars after the game are skipped with B or C too, as in NHL 95 PC." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1501,6 +1504,8 @@ static void game_page_init(void)
     pv[2][CD_CUP] = 1;
     pv[1][CD_CELEBRATE] = 0;                                                   /* (NHL 95 PC's celebration with the puck: not the Sega CD's; on in Recommended, Abdul 2026-11-30: stuck after the horn with the puck) */
     pv[2][CD_CELEBRATE] = 1;
+    pv[1][CD_SKIP] = 0;                                                        /* (NHL 95 PC's skip between plays: not the Sega CD's; on in Recommended, Abdul 2026-11-30) */
+    pv[2][CD_SKIP] = 1;
     pv[1][CD_PCLINES] = 0;                                                     /* (NHL 95 PC's lines: not the Sega CD's; off in Recommended until Abdul tries them) */
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
@@ -1556,7 +1561,7 @@ static void game_page_init(void)
                                                "Sound", "Sega CD", "Debug" };
     static const struct { int row, group; } layout[] = {
         { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_ALTJERSEY, 0 }, { CD_PCLINES, 0 }, { CD_OLYMPICS, 0 },
-        { CD_HOLD, 1 }, { CD_PASSING, 1 }, { CD_ONETIMER, 1 }, { CD_FACEOFF, 1 }, { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 },
+        { CD_HOLD, 1 }, { CD_SKIP, 1 }, { CD_PASSING, 1 }, { CD_ONETIMER, 1 }, { CD_FACEOFF, 1 }, { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 },
         { CD_FAKESHOT + 2, 1 }, { CD_GOALIE, 1 }, { CD_PCTIMING, 1 }, { CD_BENCHFALL, 1 }, { CD_PENALTIES, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 },
         { CD_PCREF, 2 }, { CD_PCREFPHYS, 2 }, { CD_PENCALL, 2 },

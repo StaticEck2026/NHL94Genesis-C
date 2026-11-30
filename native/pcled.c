@@ -676,6 +676,15 @@ void pcled_tick(void)
         steps = d < 1 ? 1 : d > 8 ? 8 : d;
     }
     T.vcount = g.Vcount;
+    {                                                     /* (RULE_SKIP: puckfaceoff2's skip frees the overlay and clears the banner and the lines) */
+        static unsigned skips_seen;
+        if (hold_skips() != skips_seen) {
+            skips_seen = hold_skips();
+            T.s.ovltimer = T.s.ovlseq = T.s.ovlstep = T.s.bannermsg = -1;
+            T.s.bannertimer = 0;
+            clear_lines();
+        }
+    }
     if (T.period_gsp != g.gsp) {                          /* (ResetClock and the period's start: CrowdOnStoppage's two one-time sounds) */
         T.period_gsp = g.gsp;
         T.s3flag = g.gsp < 2;

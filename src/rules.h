@@ -83,6 +83,9 @@ enum {
     RULE_CELEBRATE,             /* 1: NHL 95 PC's assscore (mods/cup.c celebrate_drop): a skater who starts to celebrate with the puck (the final
                                  * horn of a win) leaves it there, puckc -1 and the puck from 18h to 1Ah; the cartridge's keeps it, and one
                                  * whose shot wind up the celebration cut off cannot skate until C is pressed again (ShotMode waits) */
+    RULE_SKIP,                  /* 1: NHL 95 PC's skip between plays (mods/hold.c hold_skip): B or C on a player's pad while the face off is set up
+                                 * and held for the PC's between-play (the skate to the spots, the announcer, the anthem) ends it at once, as
+                                 * doinput's introskipped and puckfaceoff2 do: everyone at his spot, a fade in, the board's message gone */
     RULE_COUNT
 };
 /* the original's values */
@@ -144,6 +147,10 @@ int hold_anthem_ref(int *x, int *y, int *dir, int *moving);   /* the anthem's re
 void hold_goal_after_song(int frames, struct Team *tm, int player, int a1, int a2);
 void hold_tick(void);
 int hold_wait(void);
+/* RULE_SKIP: d1 the pad's new presses (doinput's): 1 when B or C ended the between-play hold (the press is taken: nothing else
+ * sees it, as the PC's doinput returns), 0 nothing to skip. hold_skips counts the skips (the host's board and anthem stop, not the game's) */
+int hold_skip(uint16_t d1);
+unsigned hold_skips(void);
 void hold_reset(void);
 /* the pause's state (mods/hold.c) and the face off's held back assignments (src/logic.c), kept in every state: HOLD_STATE_SIZE bytes.
  * hold_state_load(NULL): none (a state from before them); -1 for bytes that are not this game's, nothing changed */
