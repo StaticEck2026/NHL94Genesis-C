@@ -124,7 +124,7 @@ def period_end():
     gsp = []
     for f in range(lo, hi + 1):
         try:
-            gsp.append(open(os.path.join(d, 'f%06d.txt' % f)).read().split()[-1])
+            gsp.append(open(os.path.join(d, "f%06d.txt" % f)).read().split()[13])
         except (OSError, IndexError):
             gsp.append('')
     k = next((i for i in range(1, len(gsp)) if gsp[i] != gsp[i - 1] and gsp[i - 1] == '0'), None)
