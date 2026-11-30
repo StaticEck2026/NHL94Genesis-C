@@ -375,6 +375,8 @@ def modern(pc, team, out, pals, names={}, season=''):
 
 CREST_FROM = {'VGK': 'home'}
 
+SUBPARTS = {'yoke_outer': {0x9F: .9, 0xA0: .8}}          # (the yoke's outer line, at the shoulders' ends)
+
 def fixes(pc, season, team, out):
     """the rows with Abdul's fixes (jerseyfixes.txt, uniforms.fix_list) over them"""
     out = list(out); hx = uniforms.hexrgb
@@ -397,7 +399,7 @@ def fixes(pc, season, team, out):
                 if part in ('pants', 'ps1', 'ps2'): cs[v - FIRST] = shade(hx(f['pants']), kk)
         for key, val in f.items():
             if key.startswith('pc.'):
-                for v, (part, kk) in PARTS.items():
+                for v, (part, kk) in list(PARTS.items()) + [(v, (p_, kk)) for p_, vs in SUBPARTS.items() for v, kk in vs.items()]:
                     if part == key[3:]: cs[v - FIRST] = shade(hx(val), kk)
         if 'crest' in f:                                 # (another jersey's crest, its colours made these: the nearest's, as light)
             src, pairs = f['crest'].split(':'); pairs = [(hx(a), hx(b)) for a, b in (p.split('>') for p in pairs.split(','))]
@@ -406,6 +408,19 @@ def fixes(pc, season, team, out):
                 for v in [c for row in CREST for c in row]:
                     c = h[2][v - FIRST]; a, b = min(pairs, key=lambda p: sum(abs(int(x) - y) for x, y in zip(c, p[0])))
                     cs[v - FIRST] = list(b)
+        if 'bold' in f:                                  # (a crest less faded, Abdul 2026-11-30: each cell the jersey's own colour it is a
+            a = float(f['bold'] or 1)                    #  blend of with the body, solid where it is at least 40% that colour; 0.5: halfway)
+            b = np.array(cs[0xA5 - FIRST], float)
+            pal = [np.array(cs[v - FIRST], float) for v in (0x99, 0x96, 0x93, 0xA8, 0xAB, 0xAE, 0x9C, 0xB4, 0xB8, 0xBB, 0x98, 0xAD)] + [np.zeros(3), np.full(3, 255.)]
+            pal = [p_ for p_ in pal if np.abs(p_ - b).sum() > 60]
+            for v in [c for row in CREST for c in row]:
+                c = np.array(cs[v - FIRST], float); best = (np.abs(c - b).sum(), b)
+                for p_ in pal:
+                    d_ = p_ - b; t = np.clip(np.dot(c - b, d_) / max(1, np.dot(d_, d_)), 0, 1)
+                    e = np.abs(c - (b + d_ * t)).sum()
+                    if e < best[0] + 1e-6 and t >= .4: best = (e, p_)
+                    elif e < best[0] and t < .4: best = (e, b)
+                cs[v - FIRST] = [int(round(x)) for x in c + (best[1] - c) * a]
         out[k] = (out[k][0], side, cs)
     return [r for r in out if r]
 

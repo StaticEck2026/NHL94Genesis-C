@@ -3,6 +3,7 @@
 # the sleeve's stripes shoulder to cuff, wA wB wC the waist's top to bottom, helmet ...) in that colour, in the PC's own shades.
 # gen.<n>=XXXX: the cartridge's colour n (uniforms: 8-9 the outer stripes, 10 the middle one, 11-13 the jersey). pants=RRGGBB: both.
 # like=TEAM:dark|light: the cartridge's and NHL 95 PC's own 1993-94 jersey of that team. cream=RRGGBB: its white made that colour.
+# bold=<k>: the PC crest less faded: its cells the jersey's own colours (k 1; slightly .5). gen.<n>=RRGGBB: the nearest cartridge colour.
 # crest=<jersey>:RRGGBB>RRGGBB,...: the PC crest of another of the team's jerseys, its colours (nearest) made these. drop: not a jersey.
 2025-26 BOS alt1 pc.helmet=000000
 2025-26 CBJ alt1 pc.sB=256294
@@ -21,3 +22,33 @@
 2026-27 MTL alt2 like=MTL:dark cream=E5D8C2
 2025-26 NJD alt1 pc.wA=000000 pc.wB=000000 pc.sB=000000 gen.10=0000
 2026-27 NJD alt1 pc.wA=000000 pc.wB=000000 pc.sB=000000 gen.10=0000
+2026-27 NYR alt1 pc.wA=C62101 pc.wB=FFFFFF pc.wC=3659C4 pc.sA=FFFFFF pc.sB=C62101 pc.sC=FFFFFF pc.kA=FFFFFF pc.kB=C62101 pc.ps1=FFFFFF pc.ps2=C62101 gen.8=0CCC gen.9=0EEE gen.10=C62101
+2026-27 NYR alt2 bold=1 pc.kA=FFFFFF pc.ps1=FFFFFF pc.ps2=C62101
+2026-27 OTT alt2 pc.sB=555555
+2026-27 PHI alt1 pc.sB=000000 pc.kA=000000
+2025-26 PIT home pc.sA=000000 pc.sB=FFFFFF pc.sC=FFBD00 pc.wA=FFFFFF pc.wB=000000 pc.wC=000000
+2026-27 PIT home pc.sA=000000 pc.sB=FFFFFF pc.sC=FFBD00 pc.wA=FFFFFF pc.wB=000000 pc.wC=000000
+2025-26 PIT alt1 bold=1 pc.sB=FFBD00 pc.wB=000000
+2026-27 PIT alt1 bold=1 pc.sB=FFBD00 pc.wB=000000
+2025-26 PIT away bold=1 pc.sA=000000 pc.sB=FFFFFF pc.sC=FFBD00 pc.wA=FFBD00 pc.wB=FFFFFF pc.wC=000000
+2026-27 PIT away bold=1 pc.sA=000000 pc.sB=FFFFFF pc.sC=FFBD00 pc.wA=FFBD00 pc.wB=FFFFFF pc.wC=000000
+2026-27 PIT alt2 bold=1 pc.yoke_outer=FFBD00 pc.sB=344073 pc.wA=FFBD00 pc.wB=7CB1DF pc.wC=7CB1DF pc.kA=FFBD00
+2026-27 SEA alt2 bold=1
+2025-26 SJS home bold=.5
+2026-27 SJS home bold=.5
+2025-26 SJS alt1 pc.sB=006778 pc.wB=006778 pc.kB=006778 gen.10=006778
+2026-27 SJS alt1 pc.sB=006778 pc.wB=006778 pc.kB=006778 gen.10=006778
+2025-26 SJS away bold=.5 pc.sB=FFFFFF
+2026-27 SJS away bold=.5 pc.sB=FFFFFF
+2025-26 STL home bold=1
+2026-27 STL home bold=1
+2025-26 STL alt1 bold=1
+2026-27 STL alt1 bold=1
+2025-26 STL away bold=1
+2026-27 STL away bold=1
+2025-26 TBL alt1 bold=1 pc.wA=FFFFFF pc.wB=FFFFFF pc.wC=3477DB
+2025-26 TBL away pc.sA=3434B8 pc.sB=3434B8 pc.sC=FFFFFF pc.wA=3434B8 pc.wB=3434B8 pc.wC=FFFFFF bold=1
+2026-27 TBL away pc.sA=3434B8 pc.sB=3434B8 pc.sC=FFFFFF pc.wA=3434B8 pc.wB=3434B8 pc.wC=FFFFFF bold=1
+2025-26 TBL alt2 bold=1
+2025-26 VAN home bold=1 pc.wA=F8F8F9 pc.wC=F8F8F9
+2026-27 VAN home bold=1 pc.wA=F8F8F9 pc.wC=F8F8F9
