@@ -463,6 +463,9 @@ def fixes(pc, season, team, out, art=None):
             px = f['crestpx'].split(',')                 #  row by row, RRGGBB each, '-' the body's colour)
             for v, h in zip([c for row in CREST for c in row], px):
                 cs[v - FIRST] = list(cs[0xA5 - FIRST]) if h == '-' else hx(h)
+        for key, v in f.items():                         # (px.XX=RRGGBB: PC colour number XX exactly that, no shading; Abdul's hand
+            if key.startswith('px.'):                    #  edits from the Studio's jersey editor, last so they win; '-' the body's)
+                cs[int(key[3:], 16) - FIRST] = list(cs[0xA5 - FIRST]) if v == '-' else hx(v)
         out[k] = (out[k][0], side, cs)
     return [r for r in out if r]
 
