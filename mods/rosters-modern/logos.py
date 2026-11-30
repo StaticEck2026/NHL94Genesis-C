@@ -124,8 +124,9 @@ def flag(svg, S=48, first=5):
 
 if __name__=='__main__':
     here=os.path.dirname(os.path.abspath(__file__))
+    import flagart                                          # (the Olympic flags: drawn for the game's pixels)
     for f in sorted(os.listdir(here+'/olympics/svg')):
-        flag(open(here+'/olympics/svg/'+f,'rb').read()).save(here+'/olympics/logos/'+f[:3]+'.png')
+        rgba, ix = flagart.flag(f[:3]); ix.save(here+'/olympics/logos/'+f[:3]+'.png'); rgba.save(here+'/olympics/logos/rgba/'+f[:3]+'.png')
     os.makedirs(W + '/logos/svg', exist_ok=True); os.chdir(W + '/logos')   # (logos/2025-26, logos/current)
     for season,q in (('2025-26','?season=20252026'),('current','')):
         os.makedirs(season,exist_ok=True)

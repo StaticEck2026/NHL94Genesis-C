@@ -129,6 +129,9 @@ def add(dst, pc):
         if pc is not None: pcj += [[abbr] + r for r in oly.pc_rows(pc, art, home, away, pants, abbr)]
         logo = A + f'logos/{abbr}.png' if abbr == 'WLD' else HERE + f'/olympics/logos/{abbr}.png'
         shutil.copy(logo, os.path.join(dst, 'art', 'logos', f'{abbr}.png'))
+        if abbr != 'WLD':                                   # (the flag in full colour too: flagart.py)
+            os.makedirs(os.path.join(dst, 'art', 'logos', 'rgba'), exist_ok=True)
+            shutil.copy(HERE + f'/olympics/logos/rgba/{abbr}.png', os.path.join(dst, 'art', 'logos', 'rgba', f'{abbr}.png'))
         from PIL import Image                               # (a plain centre ice: no NHL team's)
         ice = Image.fromarray(np.zeros((32, 48), np.uint8), 'P'); ice.putpalette(Image.open(os.path.join(dst, 'art', 'ice', 'STL.png')).getpalette())
         ice.save(os.path.join(dst, 'art', 'ice', f'{abbr}.png'))
