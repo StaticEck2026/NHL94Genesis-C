@@ -80,6 +80,9 @@ enum {
     RULE_PCLINES,               /* 1: NHL 95 PC's lines (mods/pclines.c): four forward lines and three defence pairs, a pair turning over with each
                                  * forward line change (tmlcnt); the box's A B C the forward lines not last on; the computer's CompLine and
                                  * coach (coachlinetab, UpdateCoachModes) */
+    RULE_CELEBRATE,             /* 1: NHL 95 PC's assscore (mods/cup.c celebrate_drop): a skater who starts to celebrate with the puck (the final
+                                 * horn of a win) leaves it there, puckc -1 and the puck from 18h to 1Ah; the cartridge's keeps it, and one
+                                 * whose shot wind up the celebration cut off cannot skate until C is pressed again (ShotMode waits) */
     RULE_COUNT
 };
 /* the original's values */
@@ -331,6 +334,8 @@ void cup_tick(void);
 int cup_camera(void);
 void cup_stanley(struct Team *tm, struct SortObj *o);
 void cup_score_spot(struct SortObj *o);
+/* RULE_CELEBRATE (mods/cup.c): NHL 95 PC's assscore's start: player o, if he has the puck, leaves it (assscore) */
+void celebrate_drop(struct SortObj *o);
 void cup_end(void);
 int cup_on(void);
 int cup_presenter_pc(void);

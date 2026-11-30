@@ -702,6 +702,7 @@ uint32_t AdvanceStringPtr(uint32_t list, uint16_t n);   /* a1, d0 -> a1 */
 void DoHiLights(void);
 void StartHL(struct Matchup *gs, int16_t game);         /* a0 = the game's gstruct, d1 = its number */
 void StartHL2(struct Matchup *gs, int16_t game);
+extern int (*hl_hold_hook)(void);                       /* a highlight's end waits while it returns 1 (the PC board's message) */
 
 /* ---- arena94.asm: arena / faceoff animations and ChooseSong ---- */
 void RunArenaAnim(void);
@@ -939,6 +940,9 @@ extern void (*setup_rosters_hook)(int16_t d2);
  * after team by d2; d2 0: team itself if it may be chosen, else the first that may). 0 / NULL: the cartridge's five. */
 extern uint8_t setup_extra_mode;
 extern struct Text (*setup_extra_mode_text)(void);
+/* Per. Length's extra choices (a host's debug aid): 0 none, 2 the cartridge's own 30 Seconds (3, else its secret code's) and
+ * 5 Seconds (4: period_time_hook's). NULL in the cartridge */
+extern int (*perlen_extra_hook)(void);
 extern uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 extern struct Text (*setup_continue_text)(void);          /* (the host's Continue Playoffs name while its own tournament is the one saved: host NULL for the cartridge's) */
 void PrintOptionNames(void);
@@ -1125,6 +1129,8 @@ void DisplayPenaltyLineUp(uint16_t entry);
 void DisplayPenaltyLineDown(uint16_t entry);
 void DisplayPenaltyEntry(uint16_t at);                  /* d3 */
 void DrawScrollArrowsPenalty(void);
+/* the Playoff Stats title in its place (a host's tournament: its own name), host NULL: the cartridge's. NULL in the cartridge */
+extern struct Text (*playoff_stats_title)(void);
 void PlayoffStatsScreen(void);                          /* the player stats lists */
 void PlayerStatsScreen(struct Team *tm);                /* a2 */
 void PlayerStatsList(struct Team *tm, int playoff);     /* a2, d7 */
@@ -1177,6 +1183,7 @@ void SetMenuPrintX(void);
 int HandleMenuInput(uint16_t *d1);                      /* d1 = pad -> Z (1 = leave the menu), d1 */
 uint16_t Pausemode_Pmenu(void);                     /* -> d1 */
 uint32_t PrintMenuItem(uint32_t item);                  /* a1 -> a1 */
+extern const uint8_t *(*menu_item_text_hook)(uint32_t item);   /* (a host's own String for menu item a1, NULL the ROM's: native/olympics.c) */
 void PutTeamBlock(uint16_t off);                        /* d0 */
 void MenuWaitVblank(void);
 

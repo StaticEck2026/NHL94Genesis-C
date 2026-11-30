@@ -1712,6 +1712,7 @@ void assstanley(struct Team *tm, struct SortObj *o)
  * celebrate (the scorer pumps his arm) at a random moment. */
 void assscore(struct Team *tm, struct SortObj *o)
 {
+    if (RULE(RULE_CELEBRATE)) celebrate_drop(o);          /* (rules: NHL 95 PC's assscore, the puck left where it is, mods/cup.c) */
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
@@ -3140,6 +3141,8 @@ void EndPenaltyShotPlay(void)
  * wait for them (WaitForFaceoffLineChanges) before puckfaceoff2. */
 void puckfaceoff(struct Team *tm, struct SortObj *o)
 {
+    if ((g.gmode & (1 << gmhl)) && hl_hold_hook && hl_hold_hook()) return;   /* (a highlight with the PC board: as NHL 95 PC's
+                                                       *  assrefgoalpa, nothing moves on to the face off while its message comes up) */
     g.sflags8 &= (uint8_t)~0x10;
     if (g.gmode2 & HI(0)) {
         g.puckvx = 0;
