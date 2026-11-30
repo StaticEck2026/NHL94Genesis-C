@@ -1145,16 +1145,26 @@ static void intro_tick(void)
     }
 }
 
+/* the Sound effects row says which of its discs were not found (cartridge / Sega CD / NHL 95 PC: those choices do nothing then) */
+static void sfx_label(void)
+{
+    static char lb[96];
+    int cd = segacd_searched() && !segacd_disc(), pc = pcsfx_searched() && !pcsfx_sfx_found();
+    snprintf(lb, sizeof lb, "Sound effects%s", cd && pc ? " (no Sega CD or NHL 95 PC disc)" : cd ? " (no Sega CD disc)" : pc ? " (no NHL 95 PC disc)" : "");
+    cd_opts[CD_SFX].label = lb;
+}
+
 /* the disc's rows say so when no disc was found beside the program (they do nothing then) */
 static void cd_no_disc(void)
 {
     static int done;
     if (done || !segacd_searched()) return;
     done = 1;
+    sfx_label();
     if (segacd_disc()) return;
     static char labels[CD_OPTS][64];
     for (int k = CD_MUSIC; k <= CD_CAREER; k++) {
-        if (!cd_opts[k].label) continue;
+        if (!cd_opts[k].label || k == CD_SFX) continue;   /* (the Sound effects row's own: sfx_label) */
         snprintf(labels[k], sizeof labels[k], "%s (no disc found)", cd_opts[k].label);
         cd_opts[k].label = labels[k];
     }
@@ -1235,12 +1245,9 @@ static void pcsfx_no_file(void)
 static void pcsfx_no_progs(void)
 {
     static int done;
-    static char lb[64];
     if (done || !pcsfx_searched()) return;
     done = 1;
-    if (pcsfx_sfx_found()) return;
-    snprintf(lb, sizeof lb, "%s (no NHL 95 PC disc)", cd_opts[CD_SFX].label);
-    cd_opts[CD_SFX].label = lb;
+    sfx_label();
 }
 
 /* the anthems' row says which game's discs were not found (the other's anthems play then) */
@@ -1394,7 +1401,7 @@ static void game_page_init(void)
     cd_opts[CD_PCSIREN] = (ob_game_opt){ "pc_goal_siren", "PC goal siren", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's siren in place of the cartridge's) */
     cd_opts[CD_PCHORN] = (ob_game_opt){ "pc_period_horn", "PC end of period horn", cd_off_on, 2, 1, 0, 4 };
     static const char *const pcsfx_vals[2] = { "Cartridge", "NHL 95 PC" };
-    cd_opts[CD_PCSFX] = (ob_game_opt){ "pc_sfx", "Sound effects", pcsfx_vals, 2, 0, 0, 4 };   /* (NHL 95 PC's hits, boards, posts, puck, skates and whistles) */
+    cd_opts[CD_PCSFX] = (ob_game_opt){ "pc_sfx", NULL, pcsfx_vals, 2, 0, 0, 4 };   /* (no row: the Sound effects row's NHL 95 PC, kept for an older ini) */   /* (NHL 95 PC's hits, boards, posts, puck, skates and whistles) */
     cd_opts[CD_PCSPR] = (ob_game_opt){ "pc_sprites", "PC player sprites", cd_off_on, 2, 0, 0, 4 };
     cd_opts[CD_PCREF] = (ob_game_opt){ "pc_referee", "Referee on the ice", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's referee skating with the play and dropping the puck) */
     static const char *const ref_phys[3] = { "off", "visual only", "full" };   /* (an older ini's "on" is not one: the default, visual only) */
