@@ -11,4 +11,5 @@ Both files are in the retail 95 PC picture format (SHPI + SPIT RLE, read by `sha
 
 - The home men 1Dh-1Fh and 3Ch-3Eh are the same drawings as 1Ah-1Ch and 39h-3Bh: use the same picture with the home team's colours (1Ah-1Ch / 39h-3Bh are the away team's).
 - Reused, not redrawn: 757 and 789 = 773; 745 = 777; 753 = 785; 786 / 787 = 754 / 755 mirrored; 788 = 756; 816 = 802 mirrored; NHLPA 93's 381-383 and 94 SNES's 365-367 = 381-383. 716-736 are unused.
+- Crest: the front-view box men (0057-0059, for 39h-3Eh) carry the full 5x4 chest crest (192-196 / 208-212 / 224-228 / 240-244, rows 11-14, cols 5-9), as NHL 95 PC's front-facing skaters do; draw them through the crest remap like any PC skater (and `crest_flip()` when mirrored). The side-view men (0026-0028) have none, like the PC's seated man 382, and the goalies none, like the PC's goalies.
 - `banks_index.csv`: per picture, size, origin and the 95 PC frame whose header bytes were copied.
