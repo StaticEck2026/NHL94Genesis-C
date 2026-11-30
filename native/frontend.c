@@ -1388,8 +1388,8 @@ static void game_page_init(void)
     cd_opts[CD_PCREFPHYS] = (ob_game_opt){ "pc_referee_bumps", "Referee physics", ref_phys, 3, 1, 0, 4 };   /* (NHL 95 PC's checkcx for the referee: his side only, or in play) */
     static const char *const fight_cheat[2] = { "off", "on" };
     cd_opts[CD_FIGHTCHEAT] = (ob_game_opt){ "debug_fight_cheat", "Debug: typed codes", fight_cheat, 2, 0, 0, 4 };
-    static const char *const debug_per[3] = { "off", "5 seconds", "30 seconds" };
-    cd_opts[CD_DEBUGPER] = (ob_game_opt){ "debug_period", "Debug: period length", debug_per, 3, 0, 0, 4 };
+    static const char *const debug_per[2] = { "off", "on" };
+    cd_opts[CD_DEBUGPER] = (ob_game_opt){ "debug_period_lengths", "Debug: period lengths", debug_per, 2, 0, 0, 4 };
     cd_opts[CD_PCLOGO] = (ob_game_opt){ "pc_centre_logo", "Centre ice logo", cd_logo_pc, 4, 1, 0, 4 };   /* (the cartridge's crest, NHL 95 PC's, NHL 94 PC's, or the roster set's full-colour one) */
     static const char *const red_line[2] = { "Cartridge", "Realistic" };
     cd_opts[CD_ICETEXT] = (ob_game_opt){ "centre_ice_text", "Centre ice arena text", cd_off_on, 2, 0, 0, 4 };   /* (with Realistic: the arena's name round the centre ice) */
@@ -1425,7 +1425,7 @@ static void game_page_init(void)
         game_help[CD_PCSPR] = "NHL 95 PC's skaters and goalies, from your NHL 95 PC files.";
         game_help[CD_PCREF] = "A referee skating on the ice, NHL 95 PC's, from your NHL 95 PC files.";
         game_help[CD_FIGHTCHEAT] = "A debug aid: with this on, type a code on the keyboard during a game. FIGHT: the next check between two skaters starts a fight (Fighting must be on). HOMEGOAL / AWAYGOAL: a goal for that team. PSHOT: a penalty shot. PENALTY: a random minor penalty. INJURY: a random injury. Each happens once, then waits to be typed again. Off in online play.";
-        game_help[CD_DEBUGPER] = "A debug aid: every period this long (overtime too), in place of the Period Length on the setup menu. Off: the setup menu's. Off in online play.";
+        game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_PCREFPHYS] = "The referee on the ice and the play, as in NHL 95 PC. Visual only: skaters who run into him bump him aside, and play is unchanged. Full: he is in play: skaters bounce off him, the puck deflects off him, a pad player's check knocks him down, and every third knock down is a roughing penalty (a game rule: online, the host's).";
         game_help[CD_PCLOGO] = "The logo at centre ice: the cartridge's, NHL 95 PC's, or NHL 94 PC's (NHL 95's where 94 has none) from your PC game files, or Realistic: the home team's centre ice as the team paints it that season, in full colour, where the roster set has it (the cartridge's elsewhere).";
         game_help[CD_PCANTHEM] = "The national anthems before the first face off: NHL 95 PC's songs or NHL 96 PC's recordings, from your PC game discs (the other when one is missing). The crowd cheers over the last bars, as the PC's does.";

@@ -940,6 +940,9 @@ extern void (*setup_rosters_hook)(int16_t d2);
  * after team by d2; d2 0: team itself if it may be chosen, else the first that may). 0 / NULL: the cartridge's five. */
 extern uint8_t setup_extra_mode;
 extern struct Text (*setup_extra_mode_text)(void);
+/* Per. Length's extra choices (a host's debug aid): 0 none, 2 the cartridge's own 30 Seconds (3, else its secret code's) and
+ * 5 Seconds (4: period_time_hook's). NULL in the cartridge */
+extern int (*perlen_extra_hook)(void);
 extern uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 extern struct Text (*setup_continue_text)(void);          /* (the host's Continue Playoffs name while its own tournament is the one saved: host NULL for the cartridge's) */
 void PrintOptionNames(void);

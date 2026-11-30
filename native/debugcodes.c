@@ -1,5 +1,6 @@
 /* The Game page's debug aids (Abdul 2026-11-30), offline only: codes typed on the keyboard during a game, each one shot (it
- * clears once it has happened), and a short period length.
+ * clears once it has happened), and short period lengths: the setup menu's Per. Length gets 30 Seconds and 5 Seconds (Abdul
+ * 2026-11-30: the row only unlocks them; the length is picked there).
  *
  *   HOMEGOAL / AWAYGOAL   the puck put into the net that team attacks: a goal for it
  *   PSHOT                 a skater on a breakaway hooked: a penalty shot (PenShotChk), for a team at random
@@ -19,7 +20,7 @@
 #include "debugcodes.h"
 
 static SDL_atomic_t armed;                                /* (the codes typed, not yet happened: 1 << DC_...) */
-static SDL_atomic_t per_len;                              /* (the period length: 0 the game's, 1 5 seconds, 2 30 seconds) */
+static SDL_atomic_t per_len;                              /* (the debug period lengths on the setup menu: 1 on) */
 static int (*offline_fn)(void);
 
 void debugcodes_arm(int code) { SDL_AtomicSet(&armed, SDL_AtomicGet(&armed) | 1 << code); }
@@ -105,11 +106,14 @@ static void debug_frame(void)
     }
 }
 
-static uint16_t period_time(void)
+static uint16_t period_time(void)                       /* (Per. Length 4: 5 seconds; the cartridge's table ends at 3, its 30 Seconds) */
 {
-    if (offline_fn && !offline_fn()) return 0;
-    int v = SDL_AtomicGet(&per_len);
-    return v == 1 ? 5 : v == 2 ? 30 : 0;
+    return g.Optperlen == 4 ? 5 : 0;
+}
+
+static int perlen_extra(void)                            /* (30 Seconds and 5 Seconds on the setup menu: offline, the row on) */
+{
+    return SDL_AtomicGet(&per_len) && !(offline_fn && !offline_fn()) ? 2 : 0;
 }
 
 void debugcodes_init(int (*offline)(void))
@@ -117,4 +121,5 @@ void debugcodes_init(int (*offline)(void))
     offline_fn = offline;
     debug_frame_hook = debug_frame;
     period_time_hook = period_time;
+    perlen_extra_hook = perlen_extra;
 }
