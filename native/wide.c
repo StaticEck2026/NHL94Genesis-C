@@ -308,6 +308,14 @@ static int sports_line(const mdrt_vdp *v, int y, int M, const uint32_t *mid, int
         else if (x < 16 || x >= w - 16) lat[x + M] = wide_rgb(v, scout_pixel(r, x, py));
     if (!cards) {
         for (int x = 0; x < M; x++) { o[x] = lat[x]; o[w + M + x] = lat[w + M + x]; }
+        if (g.VBint == SYM_VBlank_Playoff) {              /* the playoff tree: plane A's on past the edges (the tree's sides, its own */
+            static uint8_t ai[WIDE_MAX_W];                /* 128 columns scrolled: what of it is there; Abdul 2026-11-30) */
+            wide_line(v, y, M, WIDE_A, ai);
+            for (int x = 0; x < M; x++) {
+                if (ai[x]) o[x] = wide_rgb(v, ai[x]);
+                if (ai[w + M + x]) o[w + M + x] = wide_rgb(v, ai[w + M + x]);
+            }
+        }
         return 1;
     }
     /* the player cards: below its header plain; in the header (lines 0-59, the lighter band and its
