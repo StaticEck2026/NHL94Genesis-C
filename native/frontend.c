@@ -1142,7 +1142,7 @@ static void pa_no_file(void)
     if (done || !announcer_searched()) return;
     done = 1;
     if (announcer_found()) return;
-    snprintf(label, sizeof label, "%s (no NHL 95 PC disc image found)", cd_opts[CD_ANNOUNCER].label);
+    snprintf(label, sizeof label, "%s (no NHL 95 PC disc)", cd_opts[CD_ANNOUNCER].label);
     cd_opts[CD_ANNOUNCER].label = label;
 }
 
@@ -1183,10 +1183,10 @@ static void pcspr_no_file(void)
         else if (pcspr_logos() == 1) { snprintf(lg, sizeof lg, "%s (no NHL94PC folder found)", cd_opts[CD_PCLOGO].label); cd_opts[CD_PCLOGO].label = lg; }   /* (NHL 94 PC then shows NHL 95 PC's) */
         return;
     }
-    snprintf(label, sizeof label, "%s (no NHL 95 PC disc image found)", cd_opts[CD_PCSPR].label);
+    snprintf(label, sizeof label, "%s (no NHL 95 PC disc)", cd_opts[CD_PCSPR].label);
     cd_opts[CD_PCSPR].label = label;
     static char lg2[96];
-    snprintf(lg2, sizeof lg2, "%s (no NHL 95 PC disc image found)", cd_opts[CD_PCLOGO].label);
+    snprintf(lg2, sizeof lg2, "%s (no NHL 95 PC disc)", cd_opts[CD_PCLOGO].label);
     cd_opts[CD_PCLOGO].label = lg2;
 }
 
@@ -1198,12 +1198,12 @@ static void pcsfx_no_file(void)
     if (done || !pcsfx_searched()) return;
     done = 1;
     if (pcsfx_found()) return;
-    snprintf(label[0], sizeof label[0], "%s (no NHL 95 PC disc image found)", cd_opts[CD_PCSIREN].label);
-    snprintf(label[1], sizeof label[1], "%s (no NHL 95 PC disc image found)", cd_opts[CD_PCHORN].label);
+    snprintf(label[0], sizeof label[0], "%s (no NHL 95 PC disc)", cd_opts[CD_PCSIREN].label);
+    snprintf(label[1], sizeof label[1], "%s (no NHL 95 PC disc)", cd_opts[CD_PCHORN].label);
     cd_opts[CD_PCSIREN].label = label[0];
     cd_opts[CD_PCHORN].label = label[1];
     static char lg[64];
-    snprintf(lg, sizeof lg, "%s (no NHL 95 PC disc image found)", cd_opts[CD_CROWD_PC].label);
+    snprintf(lg, sizeof lg, "%s (no NHL 95 PC disc)", cd_opts[CD_CROWD_PC].label);
     cd_opts[CD_CROWD_PC].label = lg;
 }
 static void pcsfx_no_progs(void)
@@ -1213,7 +1213,7 @@ static void pcsfx_no_progs(void)
     if (done || !pcsfx_searched()) return;
     done = 1;
     if (pcsfx_sfx_found()) return;
-    snprintf(lb, sizeof lb, "%s (no NHL 95 PC disc image found)", cd_opts[CD_PCSFX].label);
+    snprintf(lb, sizeof lb, "%s (no NHL 95 PC disc)", cd_opts[CD_PCSFX].label);
     cd_opts[CD_PCSFX].label = lb;
 }
 
@@ -1227,7 +1227,7 @@ static void pcsong_no_file(void)
     int f95 = pcsong_found95(), f96 = pcsong_found96();
     if (f95 && f96) return;
     snprintf(label, sizeof label, "%s (%s)", cd_opts[CD_PCANTHEM].label,
-             !f95 && !f96 ? "no NHL 95 or 96 PC disc image found" : !f96 ? "no NHL 96 PC disc: 95's play" : "no NHL 95 PC disc: 96's play");
+             !f95 && !f96 ? "no NHL 95 or 96 PC disc" : !f96 ? "no NHL 96 PC disc: 95's play" : "no NHL 95 PC disc: 96's play");
     cd_opts[CD_PCANTHEM].label = label;
 }
 
