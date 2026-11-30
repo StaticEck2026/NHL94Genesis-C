@@ -559,7 +559,7 @@ static int screen(void)
     song(SYM_SngEOG);
     P.up = 1;
     const char *test = getenv("OLYMPICS_TEST");            /* (a test's: each page shown 40 frames; "sim": the player's games decided too, each page in turn) */
-    int frames = 0;
+    int frames = 0, armed = 0;                            /* (armed: every button let go since the page came up) */
     for (;;) {
         waitxc1();
         if (test && ++frames == 40) {
@@ -574,12 +574,14 @@ static int screen(void)
             P.up = 1;
             continue;
         }
-        uint16_t d0, d1, d2, held, held2;
+        uint16_t d0, d1, d2, held, e1, held2;
         ReadJoy1(&d0, &d1, &d2, &held);
-        ReadJoy2(&d0, &d1, &d2, &held2);
+        ReadJoy2(&d0, &e1, &d2, &held2);
         held |= held2;
-        if (held & 0x80) break;
-        if ((held & 0xC) && T.phase != GROUPS) {
+        d1 |= e1;                                         /* (new presses only, and none until every button held into the page is let go: */
+        if (!armed) { armed = !held; continue; }          /*  a held Left / Right turned the page every frame and a held Start went on through */
+        if (d1 & 0x80) break;                             /*  the next screens: "there needs to be some input debounce when switch screens */
+        if ((d1 & 0xC) && T.phase != GROUPS) {            /*  between groups/games", Abdul 2026-11-30) */
             P.page ^= 1;
             P.up = 0;
             draw_page();
