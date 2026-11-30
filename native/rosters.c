@@ -1812,6 +1812,18 @@ static void extra_free(void)
     extra.full_gen = gen + 1;                              /* (logocolor.c: the pictures it knows are another set's now) */
 }
 
+/* (scout_city_skip) a team whose city and nickname are the same words (the national teams: "Czechia", "Czechia"): the scouting
+ * report names it once, not "the Czechia Czechia" (Abdul's glitch hunt 2026-11-29) */
+extern int (*scout_city_skip)(uint16_t team);
+static int city_is_nickname(uint16_t team)
+{
+    const struct RosterTeam *T = rosters_team(team);
+    const uint8_t *a = T->city.s, *b = T->nickname.s;
+    if (!a || !b) return 0;
+    int n = a[0] << 8 | a[1];
+    return n > 2 && n == (b[0] << 8 | b[1]) && !memcmp(a + 2, b + 2, (size_t)(n - 2));
+}
+
 /* pclines_f4_hook: the roster set's fourth line of team (mods/pclines.c), 1 when it has a whole one */
 static int f4_of(uint16_t team, uint8_t f4[3])
 {
@@ -1940,6 +1952,7 @@ static void use_built(struct built *B, const char *dir, const char *name)
     memcpy(extra.pcj, B->tables->pcj, sizeof extra.pcj);
     memcpy(extra.f4, B->tables->f4, sizeof extra.f4);
     pclines_f4_hook = f4_of;
+    scout_city_skip = city_is_nickname;
     memcpy(extra.alts, B->tables->alts, sizeof extra.alts);
     extra.full = B->tables->full;
     extra.colour_pic = B->tables->colour_pic;
