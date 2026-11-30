@@ -584,7 +584,7 @@ static void reset_all(void)
     T.goalevent = 0;
 }
 
-static int in_rink(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held()) && !(g.sflags & HI(sfpz)); }   /* (the picture: a game's frame, not the pause) */
+static int in_rink(void) { return g.demoflag && pclayers_rink(); }   /* (the picture: the rink, the pause's fades too; not the pause screen) */
 static int in_play(void) { return g.demoflag && !(g.sflags & HI(sfpz)); }   /* (setvideo's sprite pass: a game's frame being made, dfok still clear) */
 
 static int crowd_pc(void)                                 /* the PC's Crowdlevel of the cartridge's crowd (pcsfx.c's crowd bed) */
@@ -853,7 +853,7 @@ static int held_ok(const state *s) { return s->held && g.demoflag && !(g.sflags2
 static int frame_on(void)
 {
     SDL_AtomicLock(&T.lock);
-    int on = T.snap.shown && in_rink() ? 2 : held_ok(&T.snap) ? 1 : 0;
+    int on = (T.snap.shown || (T.snap.held && held_ok(&T.snap))) && in_rink() ? 2 : 0;   /* (paused: the boxes as they were, all of them: the game is still) */
     SDL_AtomicUnlock(&T.lock);
     return on;
 }
@@ -1315,8 +1315,7 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
     SDL_AtomicLock(&T.lock);
     s = T.snap;
     SDL_AtomicUnlock(&T.lock);
-    int only_boxes = !(s.shown && in_rink());              /* (the pause's fades: the clock and score boxes alone, as before it) */
-    if (only_boxes && !held_ok(&s)) return;
+    if (!(s.shown || (s.held && held_ok(&s))) || !in_rink()) return;   /* (the pause's fades: everything as before it) */
     D_pic = pic; D_pitch = pitch; D_w = w; D_h = h;
     clip(0, w, 0, h);
     for (int c = 0; c < 256; c++) gp[c] = rgb(A.pal[c]);  /* (the PC's game palette: LoadTeamPalette) */
@@ -1344,7 +1343,6 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
             else { panel_part(0, 70, b->x1 + 1 - 140, y); panel_part(250, 320, b->x1 + 1 - 70, y); }   /* (home, then away) */
         }
     }
-    if (only_boxes) return;
     for (int i = 0; i < nboxes; i++)
         if (boxes[i].kind == BX_PREFMES && boxes[i].x1 >= 0) {
             prefmes_cx = (boxes[i].x0 + boxes[i].x1 + 1) / 2; prefmes_w = w;

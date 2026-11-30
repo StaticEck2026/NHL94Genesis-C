@@ -960,6 +960,10 @@ static int faceoff_frame(int sc, const struct SortObj *q)
 static int ref_on(void) { return SDL_AtomicGet(&R.on) || rules[RULE_REFEREE]; }
 
 static int in_game(void) { return game_shown() || fade_rink; }
+/* the rink is the picture on the screen: a game's frame, one held, the pause's fade out (sfpz set, the rink still shown) or a fade
+ * of the rink's colours, never the side view (the pause screen, the penalty screen: sfhor). Every overlay goes by this one test, so
+ * none hides (and lets the cartridge's own box show) or jumps for a fade while the others stay (Abdul 2026-11-30) */
+int pclayers_rink(void) { return in_game() && !(g.sflags & HI(sfhor)); }
 
 
 /* NHL 95 PC's referee is SortCords 10h, one of the objects checkplcoll / checkcx collide: a skater (or goalie) within 10h on
@@ -2266,7 +2270,7 @@ static void logo_draw(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
 /* the flag is up: the anthem on the rink, as pcspr_present draws (its files found, a game's screen, the display on, not paused) */
 static int flag_now(const mdrt_vdp *v)
 {
-    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && in_game() && (v->s.reg[1] & 0x40) && !fade_black && !(g.sflags & HI(sfpz));   /* (not over the pause screen, Abdul 2026-11-29) */
+    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && pclayers_rink() && (v->s.reg[1] & 0x40) && !fade_black;   /* (not over the pause screen, Abdul 2026-11-29: the side view) */
 }
 
 /* the anthem's flag over the middle of the ice, between the two lines of players, waving (the PC's four pictures, each shown for two steps of 12/100 s) */

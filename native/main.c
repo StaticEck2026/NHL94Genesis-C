@@ -907,6 +907,11 @@ void native_frame_done(long frame, int wait)
         /* (before the first frame a test keeps, every frame composed all the same: the host's pictures carry state from frame
          * to frame, the fades' most of all, as in the window) */
         write_ppm(frame >= shots_from ? path : NULL);
+        if (frame >= shots_from && getenv("NHL94_SHOTS_STATE")) {   /* (a test's: each shot's game state, f*.txt: paused (sfpz), the side view (sfhor), the men in the boxes (PBnum), in a game, gmode, the clock, the period) */
+            snprintf(path, sizeof path, "%s/f%06ld.txt", shots_dir, frame);
+            FILE *st = fopen(path, "w");
+            if (st) { fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp); fclose(st); }
+        }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */
         restart_frame = -1;

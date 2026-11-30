@@ -31,4 +31,5 @@ const uint8_t *pclayers_drawn(void);
 uint32_t pclayers_unfaded(const struct mdrt_vdp *vdp, int i);
 uint32_t pclayers_faded(uint32_t c);
 int pclayers_held(void);                     /* (after pclayers_present's start) a game's frame shown again: the game took longer than a frame */
+int pclayers_rink(void);                     /* the rink is on the screen (play, a held frame, the pause's fade out, a fade of the rink): every overlay's test */
 #endif
