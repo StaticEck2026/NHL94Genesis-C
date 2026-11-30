@@ -34,6 +34,7 @@
 #include "overbar/cdimage.h"
 #include "pcled.h"
 #include "genposes.h"
+#include "classicjersey.h"
 
 #define NFRAMES 1150
 #define NTEAMS 28
@@ -605,10 +606,16 @@ static const uint8_t *jersey_colours_pc(int tm, int which, int side, int slot, u
     const uint8_t *rec = P.team[side & 1][pc_team[art]];
     uint8_t rgb[112][3];
     int rs = rosters_pc_jersey((uint16_t)tm, which, rgb);
+    int cj = rs < 0 && classicjersey_pc_has(tm, which);     /* (a classic set's jersey Abdul has edited: its own record, edited) */
+    if (cj) rs = which;
     if (rs >= 0) rec = P.team[rs][pc_team[art]];
     memcpy(pal, P.pal, 256 * 3);
     for (int c = 0; c < 64; c++)
         for (int k = 0; k < 3; k++) { int v = rec[c * 3 + k] & 63; pal[0x80 + c][k] = (uint8_t)(v << 2 | v >> 4); }
+    if (cj) {
+        for (int v = 0x90; v < 256; v++) memcpy(rgb[v - 0x90], rec[192 + v] >= 0x80 ? pal[rec[192 + v]] : pal[0], 3);
+        classicjersey_pc(tm, which, rgb);
+    }
     if (rs < 0) return rec;
     static uint8_t mine[3][448];
     uint8_t *m = mine[slot], used[64] = { 0 };
