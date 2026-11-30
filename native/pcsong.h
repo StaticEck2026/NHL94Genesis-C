@@ -17,5 +17,6 @@ int pcsong_cheer_frame(void);              /* the game frame of the anthem playi
 int pcsong_write_wav(const char *path);      /* testing: both anthems as a wav */
 void pcsong_crowd_event(int ev, int arg);   /* the game's crowd moments (native/pccrowd.c): the organ's cues at a period, a goal, a power play */
 void pcsong_song_moment(int index, int fresh);   /* the cartridge's in-game song about to start (native/pccrowd.c): its SongIndex */
+void pcsong_set_organ(int v);                /* the Game page's Rink organ: 0 the cartridge's songs, 1 the Sega CD's tracks, 2 NHL 95 PC's cues */
 void pcsong_set_music_timing(int pc);       /* the Game page's In-game music timing: 0 Genesis, 1 NHL 95 PC */
 void pcsong_rock_sync(int on);              /* (headless) the organ's cues rendered when they are needed, on the game's thread */

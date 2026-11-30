@@ -29,6 +29,8 @@ void (*stoppage_hook)(int pen);
 void (*pccrowd_hook)(int ev, int arg);
 void (*pcsfx_site_hook)(int site, int cart, int a, int b, int c);
 void (*hat_hook)(int ev, int arg);
+void (*debug_frame_hook)(void);                       /* (native/debugcodes.c: the Game page's debug codes, offline) */
+uint16_t (*period_time_hook)(void);
 void (*test_frame_hook)(void);                        /* (native/main.c, HOLDTEST: forces a goal or a penalty in a headless run) */
 int (*cd_title_hook)(int what);
 int (*cd_scout_hook)(int what);

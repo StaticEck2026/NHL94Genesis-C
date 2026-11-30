@@ -114,6 +114,8 @@ void ResetClock(void)
 /* GetPeriodTime. Return d0 = period length in seconds for the period length option */
 uint16_t GetPeriodTime(void)
 {
+    uint16_t t = period_time_hook ? period_time_hook() : 0;   /* (a host's debug period length, seconds; 0 the option's) */
+    if (t) return t;
     return periodtimes[g.Optperlen];
 }
 
@@ -189,6 +191,7 @@ void DoGameFrame(void)
     hold_tick();
     moves_frame();                                        /* (NHL 95's moves: 95G's CheckNewCarrier and shot timer, mods/moves.c) */
     if (test_frame_hook) test_frame_hook();
+    if (debug_frame_hook) debug_frame_hook();             /* (a host's debug codes: native/debugcodes.c) */
     periodicevents();
     updateplayers();
     if (RULE(RULE_STARS)) stars_tick();                   /* (rules: NHL 95 PC's three stars, mods/stars.c) */

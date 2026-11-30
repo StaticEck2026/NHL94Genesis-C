@@ -304,6 +304,8 @@ extern int (*scout_city_skip)(uint16_t team);
 enum { HAT_START, HAT_END, HAT_FRAME };
 extern void (*hat_hook)(int ev, int arg);
 extern void (*test_frame_hook)(void);
+extern void (*debug_frame_hook)(void);          /* (a host) each frame of the game: its debug codes; NULL: none */
+extern uint16_t (*period_time_hook)(void);      /* (a host) the period's length in seconds, 0: the option's; NULL: the option's */
 /* the host's way to draw a skater's sprite itself (native/pcspr.c; NULL = the cartridge's). SPR_DRAW: object sc's frame is
  * about to be written to the sprite table at screen x, y (as the table has it); a non-zero return says the host draws it over
  * the picture too, and SPR_MARK then says which table entries (sc = the first, x = how many) the frame's sprites took. SPR_BOX
