@@ -292,6 +292,9 @@ extern void (*new_playoffs_hook)(void);
  * settles a game played in place of ResolveGames (1: settled, its next game in the tree); NULL: the cartridge's (native/olympics.c) */
 extern int (*playoff_screen_hook)(void);
 extern int (*playoff_resolve_hook)(void);
+/* (a host) the scouting report's text: 1 leaves team's city out where the script names its city and then its nickname, for a team whose
+ * city is its nickname (a country: "the Czechia Czechia"); NULL: the cartridge's */
+extern int (*scout_city_skip)(uint16_t team);
 
 /* The hat trick hats (native/hats.c): a home skater's third goal starts them (HAT_START), the next face off
  * ends them (HAT_END), and each game frame steps them (HAT_FRAME, arg = the frames since the last). NULL in

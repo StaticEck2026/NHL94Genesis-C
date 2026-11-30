@@ -753,6 +753,7 @@ uint32_t InitScoutingDisplay(void)
  * the city of the team in form ($), the goalies ([ ]), the hot / cold players (< > | \), the
  * crowd record (@), the users' names (# %), nicknames (= *), arenas (^ ;) and the rosters' ends
  * (_ + { }). */
+int (*scout_city_skip)(uint16_t team);
 void UpdateScoutingDisplay(void)
 {
     if (scout_voice_left) scout_voice_left--;             /* (the disc: a frame of his voice played; called once a frame) */
@@ -861,6 +862,11 @@ void UpdateScoutingDisplay(void)
         goto put;
     }
 city:                                                     /* the team's city (the String at word 4 of its data) */
+    if (scout_city_skip && a2[1] == ' ' && (a2[2] == '=' || a2[2] == '*') && scout_city_skip(tm->tmteam)) {
+        /* (a host's: the city and the space after it left out before the nickname, for a team named the same twice) */
+        g.PlayerScrollCtr = (uint16_t)(g.PlayerScrollCtr + 2);
+        return;
+    }
     str = roster_text(&rosters_team(tm->tmteam)->city);
     goto append;
 roster:                                                   /* player d1's name in team a1's roster */
