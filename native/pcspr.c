@@ -1504,6 +1504,50 @@ void pcspr_gen_report(void)
     fprintf(stderr, "PC poses: %d frames: %d backport, %d another frame in its place, %d none\n", nb + nn + nm, nb, nn, nm);
 }
 
+/* (PCSPR_CLIPCHECK) the sprite pictures cut off where they were made (Abdul 2026-11-30: "make sure sprites don't get cut off"): each
+ * picture drawn in place of another of the same pose against that one, both put by their origins: the pixels of the source a picture
+ * leaves out. The last gaps and NHL 94 Genesis's frames in the PC's colours (XGAP, X94G: the same footprint as the cartridge's frame
+ * they replace) against the cartridge's frame; the PC's poses in the cartridge's style (GEN) against the PC's frame. One line a
+ * picture that leaves out more than a few: "clip SET frame: N of M pixels left out (rows y0-y1)". -> the pictures cut */
+static int left_out(const char *set, int num, int aw, int ah, int axo, int ayo, const uint8_t *apx, int aclear,
+                    int bw, int bh, int bxo, int byo, const uint8_t *bpx, int bclear)
+{
+    int miss = 0, all = 0, y0 = 1 << 30, y1 = -1;
+    for (int y = 0; y < bh; y++)
+        for (int x = 0; x < bw; x++) {
+            if (bpx[y * bw + x] == bclear) continue;
+            all++;
+            int ax = x - bxo + axo, ay = y - byo + ayo, hit = 0;
+            for (int dy = -1; dy <= 1 && !hit; dy++)          /* (a pixel's worth of give: a redraw may move a line by one) */
+                for (int dx = -1; dx <= 1 && !hit; dx++) {
+                    int qx = ax + dx, qy = ay + dy;
+                    hit = qx >= 0 && qy >= 0 && qx < aw && qy < ah && apx[qy * aw + qx] != aclear;
+                }
+            if (!hit) { miss++; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay; }
+        }
+    if (miss <= 3) return 0;
+    printf("clip %s %d: %d of %d pixels left out (rows %d to %d of %d)\n", set, num, miss, all, y0, y1, ah);
+    return 1;
+}
+int pcspr_clip_report(void)
+{
+    int cut = 0, seen = 0;
+    for (int fr = 1; fr < 1024; fr++) {
+        const genpic *c = genposes_cart(fr);
+        if (!c || !c->px) continue;
+        if (XG[fr].px) { seen++; cut += left_out("XGAP", fr, XG[fr].w, XG[fr].h, XG[fr].xo, XG[fr].yo, XG[fr].px, 255, c->w, c->h, c->xo, c->yo, c->px, 0); }
+        if (X94[fr].px) { seen++; cut += left_out("X94G", fr, X94[fr].w, X94[fr].h, X94[fr].xo, X94[fr].yo, X94[fr].px, 255, c->w, c->h, c->xo, c->yo, c->px, 0); }
+    }
+    for (int i = 0; genposes_have() && i < NFRAMES; i++) {
+        const genpic *gp = genposes_pc(i);
+        if (!gp || !gp->px || !P.f[i].px) continue;
+        seen++;
+        cut += left_out("GEN", i, gp->w, gp->h, gp->xo, gp->yo, gp->px, 0, P.f[i].w, P.f[i].h, P.f[i].xo, P.f[i].yo, P.f[i].px, 255);
+    }
+    printf("clip: %d of %d pictures leave out part of the frame they are drawn for\n", cut, seen);
+    return cut;
+}
+
 int pcspr_gen_found(void) { return SDL_AtomicGet(&P.searched) && genposes_have(); }
 void pcspr_ref_set(int on) { SDL_AtomicSet(&R.on, on ? 1 : 0); }
 void pcspr_ref_phys_set(int on) { SDL_AtomicSet(&R.phys, on ? 1 : 0); }
