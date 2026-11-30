@@ -526,6 +526,15 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                     else if (rmark[y][x] == 0 && ++gap > 4) break;
                 }
             }
+            /* (the line's rows share its ends: a row of the game's dashed line, its white checks a gap, stopped short and left the
+             * game's own line showing past it, Abdul: 'i can see the old one') */
+            for (int y = 0; y < h; y++) {
+                if (rxc[y] == -32768) continue;
+                int y1 = y, l = lo[y], r = hi[y];
+                while (y1 + 1 < h && rxc[y1 + 1] != -32768) { y1++; if (lo[y1] < l) l = lo[y1]; if (hi[y1] > r) r = hi[y1]; }
+                for (int k = y; k <= y1; k++) lo[k] = (short)l, hi[k] = (short)r;
+                y = y1;
+            }
             for (int i = 0; i < 64; i++) if (count[i] && (ice_idx < 0 || count[i] > count[ice_idx])) ice_idx = i;
             if (ice_idx < 0) return;
             ice_u = pclayers_unfaded(v, ice_idx);
