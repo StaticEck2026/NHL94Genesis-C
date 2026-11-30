@@ -75,6 +75,19 @@ static void fourth(const struct Team *tm, uint8_t f4[3])
 {
     if (pclines_f4_hook && pclines_f4_hook(tm->tmteam, f4)) return;
     const struct RosterTeam *T = rosters_team(tm->tmteam);
+    {                                                     /* (the set's eighth line set's forwards, none of them on lines 1-3: the
+                                                           *  1993-94 seasons' fourth line by points a game, the modern sets' F4) */
+        const uint8_t *l8 = T->lines[7];
+        int ok = 1;
+        for (int k = 3; k <= 5 && ok; k++) {
+            int s = l8[k];
+            ok = s > T->goalies && s <= T->goalies + T->forwards;
+            for (int l = 0; l < 3 && ok; l++)
+                for (int j = 3; j <= 5; j++) ok &= tm->tmlines[l][j] != s;
+            for (int j = 3; j < k; j++) ok &= l8[j] != s;
+        }
+        if (ok) { memcpy(f4, l8 + 3, 3); return; }
+    }
     int best[3] = { -1, -1, -1 }, bv[3] = { -1, -1, -1 };
     for (int i = T->goalies; i < T->goalies + T->forwards && i < T->players; i++) {
         int used = 0;
@@ -93,6 +106,43 @@ static void fourth(const struct Team *tm, uint8_t f4[3])
     }
     static const int order[3] = { 1, 0, 2 };              /* (the best at centre, then left and right wing) */
     for (int k = 0; k < 3; k++) f4[order[k]] = (uint8_t)(best[k] >= 0 ? best[k] + 1 : tm->tmlines[2][3 + order[k]]);
+}
+
+static void fourth(const struct Team *tm, uint8_t f4[3]);
+/* a man's worth for a line (fourth's sum; a defenceman's own: defence, checking, then the rest) */
+static int worth(const struct RosterPlayer *p, int d)
+{
+    const uint8_t *r = p->rating;
+    if (d) return 2 * (r[LR_DEF_AWARENESS] + r[LR_CHECKING]) + r[LR_SPEED] + r[LR_AGILITY] + r[LR_OFF_AWARENESS] + r[LR_SHOT_POWER];
+    return r[LR_OFF_AWARENESS] + r[LR_SPEED] + r[LR_AGILITY] + r[LR_SHOT_POWER] + r[LR_DEF_AWARENESS] + r[LR_CHECKING];
+}
+
+/* pclines_distinct (InitTeamLines, the rule on): the cartridge's and the Sega CD's own line sets share men (Boston's SC1 and SC2:
+ * the same pair and centre), so its lines 1-3 and pairs would too. Each man is kept on the first set that has him; a later place
+ * he holds goes to the best forward (or defenceman) on none of them, in that order. A roster set's own distinct lines (the modern
+ * sets', the 1993-94 seasons') are left as they are. Abdul 2026-11-30: "create lines for this option for every roster" */
+void pclines_distinct(struct Team *tm)
+{
+    const struct RosterTeam *T = rosters_team(tm->tmteam);
+    int f0 = T->goalies, f1 = T->goalies + T->forwards, n = T->players;
+    uint8_t used[64] = { 0 };
+    for (int l = 0; l < 3; l++)
+        for (int k = 1; k <= 5; k++) {
+            int d = k <= 2, s = tm->tmlines[l][k];
+            int ok = s >= 1 && s <= n && s <= 64 && !used[s - 1] && (d ? s - 1 >= f1 : s - 1 >= f0 && s - 1 < f1);
+            if (!ok) {
+                int best = -1, bv = -1;
+                for (int i = d ? f1 : f0; i < (d ? n : f1) && i < 64; i++) {
+                    if (used[i]) continue;
+                    int v = worth(&T->player[i], d);
+                    if (v > bv) { bv = v; best = i; }
+                }
+                if (best < 0) continue;                   /* (none left: the set keeps him) */
+                tm->tmlines[l][k] = (uint8_t)(best + 1);
+                s = best + 1;
+            }
+            used[s - 1] = 1;
+        }
 }
 
 /* the line set of forward line k with pair d (G LD RD LW C RW X) */

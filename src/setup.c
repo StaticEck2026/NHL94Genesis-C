@@ -449,6 +449,7 @@ void InitTeamLines(struct Team *tm)
     } else {
         memcpy(dst, src + 8, 14 * 4);
     }
+    if (RULE(RULE_PCLINES)) pclines_distinct(tm);         /* (rules: NHL 95 PC's lines, four forward lines and three pairs of their own) */
 }
 
 /* setup94.asm:setplayercolors. Each team's colours (team data + its palette offset) to

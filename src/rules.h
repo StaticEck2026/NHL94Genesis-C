@@ -363,6 +363,7 @@ int16_t pclines_choice(int16_t choice, int16_t d2, struct Team *tm, const uint8_
 void pclines_name(uint16_t line);
 uint16_t pclines_edit(const struct Team *tm);
 void pclines_compline(struct Team *team, struct Team *o);
+void pclines_distinct(struct Team *tm);      /* InitTeamLines: lines 1-3 and the pairs with no man twice (the cartridge's own sets share men) */
 extern int (*pclines_f4_hook)(uint16_t team, uint8_t f4[3]);
 #define PCLINES_STATE_SIZE 16
 size_t pclines_state_save(uint8_t *out);
