@@ -99,6 +99,9 @@ the other families, the most used first, the two stripes) and painted in the mod
 or darker as the PC's shade is. Numbers coloured alike on every team (skin, skates) stay. The teams that wear the
 1993-94 jerseys wear the PC's own records (its dark one home), Vancouver's black, yellow and red alternate too.
 
+Abdul's fixes from his reviews of the jerseys (`jerseyfixes.txt`: a stripe, the helmet, the pants, a crest, a jersey that is
+really the 1993-94 one) go over both: `uniforms.fixed` for `colours.csv`, `pcjerseys.fixes` for `pcjerseys.csv`.
+
 Teams whose jerseys are the same as in 1993-94 (BOS BUF CGY CHI DET EDM LAK MTL NJD NYI NYR OTT PHI TOR) use the
 cartridge's own palettes, the cartridge's dark jersey as home and its white as away (NYI with its waist stripes
 flipped). Vancouver's black, yellow and red jersey is its first alternate.

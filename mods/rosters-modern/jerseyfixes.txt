@@ -1,0 +1,23 @@
+# Abdul's fixes from his review of the jersey sheet (2026-11-30, IDs of preview v8), over the jerseys built from nhluniforms.com:
+# season team jersey, then what changes. pc.<part>=RRGGBB: NHL 95 PC's sprites, a part of the uniform (pcjerseys.PARTS: sA sB sC
+# the sleeve's stripes shoulder to cuff, wA wB wC the waist's top to bottom, helmet ...) in that colour, in the PC's own shades.
+# gen.<n>=XXXX: the cartridge's colour n (uniforms: 8-9 the outer stripes, 10 the middle one, 11-13 the jersey). pants=RRGGBB: both.
+# like=TEAM:dark|light: the cartridge's and NHL 95 PC's own 1993-94 jersey of that team. cream=RRGGBB: its white made that colour.
+# crest=<jersey>:RRGGBB>RRGGBB,...: the PC crest of another of the team's jerseys, its colours (nearest) made these. drop: not a jersey.
+2025-26 BOS alt1 pc.helmet=000000
+2025-26 CBJ alt1 pc.sB=256294
+2026-27 CBJ alt1 pc.sB=256294
+2025-26 CBJ away pc.helmet=FFFFFF
+2026-27 CBJ away pc.helmet=FFFFFF
+2025-26 CHI alt1 pc.sB=FFFFFF gen.10=0EEE
+2026-27 CHI alt1 pc.sB=FFFFFF gen.10=0EEE
+2026-27 CHI alt2 pc.sB=000000 gen.10=0222
+2025-26 COL alt2 like=QUE:dark
+2026-27 DET alt2 drop
+2025-26 LAK alt1 pc.wC=000000
+2026-27 LAK alt2 pc.wC=000000
+2026-27 LAK alt1 crest=home:000000>2A1844,383838>4F2E7E,616161>A88610,A1A1A1>D6AB14,CECECE>FCC918
+2025-26 MIN alt2 pants=034731
+2026-27 MTL alt2 like=MTL:dark cream=E5D8C2
+2025-26 NJD alt1 pc.wA=000000 pc.wB=000000 pc.sB=000000 gen.10=0000
+2026-27 NJD alt1 pc.wA=000000 pc.wB=000000 pc.sB=000000 gen.10=0000
