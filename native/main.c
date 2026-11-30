@@ -97,6 +97,7 @@
 #include "segacd.h"
 #include "announcer.h"
 #include "voiceclips.h"
+#include "classicjersey.h"
 #include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
@@ -1029,7 +1030,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--sides-shot") && i + 1 < argc) sides_shot_path = argv[++i];
         else if (!strcmp(argv[i], "--sram") && i + 1 < argc) { sram = argv[++i]; sram_given = 1; }
         else if (!strcmp(argv[i], "--rosters") && i + 1 < argc) rosters_arg = rosters_folder(argv[++i]);
-        else if (!strcmp(argv[i], "--olympics") && i + 1 < argc) olympics_set(atoi(argv[++i]));   /* (the Game page's Olympic tournament row: 0 off, 1 on) */
+        else if (!strcmp(argv[i], "--olympics") && i + 1 < argc) olympics_set(atoi(argv[++i]));
+        else if (!strcmp(argv[i], "--classic-jerseys") && i + 1 < argc) classicjersey_set(atoi(argv[++i]));   /* (the Game page's Classic jersey edits: rosters/jerseyfixes-classic.txt) */   /* (the Game page's Olympic tournament row: 0 off, 1 on) */
         else if (!strcmp(argv[i], "--export-rosters") && i + 1 < argc) export_dir = argv[++i];
         else if (!strcmp(argv[i], "--fight-ratings")) fight_report = i + 1 < argc && argv[i + 1][0] != '-' ? argv[++i] : "";
         else if (!strcmp(argv[i], "--check-rosters") && i + 1 < argc) check_dir = rosters_folder(argv[++i]);

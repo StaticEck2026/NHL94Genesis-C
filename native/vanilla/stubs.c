@@ -140,3 +140,10 @@ int voiceclips_scout_frames(int idx) { (void)idx; return 0; }
 const uint8_t *voiceclips_scout_text(int idx) { (void)idx; return NULL; }
 void voiceclips_coverage(void) {}
 int voiceclips_verify(const char *csv) { (void)csv; return 1; }
+
+/* Abdul's edits to the classic sets' jerseys (native/classicjersey.c, the Game page's "Classic jersey edits"): none, the games' own */
+#include "classicjersey.h"
+void classicjersey_set(int on) { (void)on; }
+void classicjersey_load(const char *season, const char *path, const char *const *abbr, int teams) { (void)season; (void)path; (void)abbr; (void)teams; }
+int classicjersey_pc_has(int tm, int which) { (void)tm; (void)which; return 0; }
+int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]) { (void)tm; (void)which; (void)rgb; return 0; }

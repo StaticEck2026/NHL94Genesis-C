@@ -69,6 +69,7 @@
 #include "native.h"
 #include "rosters.h"
 #include "rules.h"
+#include "classicjersey.h"
 #include "rom.h"
 #include "symbols_gen.h"
 #include "mdrt/zip.h"
@@ -1917,6 +1918,20 @@ static void classic_ice(const char *season)
     }
 }
 
+/* Abdul's edits to the classic sets' jerseys (classicjersey.c: rosters/jerseyfixes-classic.txt), for the set now in use: the
+ * cartridge's (1992-93-cart), the Sega CD's (1992-93-segacd), the built-in 1993-94 ones (1993-94); a set of its own has none */
+static void classic_jerseys(void)
+{
+    int b = builtin_of(now.dir);
+    const char *season = !now.dir[0] ? "1992-93-cart" : b == 0 ? "1992-93-segacd" : b > 0 ? "1993-94" : NULL;
+    const char *abbr[ROSTERS_MAX];
+    char path[600];
+    int n = rosters.teams < ROSTERS_MAX ? rosters.teams : ROSTERS_MAX;
+    for (int t = 0; t < n; t++) { int a = rosters_art((uint16_t)t); abbr[t] = a < CART_TEAMS ? cart_abbr[a] : NULL; }
+    snprintf(path, sizeof path, "%s/jerseyfixes-classic.txt", rosters_root());
+    classicjersey_load(season, path, abbr, n);
+}
+
 static void use_cartridge(void)
 {
     extra_free();
@@ -1930,6 +1945,7 @@ static void use_cartridge(void)
     art_map_make();
     olympics_apply();                                     /* (its draws: the Olympic tournament's none) */
     classic_ice("1992-93");                               /* (the cartridge's season) */
+    classic_jerseys();
 }
 
 static void use_built(struct built *B, const char *dir, const char *name)
@@ -1969,6 +1985,7 @@ static void use_built(struct built *B, const char *dir, const char *name)
     art_map_make();
     olympics_apply();                                     /* (the Olympic tournament's draw, when it is on) */
     if (!extra.full && is_builtin(dir)) classic_ice(builtin_of(dir) ? "1993-94" : "1992-93");   /* (the Sega CD's: the cartridge's season) */
+    classic_jerseys();
 }
 
 static atomic_flag reading = ATOMIC_FLAG_INIT;   /* (one roster set read at a time: below) */

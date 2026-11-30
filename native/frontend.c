@@ -35,6 +35,7 @@
 #include "sfxall.h"
 #include "announcer.h"
 #include "voiceclips.h"
+#include "classicjersey.h"
 #include "pcsfx.h"
 #include "debugcodes.h"
 #include "pcsong.h"
@@ -847,7 +848,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ICELINE (CD_ROWS + 48)                         /* (with Realistic centre ice: the season's centre red line, art/ice/line) */
 #define CD_DEBUGPER (CD_ROWS + 49)                       /* (debug: the period 5 or 30 seconds long; offline only: debugcodes.c) */
 #define CD_ORGAN (CD_ROWS + 50)                          /* (the rink organ's source: the cartridge's FM songs, the Sega CD's tracks, NHL 95 PC's cues: pcsong.c) */
-#define CD_OPTS (CD_ROWS + 51)
+#define CD_CLASSICJERSEY (CD_ROWS + 51)                  /* (Abdul's edits to the classic sets' jerseys, rosters/jerseyfixes-classic.txt: classicjersey.c) */
+#define CD_OPTS (CD_ROWS + 52)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -990,6 +992,7 @@ static void cd_changed(void *ctx, int index, int value)
         return;
     }
     if (index == CD_VOICECLIPS) { voiceclips_set(value); return; }
+    if (index == CD_CLASSICJERSEY) { classicjersey_set(value); return; }
     if (index == CD_PCSIREN) { pcsfx_set_goal(value); siren_rule_sync(1); return; }
     if (index == CD_PCHORN) { pcsfx_set_horn(value); return; }
     if (index == CD_PCSFX) {                              /* (not shown: an older overbar.ini's own PC row on is the Sound effects row's NHL 95 PC) */
@@ -1438,6 +1441,7 @@ static void game_page_init(void)
         game_help[CD_PCSCORE] = "With an LED Clock and score: the score box in two lines (each team and its score, as the cartridge's), or in one line as tall as the PENALTY banner. NHL 92: the cartridge's score box laid out as NHL 92's, each team's crest over its score (the away team's on the left), the crest of the jersey it wears, in full colour; with any Clock and score but NHL 95 PC, and no PC files needed.";
         game_help[CD_PCPOPUP] = "NHL 95 PC's call banners (OFFSIDE, ICING, PENALTY, FACE-OFF ...), from your NHL 95 PC disc image, in place of the text under the referee's window, and where the cartridge puts that text: under the referee, or on its line on the penalty screen.";
     cd_opts[CD_ALTJERSEY] = (ob_game_opt){ "alt_jerseys", "Alternate jerseys", cd_off_on, 2, 0, 0, 2 };   /* (the select-sides screen: Up / Down for a team's jersey) */
+    cd_opts[CD_CLASSICJERSEY] = (ob_game_opt){ "classic_jersey_edits", "Classic jersey edits", cd_off_on, 2, 0, 0, 2 };   /* (rosters/jerseyfixes-classic.txt: classicjersey.c, Abdul 2026-11-30) */
     cd_opts[CD_FULLLOGOS] = (ob_game_opt){ "full_colour_logos", "Full-colour logos", cd_off_on, 2, 0, 0, 2 };   /* (a roster set's art/logos/rgba, art/ice/rgba: logocolor.c) */
     cd_opts[CD_OLYMPICS] = (ob_game_opt){ "olympics", "Olympic tournament", cd_off_on, 2, 0, 0, 2 };   /* (New Tournament on the setup menu: olympics.c; Team 1 picks the country there, Abdul 2026-11-29) */
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
@@ -1458,6 +1462,7 @@ static void game_page_init(void)
         game_help[CD_ALTJERSEY] = "Choose each team's jersey on the select-sides screen (Up / Down): its usual one, the other team's colours of it (home or away), or a roster set's alternate jerseys.";
         game_help[CD_ICETEXT] = "With the Realistic centre ice logo: the arena's name painted round the centre ice that season (inside the faceoff circle or outside it), and the small marks with it, where the roster set has them. Off: the logo and the circle alone.";
         game_help[CD_ICELINE] = "With the Realistic centre ice logo: the centre red line as the home team's rink painted it that season (solid, dashed, open or checkered), from the boards to the boards and through the logo, where the roster set has it. Cartridge: the game's own red line.";
+        game_help[CD_CLASSICJERSEY] = "Your own edits to the classic roster sets' jerseys (the rosters folder's jerseyfixes-classic.txt, from NHL9X Studio's jersey editor): the cartridge's 1992-93 teams, the Sega CD's, and the 1993-94 sets', the Genesis colours and NHL 95 PC's. Off, or with no file: the jerseys as the games have them.";
         game_help[CD_FULLLOGOS] = "A roster set's team logos and centre ice in full colour, where the set has them: at the game's own pixels, blended into what is behind them. Off: the game's own 16-colour logos.";
         game_help[CD_OLYMPICS] = "Adds New Tournament to the setup menu's Play Mode (after Shootout): the 2026 Olympic men's tournament (Team 1 picks the country there), with a roster set that has the Olympic teams (2025-26 Opening Night or Trade Deadline): the 2026 format, every game a single game: three groups of four (3 points a win, 2 an overtime win, 1 an overtime loss), the twelve seeded on the groups, qualification (5 v 12 ... 8 v 9; the top four have a bye), quarterfinals, semifinals, and the bronze and gold medal games. Its own page between games: the group tables and the knockout games, with flags. New Playoffs stays the NHL's. Off: the cartridge's menu.";
     segacd_start();
@@ -1538,6 +1543,7 @@ static void game_page_init(void)
     pv[1][CD_ALTJERSEY] = 0;                                                   /* (not the disc's; on in Recommended: it changes nothing until a jersey is picked) */
     pv[2][CD_ALTJERSEY] = 1;
     pv[0][CD_FULLLOGOS] = pv[1][CD_FULLLOGOS] = 0; pv[2][CD_FULLLOGOS] = 1;
+    pv[0][CD_CLASSICJERSEY] = pv[1][CD_CLASSICJERSEY] = 0; pv[2][CD_CLASSICJERSEY] = 1;   /* (the games' own jerseys in Cartridge and Sega CD; the edits in Recommended) */
     pv[0][CD_ICETEXT] = pv[1][CD_ICETEXT] = 0; pv[2][CD_ICETEXT] = 1;         /* (the arena's name and the season's red line in Recommended) */
     pv[0][CD_ICELINE] = pv[1][CD_ICELINE] = 0; pv[2][CD_ICELINE] = 1;   /* (the game's own logos in Cartridge and Sega CD; full colour in Recommended) */
     pv[0][CD_OLYMPICS] = pv[1][CD_OLYMPICS] = pv[2][CD_OLYMPICS] = 0;          /* (a choice of team, not a look: off until one is picked) */
@@ -1560,7 +1566,7 @@ static void game_page_init(void)
     static const char *const group_names[8] = { "Rosters", "Gameplay", "Referee", "Players and rink", "Scoreboard and presentation",
                                                "Sound", "Sega CD", "Debug" };
     static const struct { int row, group; } layout[] = {
-        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_ALTJERSEY, 0 }, { CD_PCLINES, 0 }, { CD_OLYMPICS, 0 },
+        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_ALTJERSEY, 0 }, { CD_CLASSICJERSEY, 0 }, { CD_PCLINES, 0 }, { CD_OLYMPICS, 0 },
         { CD_HOLD, 1 }, { CD_SKIP, 1 }, { CD_PASSING, 1 }, { CD_ONETIMER, 1 }, { CD_FACEOFF, 1 }, { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 },
         { CD_FAKESHOT + 2, 1 }, { CD_GOALIE, 1 }, { CD_PCTIMING, 1 }, { CD_BENCHFALL, 1 }, { CD_PENALTIES, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 },
