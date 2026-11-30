@@ -78,6 +78,10 @@ logocolortest: build/nhl94$(EXE)
 fadetest: build/nhl94$(EXE)
 	$(PY) tools/fadetest.py
 
+# pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
+pausetest: build/nhl94$(EXE)
+	$(PY) tools/pausetest.py
+
 # the new voice clips (native/voiceclips.c): a made-up clips folder, bank and disc (tools/voicetest.py)
 voicetest: build/nhl94$(EXE)
 	$(PY) tools/voicetest.py

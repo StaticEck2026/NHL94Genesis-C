@@ -36,10 +36,13 @@ static inline int16_t view_cam(void)
     if (!view_wide()) return h;
     return h > VIEW_HPOS ? VIEW_HPOS : h < -VIEW_HPOS ? (int16_t)-VIEW_HPOS : h;
 }
-/* the shift of what is placed for 256: while the rink is up and not paused */
+/* the shift of what is placed for 256: while the rink is up (the game's 40 columns, df32c), not the side view (the pause screen, the
+ * penalty screen: sfhor). Whatever interrupt runs: the pause's fade out runs on Pausemode's (sfpz set as it starts, the rink still on
+ * the screen) and the end of a period's on the fades-only one (forceblack, vb2); going by the game's own interrupt put the windows (the
+ * face off window, the line change box, the referee's) back at their 4:3 places for those fades (Abdul 2026-11-30) */
 static inline int16_t view_shift(void)
 {
-    return view_wide() && (g.disflags & HI(df32c)) && g.VBint == SYM_VBlank && !(g.sflags & HI(sfpz)) ? VIEW_SHIFT : 0;
+    return view_wide() && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)) ? VIEW_SHIFT : 0;
 }
 /* the clock box and the score box (plane A's rows VIEW_BOX_ROW on, at the left and the right of the
  * 256 the game places them for) keep their gaps to the screen's edges in the wide view: VIEW_SHIFT
