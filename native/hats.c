@@ -22,6 +22,7 @@
 #include <sys/stat.h>
 #include "game.h"
 #include "hats.h"
+#include "pcspr.h"
 
 #define HAT_TILE  (0x70000 + 22098)         /* hat 0's tile (file offset, no header) */
 #define HAT_STRIDE 61                       /* a one tile frame: 29 bytes of header and piece, 32 of tile */
@@ -249,7 +250,7 @@ static void tile(uint32_t *pic, int w, int h, int pitch, int k, int x0, int y0, 
 
 void hats_present(uint32_t *pic, int w, int h, int pitch)
 {
-    if (!H.active || !SDL_AtomicGet(&H.on) || !SDL_AtomicGet(&H.found) || !g.demoflag || !(g.disflags & HI(dfok))) return;
+    if (!H.active || !SDL_AtomicGet(&H.on) || !SDL_AtomicGet(&H.found) || !g.demoflag || !((g.disflags & HI(dfok)) || pclayers_held())) return;
     int t = (int)g.HomeTeam;
     if (t < 0 || t >= NTEAMS) t = 0;
     uint32_t rgb[16];

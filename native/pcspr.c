@@ -639,7 +639,12 @@ static uint16_t fade_u[64];                                 /* (while fade_on) t
 /* a game's picture (the pause screen too: its rink strip has the skaters). dfok is set by each frame of play (setvideo), so a fade the
  * game waits through (back from the pause screen, the penalty screen) has it clear: fade_rink, the fade of a game's colours (the last
  * steady colours were a game's) */
-static int game_shown(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))); }
+static int game_drawn(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))); }
+/* a frame the game took too long for (a goal's frame: the summary, the board) shows the last one again, dfok still clear: a game's
+ * picture held, up to 3 frames, its colours unchanged (the overlays stayed; they went for one frame on a goal: Abdul 2026-11-30) */
+static int lag_frames = -1;
+int pclayers_held(void) { return lag_frames > 0; }
+static int game_shown(void) { return game_drawn() || pclayers_held(); }
 static int rink_seen, fade_rink;
 static uint16_t game_pal[64];                               /* (rink_seen) the game's colours */
 static uint32_t fade_level(uint32_t c)
@@ -665,6 +670,9 @@ static void fade_update(const mdrt_vdp *vdp)
     static uint16_t steady[64];                             /* the colours the last time no fade ran and they were lit */
     static int have_steady;
     int lit_cur = 0, lit_tgt = 0, lit_st = 0;
+    if (game_drawn()) lag_frames = 0;
+    else if (lag_frames >= 0 && lag_frames < 3 && g.demoflag && !(g.sflags & HI(sfhor)) && !memcmp(vdp->s.cram, game_pal, sizeof game_pal)) lag_frames++;
+    else lag_frames = -1;
     for (int i = 0; i < 64; i++)
         for (int k = 0; k < 3; k++) { lit_cur += lvl(vdp->s.cram[i], k); lit_tgt += lvl(g.palfadenew[i], k); lit_st += have_steady ? lvl(steady[i], k) : 0; }
     /* (a fade whose colours have arrived, palcount not yet run out: steady, not a fade down from the colours before it, which

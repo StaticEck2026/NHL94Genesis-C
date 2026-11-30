@@ -13,6 +13,7 @@
  * reverse angle's rink is another map) while a game's rink is up. */
 #include "benchfloor.h"
 #include "../src/game.h"
+#include "pcspr.h"
 #include <mdrt/vdp.h>
 
 static volatile int on;
@@ -99,7 +100,8 @@ static int sprite_at(const mdrt_vdp *v, int sx, int sy)
 
 static volatile int fade_rink;
 void benchfloor_fade_rink(int v) { fade_rink = v != 0; }
-static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz)) || fade_rink) && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }   /* (fade_rink: through a fade too, as white ice: Abdul) */
+static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz)) || (fade_rink && !(g.gmode & (1 << gmhl)))) && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }
+/* (fade_rink: through a fade too, as white ice: Abdul; not a highlight's set up, the screen before it still fading out) */
 
 /* for the PC's bench players (pcspr.c), drawn on the same plane B rink */
 int benchfloor_view(void) { return rink_up() && !(g.sflags4 & HI(4)); }

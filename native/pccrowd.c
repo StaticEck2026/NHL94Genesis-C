@@ -189,6 +189,26 @@ static void tick(int n)
     if (logging()) fprintf(stderr, "pccrowd: frame %ld n %d clock %d level %d smooth %d v8 %d v7 %d%s\n", f, n, (int16_t)g.gameclock, bed_level(), C.smooth, C.vol8, C.vol7, pc() ? "" : " (cartridge's)");
 }
 
+/* UpdateTextOverlay's fan-o-meter (66E06): while overlay 0 is in its first steps and Crowdlevel under 5DCh, at step 1 at
+ * least 280h, and 8 more a frame in steps 1-4, 8-12 and 17 on. With the cartridge's reactions it starts from the bed's level
+ * and the bed plays it as the anthem's cheer (also with the bed's row off): the board's sound wherever the board is up. */
+int pccrowd_fanometer(int stepidx)
+{
+    if (!C.lock) return 0;
+    SDL_LockMutex(C.lock);
+    if (pccrowd_new_frame()) {
+        if (!pc() && !C.cheer) { int l = bed_level(); if (C.level < l) C.level = l; }
+        if (C.level < 0x5DC) {
+            if (stepidx == 1 && C.level < 0x280) C.level = 0x280;
+            if ((stepidx >= 1 && stepidx < 5) || (stepidx > 7 && stepidx < 0xD) || stepidx > 0x10) C.level += 8;
+        }
+        if (!pc()) C.cheer = 1;
+    }
+    int l = C.level;
+    SDL_UnlockMutex(C.lock);
+    return l;
+}
+
 /* updatecrowdf (5C248), its crowd part, once a second */
 static void second(void)
 {

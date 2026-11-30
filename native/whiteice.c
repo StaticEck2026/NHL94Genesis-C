@@ -4,6 +4,7 @@
  * rink is on the screen (the same colour in a menu is left alone). */
 #include "whiteice.h"
 #include "../src/game.h"
+#include "pcspr.h"
 
 static volatile int on;
 
@@ -21,7 +22,7 @@ int whiteice_on(void) { return on; }
  * a game's colours the game waits through (whiteice_fade_rink: pcspr.c); the opening film has the mode without them) */
 static volatile int fade_rink;
 void whiteice_fade_rink(int v) { fade_rink = v != 0; }
-static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz)) || fade_rink) && (g.disflags & HI(df32c)); }
+static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz)) || fade_rink) && (g.disflags & HI(df32c)); }
 
 uint32_t whiteice_rgb(uint32_t c)
 {
