@@ -2466,12 +2466,19 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
         if ((fr == 103 || fr == 104) && !have_bob) fr = 0;
         int top = BENCH[k].top, bot = BENCH[k].bottom;
         if (fr == 97 || fr == 98) {                              /* standing: to the skates (the rows below are the ice's spray) */
-            const spr *s = &P.f[fr == 97 ? 380 : 381];
+            /* The PC's 97 and 98 are its whole bench on its feet, sticks and arms up (F000_149.PPV), drawn for its own taller bench.
+             * Its skaters' face-on celebration (193: the stick up, 192: both arms up) are those men one at a time, so each man
+             * cheers with them, his skates where the standing man's (380) are; 380 / 381 (the anthem's stance) only without them.
+             * Abdul 2026-11-30: the winners' bench stood as for the anthem. */
+            const spr *st = &P.f[380], *s = &P.f[fr == 97 ? 193 : 192];
+            int up = s->px && st->px && s->h > 30 ? s->h - (st->h - 30) - 30 : 0;   /* (how much taller: the raised stick) */
+            if (!s->px || s->h <= 30) { s = &P.f[fr == 97 ? 380 : 381]; up = 0; }
+            int rows = 30 + up, dx = (st->w - s->w) / 2 - 2;
             for (int m = 0; m < BN_MEN; m++)
-                for (int j = 0; j < 30 && j < s->h; j++)
+                for (int j = 0; j < rows && j < s->h; j++)
                     for (int i = 0; i < s->w; i++) {
-                        int v = s->px[j * s->w + i];
-                        if (v != 255) bn_put(ov, BN_XOFF - 2 + i, top + bn_stand_at[m] + (fr == 97 ? 2 : 0) + j, bot, BN_X0, bn_rgb(rec, pal, v));
+                        int v = s->px[j * s->w + i], r = top + bn_stand_at[m] + (fr == 97 ? 2 : 0) + j - up;
+                        if (v != 255 && r >= top - 6) bn_put(ov, BN_XOFF + dx + i, r, bot, BN_X0, bn_rgb(rec, pal, v));
                     }
             continue;
         }

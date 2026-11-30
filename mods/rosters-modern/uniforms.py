@@ -103,16 +103,43 @@ def special_rows(season, team, art):
 def names(season, team, art):
     """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
     out = {k: j['name'] for k, j in special_rows(season, team, art).items()}
-    srcs = sources(season, team, art)
+    last = None
+    if season in REMIX:                                      # (the main picture's last row: that season's Hometown Remix jersey)
+        import jerseys
+        m = jerseys.main_img(season, jerseys.NICK[team]) if team in jerseys.NICK else None
+        last = m.height // 225 - 1 if m is not None and m.height % 225 == 0 else None
     for _, k, pal in main_rows(season, team, art):          # (a main picture's alternate with a name of its own)
-        r = srcs.get(tuple(pal), {}).get('row')
+        r = (source(season, team, art, k, pal) or {}).get('row')
         if k.startswith('alt') and (season, team, r) in ALT_NAMES: out[k] = ALT_NAMES[(season, team, r)]
+        elif k.startswith('alt') and k not in out and r is not None and r == last: out[k] = REMIX[season]
     return out
+
+# the seasons whose main pictures end with the team's Hometown Remix jersey (all 32 teams in 2026-27, NHL.com; Abdul 2026-11-30)
+REMIX = {'2026-27': 'Hometown Remix'}
 
 # the main picture's alternates by name, (season, team, picture row from 0): Abdul 2026-11-29
 ALT_NAMES = {('2026-27', 'FLA', 2): 'Hometown Remix', ('2026-27', 'VGK', 2): 'Hometown Remix'}
 
+# a jersey made from a given row of the main picture (season, team): {jersey: row from 0}. Dallas 2026-27: its plain white away, its
+# neon green Hometown Remix an alternate; Detroit 2026-27: its HOCKEYTOWN crest Remix an alternate, though coloured as its home (Abdul 2026-11-30)
+ROW = {('2026-27', 'DAL'): {'away': 2, 'alt2': 3}, ('2026-27', 'DET'): {'alt2': 3}}
+
+def source(season, team, art, name, pal):
+    """the sources() entry of a jersey (by its row in ROW, else by its colours)"""
+    r = ROW.get((season, team), {}).get(name)
+    if r is None: return sources(season, team, art).get(tuple(pal))
+    j = J[season][team]['jerseys'][r]; a, b = stripes_rgb(j['body'], j['trim'])
+    return dict(body=list(j['body']), s1=list(a), s2=list(b), pants=list(j.get('pants', J[season][team]['pants'])), row=r)
+
 def main_rows(season, team, art):
+    out = main_rows0(season, team, art)
+    for k, r in ROW.get((season, team), {}).items():
+        j = J[season][team]['jerseys'][r]; pal = palette(art, j, j.get('pants', J[season][team]['pants']))
+        out = [(t, n, pal if n == k else p) for t, n, p in out]
+        if k not in [n for _, n, _ in out]: out.append((team, k, pal))
+    return out
+
+def main_rows0(season, team, art):
     home, away, alts = jerseys(season, team)
     if team in SAME:
         h, a = list(CART[(SAME[team], 'away')]), list(CART[(SAME[team], 'home')])

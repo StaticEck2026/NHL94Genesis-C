@@ -356,6 +356,31 @@ static const struct tile *placed_tile(const struct tile *const *chr, uint16_t e,
     return NULL;
 }
 
+/* a cell of a placed logo whose tile is all one colour (the buffalo's white, #339: never learnt, as plain white is everywhere,
+ * so the game's own white showed there, a square of another white): the map's character there all that colour too -> its tile */
+static const struct tile *solid_tile(const mdrt_vdp *v, const struct planes *P, uint16_t e, int plane, int x, int y)
+{
+    static struct tile one;
+    const uint8_t *b = v->s.vram + 32 * (e & 0x7FF);
+    for (int i = 1; i < 32; i++) if (b[i] != b[0]) return NULL;
+    if ((b[0] >> 4) != (b[0] & 15) || !(b[0] & 15)) return NULL;
+    int w = plane == WIDE_FROM_WINDOW ? P->ww : P->pw, h = plane == WIDE_FROM_WINDOW ? 32 : P->ph;
+    for (int i = 0; i < nplaces; i++) {
+        if (places[i].kind != KIND_LOGO || places[i].plane != plane) continue;
+        const struct shape *S = &shape[KIND_LOGO][places[i].team];
+        int cx = norm(x - places[i].ox, w), cy = norm(y - places[i].oy, h);
+        if (cx >= S->cols || cy >= S->rows) continue;
+        const struct rosters_full *F = rosters_full_colour(places[i].team, NULL);
+        if (!F || !F->has_logo) continue;
+        int same = 1;
+        for (int j = 0; j < 64 && same; j++) same = (F->logo_px[(cy * 8 + j / 8) * ART_LOGO + cx * 8 + j % 8] & 15) == (b[0] & 15);
+        if (!same) continue;
+        one = (struct tile){ KIND_LOGO, 0, (uint8_t)cx, (uint8_t)cy, (uint16_t)places[i].team, 0 };
+        return &one;
+    }
+    return NULL;
+}
+
 void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
     int want = __atomic_load_n(&on, __ATOMIC_RELAXED);
@@ -411,6 +436,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
             int px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
             uint16_t e = entry_at(v, &P, p, px >> 3, py >> 3);
             const struct tile *T = placed_tile(chr, e, p, px >> 3, py >> 3, &P);
+            if (!T) T = solid_tile(v, &P, e, p, px >> 3, py >> 3);
             if (!T || T->kind != KIND_LOGO) continue;
             int u = px & 7, vv = py & 7;                     /* (the character's own pixel: the map's flips undone) */
             if (e & 0x800) u = 7 - u;
