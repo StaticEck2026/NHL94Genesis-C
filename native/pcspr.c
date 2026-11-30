@@ -182,6 +182,58 @@ static int xbank(const char *path, spr *to, int lo, int hi)
     free(b);
     return got;
 }
+/* The last gaps (mods/pc-sprite-gaps, README.md there): XGAP.PPV, the cartridge frames whose PC frame of that number is another pose
+ * (the goalie's ready stance 539-562, his saves and stick slams 658-709, the wall jump 381-383, the board and bench hits 746-802),
+ * tagged by the cartridge's frame number; XBOX.PPV, the penalty box men, tagged by their crowd frame (26-28: 1Ah-1Ch, the side view of
+ * the box; 57-59: 39h-3Bh, the penalty screen's, facing the camera). Looked for beside X94G.PPV, in EA-NHL-Tools' pc_sprite_gaps, and
+ * in this repository's mods/pc-sprite-gaps from the program's folder or the working one; none found, nothing changes. */
+static spr XG[1024], XB[0x40];
+static int have_gap, have_xbox;
+static int gap_bank(const char *base, const char *file, spr *to, int lo, int hi)
+{
+    char path[900];
+    const char *d = genposes_dir();
+    const char *const at[] = { "%s/../ppv_banks/%s", "%s/../pc_sprite_gaps/%s" };
+    for (int k = 0; d && k < 2; k++) {
+        snprintf(path, sizeof path, at[k], d, file);
+        int n = xbank(path, to, lo, hi);
+        if (n) return n;
+    }
+    const char *const rel[] = { "%s/../mods/pc-sprite-gaps/%s", "%s/mods/pc-sprite-gaps/%s", "%s/../../mods/pc-sprite-gaps/%s" };
+    const char *const bases[] = { base ? base : ".", "." };
+    for (int b = 0; b < 2; b++)
+        for (int k = 0; k < 3; k++) {
+            snprintf(path, sizeof path, rel[k], bases[b], file);
+            int n = xbank(path, to, lo, hi);
+            if (n) return n;
+        }
+    return 0;
+}
+static void load_gaps(const char *base)
+{
+    int a = gap_bank(base, "XGAP.PPV", XG, 1, 1023), b = gap_bank(base, "XBOX.PPV", XB, 0x1A, 0x3B);
+    have_gap = a > 0;
+    have_xbox = XB[0x1A].px && XB[0x1B].px && XB[0x1C].px && XB[0x39].px && XB[0x3A].px && XB[0x3B].px;
+    if (a + b) fprintf(stderr, "PC sprites: %d of the cartridge's last frames and %d penalty box men drawn for the PC's style (pc-sprite-gaps)\n", a, b);
+}
+/* the XGAP picture for cartridge frame fr (*mirror: drawn mirrored), NULL none. The drawings it reuses: 757 and 789 are 773, 745 is
+ * 777, 753 is 785, 788 is 756; 786 and 787 are 754 and 755 mirrored, 816 is 802 mirrored */
+static const spr *gap_pic(int fr, int *mirror)
+{
+    *mirror = 0;
+    if (!have_gap || fr < 1 || fr >= 1024) return NULL;
+    switch (fr) {
+    case 757: case 789: fr = 773; break;
+    case 745: fr = 777; break;
+    case 753: fr = 785; break;
+    case 788: fr = 756; break;
+    case 786: fr = 754; *mirror = 1; break;
+    case 787: fr = 755; *mirror = 1; break;
+    case 816: fr = 802; *mirror = 1; break;
+    }
+    return XG[fr].px ? &XG[fr] : NULL;
+}
+
 static void load_x(void)
 {
     const char *d = genposes_dir();
@@ -498,6 +550,7 @@ static int finder(void *arg)
     char *base = arg;
     if (!genposes_load(base)) genposes_load(".");               /* (NHL 95 PC's poses in the cartridge's style: Abdul's backport, genposes.c) */
     load_x();                                                    /* (and the cartridge's own in the PC's colours) */
+    load_gaps(base);                                             /* (and the last gaps: mods/pc-sprite-gaps) */
     int ok = load(base, NULL) || load(".", NULL);
     if (!ok) {
         static const char *const need[1] = { "000_049.PPV" };
@@ -1202,33 +1255,62 @@ static int crest_flip(int v)
  * falls on their walls), so each is centred where the cartridge's own frame for him is. The PC tests its camera for the boxes being
  * in view; here the picture is drawn where find3d puts it, clipped to the screen, and in the cartridge frame's layer (behind the
  * skaters; the PC draws them over its rink layer). Not in the side view (the penalty screens), which the PC does not have: the
- * cartridge's frames stay. */
-static int box_man(int fr)
+ * cartridge's frames stay. Unless pc-sprite-gaps' box men are had: box_man_x. */
+static int box_push(shown b)
 {
-    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || !P.pushed || (g.sflags & HI(sfhor))) return 0;
-    if (fr < 0x1A || fr > 0x1F || !P.f[382].px) return 0;
-    const uint8_t *a1 = rom_ptr(ART(CrowdFrameList) + rd32(rom_ptr(ART(CrowdFrameList)) + 4));   /* (the cartridge's frame: its pieces' box) */
-    const uint8_t *a0 = a1 + rd16(a1 + fr * 2);
-    int n = (rd16(a1 + fr * 2 + 2) - rd16(a1 + fr * 2)) >> 3, x0 = 0x7FFF, y0 = 0x7FFF, x1 = -0x7FFF, y1 = -0x7FFF;
-    for (int k = 0; k < n; k++, a0 += 8) {
-        int sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2), w = ((a0[7] >> 2) & 3) * 8 + 8, h = (a0[7] & 3) * 8 + 8;
-        if (sx < x0) x0 = sx;
-        if (sy < y0) y0 = sy;
-        if (sx + w > x1) x1 = sx + w;
-        if (sy + h > y1) y1 = sy + h;
-    }
-    if (n <= 0) return 0;
-    const spr *s = &P.f[382];                             /* (the PC's picture centred there: its hot spot that far from its middle) */
-    int16_t x = (int16_t)((x0 + x1) / 2 - 0xC0 + s->xo - s->w / 2), y = (int16_t)(0x170 - (y0 + y1) / 2 + s->h / 2 - s->yo);
-    find3d(&x, &y, 0);
-    shown b = { .pc = 382, .x = (int16_t)(x + view_shift()), .y = y, .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
-    if (y == 0x4E20) b.pc = -1;                           /* (off the screen: the cartridge's frame is only taken out) */
     int ok = 0;
     SDL_AtomicLock(&P.lock);
     if (P.ring[0].n < NSHOW) { P.ring[0].l[P.ring[0].n++] = b; ok = 1; }
     SDL_AtomicUnlock(&P.lock);
     P.box = ok;
     return ok;
+}
+/* the box of crowd frame fr's pieces (its own coordinates), 0 none */
+static int crowd_box(int fr, int *x0, int *y0, int *x1, int *y1)
+{
+    const uint8_t *a1 = rom_ptr(ART(CrowdFrameList) + rd32(rom_ptr(ART(CrowdFrameList)) + 4));
+    const uint8_t *a0 = a1 + rd16(a1 + fr * 2);
+    int n = (rd16(a1 + fr * 2 + 2) - rd16(a1 + fr * 2)) >> 3;
+    *x0 = *y0 = 0x7FFF; *x1 = *y1 = -0x7FFF;
+    for (int k = 0; k < n; k++, a0 += 8) {
+        int sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2), w = ((a0[7] >> 2) & 3) * 8 + 8, h = (a0[7] & 3) * 8 + 8;
+        if (sx < *x0) *x0 = sx;
+        if (sy < *y0) *y0 = sy;
+        if (sx + w > *x1) *x1 = sx + w;
+        if (sy + h > *y1) *y1 = sy + h;
+    }
+    return n > 0;
+}
+/* With pc-sprite-gaps' XBOX.PPV (README.md there): the cartridge's own box men drawn in the PC's style, in both views. Each picture
+ * has the pixel footprint of the cartridge frame it stands for (its origin at its bottom centre), so it is put where that frame's
+ * pieces are: crowd_frame's (video.c) place for them, the penalty screen's frame 1Fh later (39h-3Eh, facing the camera, with the
+ * crest), the home team's men (1Dh-1Fh) the same drawings as the away team's (1Ah-1Ch) in the home colours. */
+static int box_man_x(int fr)
+{
+    int hor = (g.sflags & HI(sfhor)) != 0, cf = hor ? fr + 0x1F : fr, x0, y0, x1, y1;
+    if (!crowd_box(cf, &x0, &y0, &x1, &y1)) return 0;
+    const spr *s = &XB[(hor ? 0x39 : 0x1A) + (fr - 0x1A) % 3];
+    int16_t d4 = hor ? -0x40 : view_cam(), d5 = hor ? 0x100 : (int16_t)g.Vpos;
+    int bx = x0 + 0x70 - (d4 + 0xC0 - 0x90), by = y0 + 0x70 - (0x170 - d5 - 0x80);   /* (the frame's top left in the sprite table's terms) */
+    int sw = x1 - x0, sh = y1 - y0;
+    shown b = { .pc = 0, .ps = s, .x = (int16_t)(bx + view_shift() + sw / 2 - s->w / 2 + s->xo), .y = (int16_t)(by + sh - s->h + s->yo),
+                .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
+    if (getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: box man crowd frame %02Xh from pc-sprite-gaps at %d,%d\n", cf, b.x, b.y);
+    return box_push(b);
+}
+static int box_man(int fr)
+{
+    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || !P.pushed || fr < 0x1A || fr > 0x1F) return 0;
+    if (have_xbox) return box_man_x(fr);
+    if ((g.sflags & HI(sfhor)) || !P.f[382].px) return 0;
+    int x0, y0, x1, y1;
+    if (!crowd_box(fr, &x0, &y0, &x1, &y1)) return 0;     /* (the cartridge's frame: its pieces' box) */
+    const spr *s = &P.f[382];                             /* (the PC's picture centred there: its hot spot that far from its middle) */
+    int16_t x = (int16_t)((x0 + x1) / 2 - 0xC0 + s->xo - s->w / 2), y = (int16_t)(0x170 - (y0 + y1) / 2 + s->h / 2 - s->yo);
+    find3d(&x, &y, 0);
+    shown b = { .pc = 382, .x = (int16_t)(x + view_shift()), .y = y, .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
+    if (y == 0x4E20) b.pc = -1;                           /* (off the screen: the cartridge's frame is only taken out) */
+    return box_push(b);
 }
 
 /* The cartridge's style (gen_mode): a skater or goalie whose pose the PC game shows (pf, as the PC's sprites would) is not the one his
@@ -1322,12 +1404,20 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
         int a = faceoff_frame(sc, sortobj(sc));
         if (gm && !rules[RULE_FACEOFF]) a = -1;                 /* (the cartridge's style: its own face off, but for NHL 95 PC's, RULE_FACEOFF) */
         if (a < 0) a = board_live(sortobj(sc));
-        if (a == -2) return 0;                                  /* (the cartridge's bench fall: its own sprite) */
+        if (a == -2) { int m_; if (gm || !gap_pic(shownfr, &m_)) return 0; a = -1; }   /* (the cartridge's bench fall: its own sprite, or its pose drawn for the PC's style) */
         if (gm && a >= 0 && board_kind(sortobj(sc)->SPA) >= 0 && board_kind(sortobj(sc)->SPA) != 4 && board_kind(sortobj(sc)->SPA) != 5) a = -1;   /* (the cartridge's style: its own falls into the boards) */
         if (a >= 0) pf = a;
     }
     if (hold_anthem_time() >= 0 && sc < 12 && sortobj(sc)->position > 0) pf = idle_skater(sc, hold_anthem_time());      /* (the anthem: the PC's standing picture, number 369) */
     if (gm) return gen_take(sc, x, y, o, shownfr, pf);
+    int gmir = 0;
+    if (!xs && sc < 12 && !(hold_anthem_time() >= 0 && sortobj(sc)->position > 0)) {   /* (the cartridge's pose drawn for the PC's style: XGAP, over a PC frame of another pose) */
+        const struct SortObj *q = sortobj(sc);
+        int k = board_kind(q->SPA);
+        int pcfall = (k == 4 || k == 5) && !(g.sflags2 & HI(sf2replay)) && benchfall_pc(q);   /* (NHL 95 PC's bench fall plays the PC's own frames) */
+        if (!pcfall) xs = gap_pic(shownfr, &gmir);
+        if (xs && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d from pc-sprite-gaps%s (vblank %u)\n", sc, shownfr, gmir ? " (mirrored)" : "", (unsigned)g.Vcount);
+    }
     if (!xs && (pf < 0 || pf >= NFRAMES || !P.f[pf].px) && sc < 12 && shownfr > 0 && shownfr < 1024 && X94[shownfr].px) xs = &X94[shownfr];   /* (the cartridge's own frame in the PC's colours) */
     if (xs && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d in the PC's colours\n", sc, shownfr);
     if (xs) pf = 0;
@@ -1337,7 +1427,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     P.show[P.nshow].pc = (int16_t)pf;
     P.show[P.nshow].x = x;
     P.show[P.nshow].y = y;
-    P.show[P.nshow].flip = (o->attribute & HI(3)) != 0;
+    P.show[P.nshow].flip = ((o->attribute & HI(3)) != 0) ^ gmir;
     P.show[P.nshow].away = (sc >= 6 && sc != 12) ? 1 : 0;
     P.show[P.nshow].sc = (int16_t)sc;
     P.show[P.nshow].first = 0;

@@ -970,7 +970,13 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_ICETEXT) { logocolor_ice_text(value); return; }
     if (index == CD_ICELINE) { logocolor_ice_line(value); return; }
     if (index == CD_OLYMPICS) { olympics_set(value); return; }
-    if (index == CD_SFX) { segacd_set_sfx(value); return; }
+    if (index == CD_SFX) {                                /* (one row: the cartridge's, the Sega CD disc's or NHL 95 PC's; pc_sfx kept alike for the ini) */
+        segacd_set_sfx(value == 1);
+        if (page_setting_up && value != 2 && ob_game_get(&host, CD_PCSFX)) return;   /* (an older ini's PC row on: CD_PCSFX's turn moves it here) */
+        pcsfx_set_sfx(value == 2);
+        ob_game_set(&host, CD_PCSFX, value == 2);
+        return;
+    }
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_ANNOUNCER) {                          /* (turned on by the player while the timing says "talks over the face off": the PC's, right
                                                            * after the goal. Not when the page is set up: the row is on by default, the timing off) */
@@ -984,7 +990,10 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_VOICECLIPS) { voiceclips_set(value); return; }
     if (index == CD_PCSIREN) { pcsfx_set_goal(value); siren_rule_sync(1); return; }
     if (index == CD_PCHORN) { pcsfx_set_horn(value); return; }
-    if (index == CD_PCSFX) { pcsfx_set_sfx(value); return; }
+    if (index == CD_PCSFX) {                              /* (not shown: an older overbar.ini's own PC row on is the Sound effects row's NHL 95 PC) */
+        if (value && ob_game_get(&host, CD_SFX) != 2) { ob_game_set(&host, CD_SFX, 2); segacd_set_sfx(0); pcsfx_set_sfx(1); }
+        return;
+    }
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_HATS) { hats_set(value); return; }
@@ -1230,8 +1239,8 @@ static void pcsfx_no_progs(void)
     if (done || !pcsfx_searched()) return;
     done = 1;
     if (pcsfx_sfx_found()) return;
-    snprintf(lb, sizeof lb, "%s (no NHL 95 PC disc)", cd_opts[CD_PCSFX].label);
-    cd_opts[CD_PCSFX].label = lb;
+    snprintf(lb, sizeof lb, "%s (no NHL 95 PC disc)", cd_opts[CD_SFX].label);
+    cd_opts[CD_SFX].label = lb;
 }
 
 /* the anthems' row says which game's discs were not found (the other's anthems play then) */
@@ -1314,7 +1323,8 @@ static void game_page_init(void)
     cd_opts[CD_PHOTOS] = (ob_game_opt){ "cd_photos", "Player photos", music, 2, 0, 0, 3 };
     static const char *const career[2] = { "off", "B on a player card" };
     cd_opts[CD_CAREER] = (ob_game_opt){ "cd_career", "Career stats", career, 2, 0, 0, 3 };
-    cd_opts[CD_SFX] = (ob_game_opt){ "cd_sfx", "Sound effects", music, 2, 0, 0, 3 };
+    static const char *const sfx_from[3] = { "cartridge", "Sega CD", "NHL 95 PC" };
+    cd_opts[CD_SFX] = (ob_game_opt){ "cd_sfx", "Sound effects", sfx_from, 3, 0, 0, 3 };   /* (the PC's too: pc_sfx stays, unshown, for the ini) */
     static const char *const sfx_limit[2] = { "cartridge (limited)", "all sounds" };
     cd_opts[CD_SFXALL] = (ob_game_opt){ "sound_limit", "Sound limit", sfx_limit, 2, 0, 0, 3 };   /* (this machine's sound only) */
     cd_opts[CD_ANNOUNCER] = (ob_game_opt){ "pc_announcer", "Rink announcer", cd_off_on, 2, 1, 0, 4 };   /* (NHL 95 PC's voice: goals, penalties, the last minute, the three stars) */
@@ -1363,7 +1373,7 @@ static void game_page_init(void)
         game_help[CD_TITLE] = "The title page: the cartridge's or the disc's.";
         game_help[CD_INTRO] = "The disc's opening movie before the title.";
         game_help[CD_SPLIT] = "A side by side demo of the intro movie: the left half as the disc plays it, the right half de-dithered, colour enhanced and at 30 fps.";
-        game_help[CD_SFX] = "Sound effects: the cartridge's or the disc's.";
+        game_help[CD_SFX] = "Which game's sound effects play. Cartridge: its own. Sega CD: the disc's. NHL 95 PC: the PC game's, from its disc image, each where the PC game plays it: the checks, the boards and the glass, the posts, the puck off a body or a goalie, the stick, shots and passes, the skates, the whistle at a penalty, the penalty box's beeps and the face off's stick. The PC game's FM effects (the face off's whistle, the puck bouncing on the ice) are not played: the cartridge's stay there, as do the fights' hits. The siren, the horn and the crowd have their own rows.";
         game_help[CD_SFXALL] = "The cartridge plays at most 5 FM notes and one sample at once, songs and sound effects together: a new sound cuts an older one, and a sample is refused while a higher priority one plays (the puck pickup most often). All sounds plays every sound, with the cartridge's own instruments and samples, on more channels. Only the sound changes.";
     }
     ob_game_set_help(game_help);
@@ -1423,7 +1433,6 @@ static void game_page_init(void)
         game_help[CD_ANNOUNCER] = "NHL 95 PC's rink announcer: goals, penalties, last minute. The Sega CD's music is turned down while he speaks, and he waits for Ron Barr.";
         game_help[CD_VOICECLIPS] = "New voices (the voice-clips folder) for what the retail voices never said, inside their sentences: the rink announcer's new teams and the Olympic nations, fighting and instigating, four minutes; the highlight line's rinks and teams; and, with Ron Barr scouting voice on and the Sega CD disc, the scouting report's welcome, team and player write-ups for the 1993-94, 2025-26 and Olympic roster sets. Each follows its own voice's row, and says nothing without that voice's files. Not in online play's scouting report.";
         game_help[CD_PCSIREN] = "NHL 95 PC's goal siren, from your NHL 95 PC files, in place of the cartridge's.";
-        game_help[CD_PCSFX] = "The game's sound effects. Cartridge: its own. NHL 95 PC: the PC game's, from its disc image, each where the PC game plays it: the checks, the boards and the glass, the posts, the puck off a body or a goalie, the stick, shots and passes, the skates, the whistle at a penalty, the penalty box's beeps and the face off's stick. The PC game's FM effects (the face off's whistle, the puck bouncing on the ice) are not played: the cartridge's stay there, as do the fights' hits. The siren, the horn and the crowd have their own rows.";
         game_help[CD_PCHORN] = "NHL 95 PC's horn at the end of a period, from your NHL 95 PC files.";
         game_help[CD_PCSPR] = "NHL 95 PC's skaters and goalies, from your NHL 95 PC files.";
         game_help[CD_PCREF] = "A referee skating on the ice, NHL 95 PC's, from your NHL 95 PC files.";
@@ -1548,7 +1557,7 @@ static void game_page_init(void)
         { CD_ICETEXT, 3 }, { CD_ICELINE, 3 }, { CD_HATS, 3 },
         { CD_PCCLOCK, 4 }, { CD_PCSCORE, 4 }, { CD_PCBOARD, 4 }, { CD_PCPOPUP, 4 }, { CD_TICKER, 4 }, { CD_STARS, 4 }, { CD_CUP, 4 }, { CD_CELEBRATE, 4 },
         { CD_PCPHOTOS, 4 },
-        { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_MUSIC_TIMING, 5 }, { CD_PCANTHEM, 5 }, { CD_SFX, 5 }, { CD_PCSFX, 5 }, { CD_SFXALL, 5 }, { CD_PCSIREN, 5 },
+        { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_MUSIC_TIMING, 5 }, { CD_PCANTHEM, 5 }, { CD_SFX, 5 }, { CD_SFXALL, 5 }, { CD_PCSIREN, 5 },
         { CD_PCHORN, 5 }, { CD_ANNOUNCER, 5 }, { CD_ANNOUNCE, 5 }, { CD_VOICECLIPS, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
         { CD_CROWD_CARTVOL, 5 }, { CD_CROWD_CD, 5 }, { CD_CROWD_CDVOL, 5 }, { CD_CROWD_PC, 5 }, { CD_CROWD_PCVOL, 5 }, { CD_CROWD_REACT, 5 },
         { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 }, { 5, 6 }, { 6, 6 }, { 7, 6 }, { 8, 6 },   /* (the Sega CD's rules: cd_rows' first) */
