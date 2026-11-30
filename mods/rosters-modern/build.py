@@ -14,8 +14,8 @@ M = W + '/'
 CART = M + 'cart/'
 SETS = {'opening': ('2025-26 Opening Night', 'opening', '2025-26', 20252026),
         'deadline': ('2025-26 Trade Deadline', 'deadline', '2025-26', 20252026),
-        'opening27': ('26-27 Opening Night', 'opening27', '2026-27', 20262027),
-        'current': ('26-27 Current', 'current', '2026-27', 20262027)}
+        'opening27': ('2026-27 Opening Night', 'opening27', '2026-27', 20262027),
+        'current': ('2026-27 Current', 'current', '2026-27', 20262027)}
 ORDER = {'opening': 1, 'deadline': 2, 'opening27': 3, 'current': 4}   # (rosters.ini's order: the game's list by season, Abdul 2026-11-29)
 EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'opening27': (20252026, 20262027), 'current': (20262027, 20252026)}
 # the cartridge team whose songs, matchup colours and banner art a team borrows
