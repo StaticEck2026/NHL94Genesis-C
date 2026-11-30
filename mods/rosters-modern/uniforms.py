@@ -169,7 +169,7 @@ def fixed(season, team, rows):
         if 'cream' in f: pal[3:6] = [cream_gen(w, hexrgb(f['cream'])) for w in pal[3:6]]; pal[8:14] = [cream_gen(w, hexrgb(f['cream'])) for w in pal[8:14]]
         if 'pants' in f: pal[3], pal[4], pal[5] = pants3(hexrgb(f['pants']))
         for k, v in f.items():
-            if k.startswith('gen.'): pal[int(k[4:])] = int(v, 16)
+            if k.startswith('gen.'): pal[int(k[4:])] = q(hexrgb(v)) if len(v) == 6 else int(v, 16)   # (RRGGBB: the nearest)
         out.append((t, n, pal))
     return out
 def g2(w): return [(w & 15) * 255 / 14, ((w >> 4) & 15) * 255 / 14, ((w >> 8) & 15) * 255 / 14]
