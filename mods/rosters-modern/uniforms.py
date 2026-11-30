@@ -104,10 +104,19 @@ def names(season, team, art):
     """{altN: its name on the select-sides screen} for the special jerseys (the main picture's alternates have none: \"Alternate\")"""
     out = {k: j['name'] for k, j in special_rows(season, team, art).items()}
     srcs = sources(season, team, art)
+    last = None
+    if season in REMIX:                                      # (the main picture's last row: that season's Hometown Remix jersey)
+        import jerseys
+        m = jerseys.main_img(season, jerseys.NICK[team]) if team in jerseys.NICK else None
+        last = m.height // 225 - 1 if m is not None and m.height % 225 == 0 else None
     for _, k, pal in main_rows(season, team, art):          # (a main picture's alternate with a name of its own)
         r = srcs.get(tuple(pal), {}).get('row')
         if k.startswith('alt') and (season, team, r) in ALT_NAMES: out[k] = ALT_NAMES[(season, team, r)]
+        elif k.startswith('alt') and k not in out and r is not None and r == last: out[k] = REMIX[season]
     return out
+
+# the seasons whose main pictures end with the team's Hometown Remix jersey (all 32 teams in 2026-27, NHL.com; Abdul 2026-11-30)
+REMIX = {'2026-27': 'Hometown Remix'}
 
 # the main picture's alternates by name, (season, team, picture row from 0): Abdul 2026-11-29
 ALT_NAMES = {('2026-27', 'FLA', 2): 'Hometown Remix', ('2026-27', 'VGK', 2): 'Hometown Remix'}
