@@ -6,8 +6,8 @@ Scripts that make four roster folders for the game from the NHL's own data:
 | --- | --- | --- | --- |
 | 2025-26 Opening Night | `sets/opening` | each team's dressed players in its first 3 games of 2025-26 | 2024-25 (early 2025-26 for players new to the league) |
 | 2025-26 Trade Deadline | `sets/deadline` | the first 3 games on or after March 7, 2026 | 2025-26 to the deadline |
-| 26-27 Opening Night | `sets/opening27` | each team's dressed players in its first 3 games of 2026-27 | 2025-26 (early 2026-27 for players new to the league) |
-| 26-27 Current | `sets/current` | the last 3 games before the day it is run | the last 12 months |
+| 2026-27 Opening Night | `sets/opening27` | each team's dressed players in its first 3 games of 2026-27 | 2025-26 (early 2026-27 for players new to the league) |
+| 2026-27 Current | `sets/current` | the last 3 games before the day it is run | the last 12 months |
 
 32 NHL teams each; the two 2026-27 sets also hold the 2027 All-Star teams (below). The folders are the game's roster format (docs/ROSTERS.md): copy one into `rosters/`
 beside the game and choose it on the Rosters page, the Game page's Rosters row, or the setup menu's Rosters line.
@@ -58,7 +58,7 @@ Run them in this order from the repository's folder. Each one caches what it dow
 8b. `pcjerseys.py <NHL95.iso or a folder with HOMEPALS.BIN, AWAYPALS.BIN and the .PPV banks> <set folder> <season>`:
    `pcjerseys.csv`, every `colours.csv` jersey for NHL 95 PC's sprites (see below).
 9. `oly.py opening deadline`: adds the Olympic teams to those two sets (run it on a fresh `build.py` output).
-   26-27 Opening Night (`build.py opening27`) is the same season as Current, so it takes Current's jerseys, logos,
+   2026-27 Opening Night (`build.py opening27`) is the same season as Current, so it takes Current's jerseys, logos,
    centre ice and head shots from `sets/current` (then Deadline's and Opening's; the 25 players in none of them got
    theirs from `photos.py`); run it after Current. `stats.py`, `edge.py` and `teamstats.py` take window or set names to
    fetch only those.
