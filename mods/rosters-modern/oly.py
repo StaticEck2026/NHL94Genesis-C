@@ -17,11 +17,11 @@ O = os.path.dirname(os.path.abspath(__file__)) + '/olympics/'
 # Olympic jerseys (NHL.com, Dec 11 2025: each team's colours; Sweden's yellow, Germany's yellow away), Abdul 2026-11-29
 R, K, W_, N_ = [200, 16, 46], [17, 17, 17], [255, 255, 255], [10, 34, 80]
 NATIONS = [
-    ('CAN', 'Canada', 'DET', ([213, 43, 30], [K, W_]), (W_, [[213, 43, 30], K]), K, ([213, 43, 30], K)),
+    ('CAN', 'Canada', 'DET', ([213, 43, 30], [K, W_]), (W_, [[213, 43, 30], [213, 43, 30]]), K, ([213, 43, 30], K)),
     ('USA', 'United States', 'NYR', (N_, [W_, [190, 30, 45]]), (W_, [N_, [190, 30, 45]]), N_, (N_, [190, 30, 45])),
     ('SWE', 'Sweden', 'BUF', ([254, 204, 0], [[0, 82, 147], [0, 82, 147]]), ([0, 82, 147], [[254, 204, 0], [254, 204, 0]]), [0, 82, 147], ([0, 82, 147], [254, 204, 0])),
     ('FIN', 'Finland', 'TOR', ([0, 47, 108], [W_, W_]), (W_, [[0, 47, 108], [0, 47, 108]]), [0, 47, 108], ([0, 47, 108], [0, 94, 184])),
-    ('CZE', 'Czechia', 'WSH', ([215, 20, 26], [W_, [17, 69, 126]]), (W_, [[215, 20, 26], [17, 69, 126]]), [17, 69, 126], ([17, 69, 126], [215, 20, 26])),
+    ('CZE', 'Czechia', 'WSH', ([215, 20, 26], [W_, [17, 69, 126]]), (W_, [[17, 69, 126], [215, 20, 26]]), [17, 69, 126], ([17, 69, 126], [215, 20, 26])),
     ('SUI', 'Switzerland', 'DET', ([218, 41, 28], [W_, W_]), (W_, [[218, 41, 28], [218, 41, 28]]), [218, 41, 28], ([218, 41, 28], [218, 41, 28])),
     ('GER', 'Germany', 'BOS', ([20, 20, 20], [[255, 206, 0], [221, 0, 0]]), ([255, 206, 0], [[20, 20, 20], [221, 0, 0]]), [20, 20, 20], ([20, 20, 20], [255, 206, 0])),
     ('SVK', 'Slovakia', 'QUE', ([11, 78, 162], [W_, [238, 28, 37]]), (W_, [[11, 78, 162], [238, 28, 37]]), [11, 78, 162], ([11, 78, 162], [238, 28, 37])),
@@ -67,15 +67,43 @@ def style_rows(abbr, art, home, away, pants, ban):
     out.append([abbr, 'matchup2', ' '.join('%04X' % w for w in m2)])
     return out
 
-def pc_rows(pc, art, home, away, pants):
-    """the nation's pcjerseys.csv rows (NHL 95 PC's sprites): its art team's record nearest each jersey's lightness, recoloured"""
+# the parts the trims do not give (the 2026 Olympic jerseys: NHL.com, olympic.ca, Daily Faceoff; Abdul 2026-11-30): a jersey's
+# shoulders (yoke) where they are not its body's colour
+YOKE = {('CZE', 'home'): [17, 69, 126], ('CZE', 'away'): [215, 20, 26]}
+
+def design(abbr, name, body, trim, pants):
+    """a nation's jersey as pcjerseys.painted draws it: the body, its shoulders, the sleeves' and the waist's stripes in its two trims
+    (the first, the second, the first), the pants, the socks in the body's colour with the jersey's stripes, the helmet the pants'"""
+    t1, t2 = trim
+    st = [t1, t2, t1]
+    return dict(upper=body, sleeve=st, cuff=body, yoke=YOKE.get((abbr, name)), body=body, waist=st, pants=pants, pstripes=None,
+                sock_base=body, sock=[t1, t2], helmet=pants, piping=None)
+
+def pc_rows(pc, art, home, away, pants, abbr=None):
+    """the nation's pcjerseys.csv rows (NHL 95 PC's sprites): each part painted in the nation's colours (not the art team's design,
+    whose yoke and crest made Czechia's a Washington jersey: Abdul 2026-11-30), on the art team's record nearest its lightness,
+    the flag for the crest"""
     import pcjerseys as P
     t = P.PCN.index(art); light = [P.lum(pc.body(s, t)) for s in (0, 1)]; out = []
     for name, (b, tr) in (('home', home), ('away', away)):
-        src = dict(body=b, s1=tr[0], s2=tr[1], pants=pants)
         side = min((0, 1), key=lambda s: abs(light[s] - P.lum(b)))
-        out.append([name, 'home' if side == 0 else 'away', ' '.join('%02X%02X%02X' % tuple(c) for c in P.recolour(pc, art, side, src))])
+        cs = P.painted(pc, art, side, design(abbr, name, b, tr, pants))
+        c = flag_crest(abbr, b) if abbr else None
+        if c is not None:
+            for r in range(4):
+                for k in range(5): cs[P.CREST[r][k] - P.FIRST] = [int(round(x)) for x in c[r, k]]
+        out.append([name, 'home' if side == 0 else 'away', ' '.join('%02X%02X%02X' % tuple(c) for c in cs)])
     return out
+
+def flag_crest(abbr, body):
+    """the chest's 5 x 4 crest from the nation's flag (olympics/logos), as pcjerseys.crest averages a logo"""
+    import pcjerseys as P, tempfile
+    f = O + 'logos/' + abbr + '.png'
+    if not os.path.exists(f): return None
+    with tempfile.TemporaryDirectory() as d:
+        for sub in ('dark', 'rgba'):
+            os.makedirs(os.path.join(d, 'art', 'logos', sub)); shutil.copy(f, os.path.join(d, 'art', 'logos', sub, abbr + '.png'))
+        return P.crest(d, abbr, 'home', body)
 
 def restyle(dst, pc=None):
     """an existing set's nations (teams.csv's art and songs, colours.csv's rows, pcjerseys.csv's rows with pc) from NATIONS, in place"""
@@ -95,7 +123,7 @@ def restyle(dst, pc=None):
         path = os.path.join(dst, 'pcjerseys.csv'); rows = list(csv.reader(open(path))); h = rows[0]
         keep = [r for r in rows[1:] if r and r[0] not in N]
         for a, n in N.items():
-            keep += [[a] + r for r in pc_rows(pc, n[2], n[3], n[4], n[5])]
+            keep += [[a] + r for r in pc_rows(pc, n[2], n[3], n[4], n[5], a)]
         csv.writer(open(path, 'w', newline='')).writerows([h] + keep)
 
 
