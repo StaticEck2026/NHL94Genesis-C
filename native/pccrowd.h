@@ -8,3 +8,4 @@ void pccrowd_audio(int frames, unsigned rate);   /* (the sound's thread, from pc
 unsigned pccrowd_rand(unsigned n);           /* 0 .. n-1, from the game's state (a host draw: the game's own is never touched) */
 int pccrowd_level(void);                     /* (tests) the PC crowd level */
 int pccrowd_new_frame(void);                 /* 0 while a rollback plays frames again (their sounds were played) */
+int pccrowd_fanometer(int stepidx);          /* (the game's thread) the LED board's fan-o-meter at step stepidx: its Crowdlevel swell; the level */

@@ -33,6 +33,7 @@
 #include "pcled.h"
 #include "native.h"
 #include "pcspr.h"
+#include "pccrowd.h"
 #include "wide.h"
 #include "cardcolor_xfer.h"
 #include "overbar/cdimage.h"
@@ -311,6 +312,8 @@ static struct {
     uint16_t vcount, scorebytes, pensum, injcnt, gmode2;
     uint8_t gmode, sfhor, puckass, penbuf[0x42];
     int goal_pending, goal_wait, goalevent, goal_ref;
+    int fanlevel;                            /* the fan-o-meter's Crowdlevel (pccrowd_fanometer), 0 none */
+    int hl, hlclock;                         /* (a highlight: gmode gmhl; its clock stopped the last frame) */
     int s3flag, periodend, period_gsp;       /* (CrowdOnStoppage's sflags3 bit 7 and periodendtime, per period) */
     uint32_t rnd;
 } T;
@@ -345,7 +348,9 @@ static void pc_UpdateTextOverlay(void)
     state *s = &T.s;
     if (s->ovltimer < 0) return;
     if ((int16_t)g.PenCntDwn >= 0x100 && (int16_t)g.PenCntDwn <= 0x140 && !(g.gmode & 0x40)) return;
-    /* (overlay 0's Crowdlevel boost in its first steps: the PC's crowd sound, not drawn) */
+    if (s->ovlseq == 0 && s->ovlstep < 5)                 /* (overlay 0, the fan-o-meter, raises Crowdlevel in its first steps:
+                                                           *  the crowd's swell, pccrowd.c's bed; the meter drawn from it) */
+        T.fanlevel = pccrowd_fanometer(s->ovlstepidx);
     if (s->ovltimer == 0x10 && s->ovlseq != -1) {
         if (--s->ovlsteptimer >= 0) return;
         const uint8_t *sc = ovlscripts[s->ovlseq];
@@ -460,7 +465,7 @@ static void pc_PostPenaltyEvent(int side, int pl, int type, int mins, int t, con
 {
     int min, sec;
     event_time(t, &min, &sec);
-    if (T.s.ovltimer == -1 && type != 0x11) {
+    if (T.s.ovltimer == -1 && type != 0x11 && !(g.gmode & (1 << gmhl))) {   /* (gmode 10h: no animation in a highlight) */
         if (side != 0 && pc_randomd0(4) == 0) pc_LoadTeamPPV(0xA);
         else if (type == 4) { if (pc_randomd0(3) == 0) pc_LoadTeamPPV(6); }
         else if (type == 6) { if (pc_randomd0(3) == 0) pc_LoadTeamPPV(7); }
@@ -503,7 +508,7 @@ static void pc_PostInjuryEvent(int side, int pl, int game, int t)
  * that the PC plays in place of an overlay still takes the overlay's place. Speech and music on, a sound card: the PC's defaults */
 static int pc_CrowdOnStoppage(int refpen)
 {
-    if (T.s.ovltimer != -1) return 0;
+    if ((g.gmode & (1 << gmhl)) || T.s.ovltimer != -1) return 0;   /* (gmode 10h: not in a highlight) */
     if (refpen != 0x1D && refpen != 0x1E && refpen != 3 && refpen != 4 && refpen != 8 && refpen != 6) return 0;
     if (g.PerTimeTotal >> 1 > g.gameclock && g.gameclock >= 0x3C && T.s3flag) { T.s3flag = 0; return 0; }
     if (g.gsp == 2 && (int)g.gameclock <= T.periodend) { T.periodend = -1; return 0; }
@@ -562,7 +567,7 @@ static void reset_all(void)
     T.goalevent = 0;
 }
 
-static int in_rink(void) { return g.demoflag && (g.disflags & HI(dfok)) && !(g.sflags & HI(sfpz)); }   /* (the picture: a game's frame, not the pause) */
+static int in_rink(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held()) && !(g.sflags & HI(sfpz)); }   /* (the picture: a game's frame, not the pause) */
 static int in_play(void) { return g.demoflag && !(g.sflags & HI(sfpz)); }   /* (setvideo's sprite pass: a game's frame being made, dfok still clear) */
 
 static int crowd_pc(void)                                 /* the PC's Crowdlevel of the cartridge's crowd (pcsfx.c's crowd bed) */
@@ -588,7 +593,7 @@ static void read_board(void)
     s->min = g.gameclock / 60;
     s->sec = g.gameclock % 60;
     s->hund = (int)(((uint32_t)g.gamejiffy * 100) >> 16);
-    s->crowdlevel = crowd_pc();
+    s->crowdlevel = s->ovlseq == 0 && T.fanlevel ? T.fanlevel : crowd_pc();
     s->hor = (g.sflags & HI(sfhor)) != 0;
     /* printscores1: the period label (PerLabels, PerLabels2's 5th in a penalty shot or shootout), the small font's 12h-14h
      * being its ST, ND, RD; showclock: the game clock (the shootout's in a penalty shot or shootout), its minutes' tens
@@ -626,6 +631,10 @@ void pcled_tick(void)
         if (!g.demoflag) T.seen = 0;
         return;
     }
+    int hl = (g.gmode & (1 << gmhl)) != 0, hlclock = (g.gmode & (1 << gmclock)) != 0;
+    if (T.seen && (hl != T.hl || (hl && T.hlclock && !hlclock))) T.seen = 0;   /* (StartHL2's ovltimer -1: a highlight's start or end,
+                                                           *  the next highlight's clock started, clears the board) */
+    T.hl = hl; T.hlclock = hlclock;
     const struct SortObj *puck = sortobj(puckscnum);
     uint8_t puckass = puck->assnum >= 0 && puck->assnum < 8 ? puck->asslist[puck->assnum] : 0;
     uint8_t gmode = g.gmode, hor = (g.sflags & HI(sfhor)) != 0;
@@ -640,6 +649,7 @@ void pcled_tick(void)
         memcpy(T.penbuf, g.PenBuf, sizeof T.penbuf);
         T.goal_pending = T.goal_ref = T.goalevent = 0;
         T.period_gsp = -1;
+        T.fanlevel = 0;
         T.rnd = 0x5EED0000u ^ g.Vcount;
     } else {
         int d = (uint16_t)(g.Vcount - T.vcount);
