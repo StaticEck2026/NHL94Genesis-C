@@ -279,6 +279,8 @@ enum { PCS_PUCKGET, PCS_STDEF, PCS_PUCKBODY /* a Zpos (bit 16: the player in SPA
        PCS_REPLAY /* a the replay frame played (its number; -1 none) */, PCS_START /* a cartridge sound effect (cart) starts */ };
 extern void (*pcsfx_site_hook)(int site, int cart, int a, int b, int c);
 #define PCS(site, cart, a, b, c) do { if (pcsfx_site_hook) pcsfx_site_hook((site), (cart), (a), (b), (c)); } while (0)
+/* (a host) 1: no anthem before this game (an international one: the national teams'); NULL: the anthem as RULE_ANTHEM says */
+extern int (*anthem_skip_hook)(uint16_t home, uint16_t away);
 extern int (*anthem_hook_fn)(int home_art, int away_art);   /* RULE_ANTHEM, the first face off of a game: the host plays the anthem (the wait is the game's: hold_anthem_frames) */
 extern void (*stoppage_hook)(int pen);                      /* a whistle stops play (src/penalty.c Stop4Pen): the stoppage's penalty number, for the host's own sound; -1 the face off's drop */
 /* The setup screen's options kept between runs (native/menuopts.c): SETUP_OPTS_POWER_ON after DefaultMenus (the host may put
