@@ -154,7 +154,8 @@ def cream_gen(w, c):
 
 def fixed(season, team, rows):
     """the colours.csv rows (uniforms.rows) with Abdul's fixes (jerseyfixes.txt)"""
-    out = []; fx = dict(fix_list(season, team))
+    out = []; fx = {}
+    for n, f in fix_list(season, team): fx.setdefault(n, {}).update(f)   # (a jersey's lines, all of them)
     for t, n, pal in rows:
         f = fx.get(n)
         if f is None: out.append((t, n, pal)); continue

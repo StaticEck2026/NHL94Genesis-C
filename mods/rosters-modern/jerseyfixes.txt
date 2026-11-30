@@ -5,6 +5,10 @@
 # like=TEAM:dark|light: the cartridge's and NHL 95 PC's own 1993-94 jersey of that team. cream=RRGGBB: its white made that colour.
 # bold=<k>: the PC crest less faded: its cells the jersey's own colours (k 1; slightly .5). gen.<n>=RRGGBB: the nearest cartridge colour.
 # crest=<jersey>:RRGGBB>RRGGBB,...: the PC crest of another of the team's jerseys, its colours (nearest) made these. drop: not a jersey.
+# style=<jersey>:RRGGBB>RRGGBB,...: another of the team's jerseys' PC look (parts and crest), its colours made these. crest=<jersey>
+# alone: that jersey's crest on this body. crestsrc=x0,y0,x1,y1: only that part (0 to 1) of the picture's crest. crestcream=RRGGBB:
+# the crest's white made that. crestpx=20 x RRGGBB or -: the crest drawn by hand, 5 x 4 row by row (- the body). pc.yoke_outer,
+# yoke_inner: the shoulder patch, the rest of the yoke; pc.yoke1..3: the yoke's lines from the collar out. Lines of a jersey add up.
 2025-26 BOS alt1 pc.helmet=000000
 2025-26 CBJ alt1 pc.sB=256294
 2026-27 CBJ alt1 pc.sB=256294
@@ -17,7 +21,7 @@
 2026-27 DET alt2 drop
 2025-26 LAK alt1 pc.wC=000000
 2026-27 LAK alt2 pc.wC=000000
-2026-27 LAK alt1 crest=home:000000>2A1844,383838>4F2E7E,616161>A88610,A1A1A1>D6AB14,CECECE>FCC918
+2026-27 LAK alt1 crest=home:000000>FCC918,383838>4F2E7E,616161>101010,A1A1A1>262626,CECECE>3A3A3A
 2025-26 MIN alt2 pants=034731
 2026-27 MTL alt2 like=MTL:dark cream=E5D8C2
 2025-26 NJD alt1 pc.wA=000000 pc.wB=000000 pc.sB=000000 gen.10=0000
@@ -52,3 +56,34 @@
 2025-26 TBL alt2 bold=1
 2025-26 VAN home bold=1 pc.wA=F8F8F9 pc.wC=F8F8F9
 2026-27 VAN home bold=1 pc.wA=F8F8F9 pc.wC=F8F8F9
+2026-27 ANA alt1 style=home:FF5514>00833E,A58155>4F2D7F,FFFFF6>FDCA13 pc.sA=000000 pc.sB=4F2D7F pc.sC=FDCA13 pc.wA=000000 pc.wB=4F2D7F pc.wC=FDCA13 pc.cuff=4F2D7F pc.kA=4F2D7F pc.kB=FDCA13 pc.pants=4F2D7F
+2026-27 BOS alt1 pc.sA=FFBD00 pc.sB=4D3C35 pc.sC=FFBD00 pc.wA=FFFFFF pc.wB=FFBD00 pc.wC=4D3C35 gen.10=4D3C35 crestsrc=0,0,1,.55 bold=1
+2025-26 BOS alt1 pc.yoke=EBCF27 bold=1
+2025-26 CAR alt1 pc.sA=FFFFFF pc.sB=C50C30 pc.sC=FFFFFF pc.cuff=000000 pc.wA=FFFFFF pc.wB=C50C30 pc.wC=000000 pc.kA=000000 pc.kB=FFFFFF bold=1 gen.8=0CCC gen.9=0EEE gen.10=C50C30
+2026-27 CAR alt1 pc.sA=FFFFFF pc.sB=C50C30 pc.sC=FFFFFF pc.cuff=000000 pc.wA=FFFFFF pc.wB=C50C30 pc.wC=000000 pc.kA=000000 pc.kB=FFFFFF bold=1 gen.8=0CCC gen.9=0EEE gen.10=C50C30
+2025-26 CAR away bold=1 pc.yoke_inner=FFFFFF pc.yoke_outer=C50C30 pc.upper=C50C30 pc.wA=C50C30 pc.wB=000000 pc.wC=FFFFFF
+2026-27 CAR away bold=1 pc.yoke_inner=FFFFFF pc.yoke_outer=C50C30 pc.upper=C50C30 pc.wA=C50C30 pc.wB=000000 pc.wC=FFFFFF
+2025-26 CAR alt2 bold=.5 pc.sA=FFFFFF pc.sB=375EAA pc.sC=FFFFFF pc.cuff=117B31 pc.wA=FFFFFF pc.wB=375EAA pc.wC=117B31 pc.kA=375EAA pc.kB=117B31 pc.ps1=FFFFFF pc.ps2=375EAA gen.10=375EAA
+2026-27 CAR alt3 bold=.5 pc.sA=FFFFFF pc.sB=375EAA pc.sC=FFFFFF pc.cuff=117B31 pc.wA=FFFFFF pc.wB=375EAA pc.wC=117B31 pc.kA=375EAA pc.kB=117B31 pc.ps1=FFFFFF pc.ps2=375EAA gen.10=375EAA
+2026-27 CBJ alt2 bold=1 pc.yoke_inner=A3AAAD pc.yoke_outer=002147 pc.sA=256294 pc.sB=FFFFFF pc.sC=A3AAAD pc.wA=FFFFFF pc.wB=256294 pc.wC=002147
+2026-27 CGY alt1 pc.wC=DAB03C pc.ps1=F5F2F0 pc.ps2=DAB239
+2025-26 CHI alt1 crest=home
+2026-27 CHI alt1 crest=home
+2026-27 CHI alt2 crest=home
+2026-27 CHI alt3 like=CHI:dark
+2025-26 DAL home bold=1
+2026-27 DAL home bold=1
+2025-26 DAL away bold=1
+2026-27 DAL alt2 bold=1
+2026-27 DAL away bold=1
+2025-26 DET alt1 crest=home crestcream=F0DCC4 pc.sB=FA3535 gen.10=FA3535
+2026-27 DET alt1 crest=home crestcream=F0DCC4 pc.sB=FA3535 gen.10=FA3535
+2025-26 EDM alt1 bold=1 pc.yoke1=365BAA pc.yoke2=FD6319 pc.yoke3=365BAA
+2026-27 EDM alt1 bold=1 pc.yoke1=365BAA pc.yoke2=FD6319 pc.yoke3=365BAA
+2026-27 FLA alt1 pc.yoke_outer=FFD130
+2025-26 FLA alt1 pc.sB=38567B pc.wB=38567B pc.yoke_outer=FBB316 pc.kB=38567B gen.10=38567B
+2025-26 LAK alt1 bold=1 pc.ps2=000000
+2026-27 LAK alt2 bold=1 pc.ps2=000000
+2025-26 MIN alt1 bold=.5 pc.yoke1=FFFFFF pc.yoke2=FFFFFF pc.yoke3=FFC600 pc.sA=FFC600 pc.sB=FFFFFF pc.ps1=FFC600 pc.ps2=FFC600
+2026-27 MIN alt1 bold=.5 pc.yoke1=FFFFFF pc.yoke2=FFFFFF pc.yoke3=FFC600 pc.sA=FFC600 pc.sB=FFFFFF pc.ps1=FFC600 pc.ps2=FFC600
+2026-27 MIN alt2 bold=1 pc.sA=00853F pc.sB=FFFFFF pc.sC=000000 pc.wA=00853F pc.wB=FFFFFF pc.wC=000000 pc.kA=00853F pc.kB=FFFFFF

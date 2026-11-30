@@ -216,7 +216,7 @@ def crest(folder, team, name, body):
 
 CHEST = dict(main=(105, 30, 195, 120), special=(58, 18, 108, 56))   # (where the front jersey's crest is in a picture: x0 y0 x1 y1)
 
-def crest_pic(season, team, src, body):
+def crest_pic(season, team, src, body, frac=None):
     """the crest as the jersey's own picture shows it (an alternate's or a special's: a wordmark, an anniversary crest, not the
     team's logo, Abdul 2026-11-29): what of the chest is off the body colour, framed 5 by 4, as crest() averages it"""
     import design, jerseys
@@ -246,6 +246,11 @@ def crest_pic(season, team, src, body):
             x0, y0, x1, y1 = xs_.min(), ys_.min(), xs_.max() + 1, ys_.max() + 1
             c = a[y0:y1, x0:x1].astype(float); off = cm[y0:y1, x0:x1].copy(); c[~off] = body
     except Exception: pass
+    if frac:                                                 # (only part of it: x0, y0, x1, y1 of its box, 0 to 1; Abdul 2026-11-30)
+        ys, xs = np.nonzero(off); h_, w_ = ys.max() + 1 - ys.min(), xs.max() + 1 - xs.min()
+        keep = np.zeros(off.shape, bool)
+        keep[ys.min() + int(frac[1] * h_):ys.min() + int(np.ceil(frac[3] * h_)), xs.min() + int(frac[0] * w_):xs.min() + int(np.ceil(frac[2] * w_))] = True
+        c[off & ~keep] = body; off &= keep
     ys, xs = np.nonzero(off)
     if len(ys) < 12: return None
     ya, yb, xa, xb = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -323,7 +328,7 @@ def rows(pc, season, team, art, folder=None):
             c = base[v - FIRST]; src = min(cmap, key=lambda a: sum(abs(int(x) - int(y)) for x, y in zip(a, c)))
             new[v - FIRST] = shade(cmap[src], PARTS[v][1]) if lum(cmap[src]) >= 60 else [int(round(x * (.6 + .4 * PARTS[v][1]))) for x in cmap[src]]   # (shaded as the PC's own jerseys are: Abdul, the inaugural record has none)
         out[k] = (name, rs, new)
-    return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season)
+    return modern(pc, team, out, {n: pal for _, n, pal in uniforms.rows(season, team, art)}, uniforms.names(season, team, art), season, art)
 
 # alternates built on an old PC jersey's template (Abdul 2026-11-29: Florida's Hometown Remix is their inaugural jersey's
 # template in other colours): (season, team, jersey): (PC team, side, {the record's colour: the alternate's})
@@ -331,7 +336,7 @@ TEMPLATE = {('2026-27', 'FLA', 'alt1'): ('FLA', 1, {(210, 36, 36): (255, 94, 141
                                                     (255, 255, 255): (255, 163, 106), (255, 255, 0): (255, 209, 48),
                                                     (246, 230, 0): (255, 209, 48), (242, 250, 0): (255, 209, 48)})}
 
-def modern(pc, team, out, pals, names={}, season=''):
+def modern(pc, team, out, pals, names={}, season='', art=None):
     """the rows with Abdul's modern jerseys (MODERN) in place of those built: home, away, the alternate nearest its body, or the
     special of that name and body colour (none that season: not used). Anaheim's away (his is 2025-26's) wears the orange helmet from 2026-27 on."""
     recs = getattr(pc, 'modern', None)
@@ -371,15 +376,27 @@ def modern(pc, team, out, pals, names={}, season=''):
         for v in [c for row in CREST for c in row]:
             c = h[2][v - FIRST]; cs[v - FIRST] = list(ab) if sum(abs(int(x) - int(y)) for x, y in zip(c, hb)) < 60 else list(c)
         out[k] = (r[0], r[1], cs)
-    return fixes(pc, season, team, out)
+    return fixes(pc, season, team, out, art)
 
 CREST_FROM = {'VGK': 'home'}
 
-SUBPARTS = {'yoke_outer': {0x9F: .9, 0xA0: .8}}          # (the yoke's outer line, at the shoulders' ends)
+SUBPARTS = {'yoke_outer': {0x9F: .9, 0xA0: .8},          # (the yoke's outer line, at the shoulders' ends: the shoulder patch)
+            'yoke_inner': {0xA1: .88, 0xA2: 1, 0xA3: .8},  # (the yoke but its ends)
+            'yoke1': {0xA2: 1}, 'yoke2': {0xA3: .8, 0xA0: .8}, 'yoke3': {0xA1: .88, 0x9F: .9}}   # (its three lines, top to bottom)
 
-def fixes(pc, season, team, out):
+def restyle(cs, pairs):
+    """colours made others: each the pair's whose first is nearest, as much lighter or darker as it is than that first"""
+    out = []
+    for c in cs:
+        a, b = min(pairs, key=lambda p: sum(abs(int(x) - y) for x, y in zip(c, p[0])))
+        k = min(1.35, max(0.45, (lum(c) + 24) / (lum(a) + 24)))
+        out.append([int(min(255, round(x * k))) for x in b])
+    return out
+
+def fixes(pc, season, team, out, art=None):
     """the rows with Abdul's fixes (jerseyfixes.txt, uniforms.fix_list) over them"""
     out = list(out); hx = uniforms.hexrgb
+    def pairs_of(s_): return [(hx(a), hx(b)) for a, b in (p.split('>') for p in s_.split(','))] if s_ else []
     for name, f in uniforms.fix_list(season, team):
         k = next((i for i, r in enumerate(out) if r[0] == name), None)
         if k is None: continue
@@ -389,6 +406,13 @@ def fixes(pc, season, team, out):
             t, which = f['like'].split(':'); light = [lum(pc.body(s, PCN.index(uniforms.SAME.get(t, t)))) for s in (0, 1)]
             side = min((0, 1), key=lambda s: light[s]) if which == 'dark' else max((0, 1), key=lambda s: light[s])
             cs = own(pc, uniforms.SAME.get(t, t), side)
+        if 'style' in f:                                 # (another of the team's jerseys, as Abdul made it, in these colours: Anaheim's)
+            src, pairs = (f['style'] + ':').split(':')[:2]
+            h = next((r for r in out if r and r[0] == src), None)
+            if h:
+                new = restyle(h[2], pairs_of(pairs))
+                for v in PARTS: cs[v - FIRST] = new[v - FIRST]
+                for v in [c for row in CREST for c in row]: cs[v - FIRST] = new[v - FIRST]
         if 'cream' in f:                                 # (its white: the cream, as light)
             c = hx(f['cream'])
             for v in PARTS:
@@ -401,13 +425,27 @@ def fixes(pc, season, team, out):
             if key.startswith('pc.'):
                 for v, (part, kk) in list(PARTS.items()) + [(v, (p_, kk)) for p_, vs in SUBPARTS.items() for v, kk in vs.items()]:
                     if part == key[3:]: cs[v - FIRST] = shade(hx(val), kk)
-        if 'crest' in f:                                 # (another jersey's crest, its colours made these: the nearest's, as light)
-            src, pairs = f['crest'].split(':'); pairs = [(hx(a), hx(b)) for a, b in (p.split('>') for p in pairs.split(','))]
+        if 'crest' in f:                                 # (another jersey's crest: its colours made these, the nearest's; none given: as it
+            src, pairs = (f['crest'] + ':').split(':')[:2]; pairs = pairs_of(pairs)   #  is, on this body)
             h = next((r for r in out if r and r[0] == src), None)
             if h:
+                hb = h[2][0xA5 - FIRST]
                 for v in [c for row in CREST for c in row]:
-                    c = h[2][v - FIRST]; a, b = min(pairs, key=lambda p: sum(abs(int(x) - y) for x, y in zip(c, p[0])))
-                    cs[v - FIRST] = list(b)
+                    c = h[2][v - FIRST]
+                    if pairs: a, b = min(pairs, key=lambda p: sum(abs(int(x) - y) for x, y in zip(c, p[0]))); cs[v - FIRST] = list(b)
+                    else: cs[v - FIRST] = list(cs[0xA5 - FIRST]) if sum(abs(int(x) - int(y)) for x, y in zip(c, hb)) < 60 else list(c)
+        if 'crestsrc' in f and art:                      # (the crest from part of its picture's: x0,y0,x1,y1 of the crest cut out, 0 to 1)
+            name_pal = {n: pal for _, n, pal in uniforms.rows(season, team, art)}
+            src = uniforms.sources(season, team, art).get(tuple(name_pal.get(name, ())))
+            c = crest_pic(season, team, src, cs[0xA5 - FIRST], [float(x) for x in f['crestsrc'].split(',')]) if src else None
+            if c is not None:
+                for r in range(4):
+                    for q in range(5): cs[CREST[r][q] - FIRST] = [int(round(x)) for x in c[r, q]]
+        if 'crestcream' in f:                            # (the crest's white: the cream)
+            c = hx(f['crestcream'])
+            for v in [c_ for row in CREST for c_ in row]:
+                x = cs[v - FIRST]
+                if min(x) > 150 and max(x) - min(x) < 25: cs[v - FIRST] = [int(min(255, round(y * max(x) / 255))) for y in c]
         if 'bold' in f:                                  # (a crest less faded, Abdul 2026-11-30: each cell the jersey's own colour it is a
             a = float(f['bold'] or 1)                    #  blend of with the body, solid where it is at least 40% that colour; 0.5: halfway)
             b = np.array(cs[0xA5 - FIRST], float)
@@ -421,6 +459,10 @@ def fixes(pc, season, team, out):
                     if e < best[0] + 1e-6 and t >= .4: best = (e, p_)
                     elif e < best[0] and t < .4: best = (e, b)
                 cs[v - FIRST] = [int(round(x)) for x in c + (best[1] - c) * a]
+        if 'crestpx' in f:                               # (the crest drawn by hand, as pixel art (Abdul 2026-11-30): its 5 x 4 cells
+            px = f['crestpx'].split(',')                 #  row by row, RRGGBB each, '-' the body's colour)
+            for v, h in zip([c for row in CREST for c in row], px):
+                cs[v - FIRST] = list(cs[0xA5 - FIRST]) if h == '-' else hx(h)
         out[k] = (out[k][0], side, cs)
     return [r for r in out if r]
 
