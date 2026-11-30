@@ -13,6 +13,7 @@ int pcspr_logos(void);                    /* 1 when the disc had them (after the
 int pcspr_pc_frame(int fr);                 /* a cartridge frame's NHL 95 PC frame (-1 none): the skates' sounds, native/pcsfx.c */
 int pcspr_skater(int tm, int which, int side, uint32_t *out, int ow, int oh);   /* the select-sides screen's skater in a jersey (0, -1 none) */
 int pcspr_gen_found(void);
+int pcspr_clip_report(void);              /* (PCSPR_CLIPCHECK) the sprite pictures whose pixels reach an edge of their box: their count */
 void pcspr_gen_report(void);              /* (PCPOSES_REPORT) the PC frames the port can show the cartridge has none of, and their pictures */                 /* 1 when that backport was read (after the search) */
 void pcspr_set(int on);                    /* the Game page: 0 off (the cartridge's sprites), 1 on (the PC's, the cartridge's where the PC has none) */
 struct mdrt_vdp;

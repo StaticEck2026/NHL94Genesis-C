@@ -82,6 +82,11 @@ fadetest: build/nhl94$(EXE)
 redlinetest: build/nhl94$(EXE)
 	$(PY) tools/redlinetest.py
 
+# the PC sprites' pictures drawn for another's pose (XGAP, X94G, the PC poses in the cartridge's style) against it: none cut off
+# (needs NHL 95 PC's disc or files beside build/nhl94, as --pc-sprites does)
+clipcheck: build/nhl94$(EXE)
+	cd build && PCSPR_CLIPCHECK=1 ./nhl94$(EXE) --rom "../NHL 94 (UE) [!].gen" --pc-sprites --headless
+
 # pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
 pausetest: build/nhl94$(EXE)
 	$(PY) tools/pausetest.py
@@ -339,5 +344,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest pausetest fadetest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

@@ -1269,6 +1269,7 @@ int main(int argc, char **argv)
     } else if (pcled_cli[PCLED_SCORE] == PCLED_SCORE_92) { pcled_start(); pcled_wait(); pcled_set(PCLED_SCORE, PCLED_SCORE_92); }   /* (NHL 92's score box: no PC files needed) */
     pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */
     if (pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-sprites: no NHL 95 PC sprite files found\n"); return 2; } pcspr_set(1); }
+    if (pcspr_cli && getenv("PCSPR_CLIPCHECK")) return pcspr_clip_report() ? 1 : 0;   /* (the sprite pictures cut at their box: tools/clipcheck) */
     if (pcsong_cli || pcsong_wav) {
         pcsong_start(); pcsong_wait();
         if (!pcsong_found()) { fprintf(stderr, "--pc-anthems: no NHL 95 PC files found\n"); return 2; }
