@@ -175,17 +175,60 @@ int banner_prepare(const uint8_t *cart)
 
 /* the name's width in pixels with gaps of gap between letters, or -1 with *bad its first letter
  * that has no glyph */
-static int width(const char *text, int gap, char *bad)
+static int width_sp(const char *text, int gap, int space, char *bad)
 {
     int w = 0, first = 1;
     for (const char *p = text; *p; p++) {
-        if (*p == ' ') { w += SPACE; continue; }
+        if (*p == ' ') { w += space; continue; }
         unsigned char c = (unsigned char)*p;
         if (c >= 128 || !glyphs[c].w) { *bad = *p; return -1; }
         w += glyphs[c].w + (first ? 0 : gap);
         first = 0;
     }
     return w;
+}
+static int width(const char *text, int gap, char *bad) { return width_sp(text, gap, SPACE, bad); }
+/* a letter one column narrower: one of its columns that repeats the next dropped (the one nearest its middle), so its strokes
+ * keep their width; 0 when it has none */
+static int narrowed(const struct glyph *g, struct glyph *out)
+{
+    int best = -1;
+    for (int k = 1; k + 1 < g->w - 1; k++) {
+        int same = 1;
+        for (int y = 0; y <= BOTTOM - TOP && same; y++) same = (g->rows[y] >> k & 1) == (g->rows[y] >> (k + 1) & 1);
+        if (same && (best < 0 || abs(2 * k + 1 - g->w) < abs(2 * best + 1 - g->w))) best = k;
+    }
+    if (best < 0) return 0;
+    out->w = (uint8_t)(g->w - 1);
+    for (int y = 0; y <= BOTTOM - TOP; y++) {
+        uint16_t r = g->rows[y];
+        out->rows[y] = (uint16_t)((r & ((1u << best) - 1)) | (r >> (best + 1) << best));
+    }
+    return 1;
+}
+
+#define MAXLEN 32
+/* how a name fits: the letters' gap of 1 (their shadows show) with a word space of 4, else 2, else 1, else with its widest letters
+ * a column narrower (narrow[i]); only then no gap (the letters touch and cover each other's shadows: "UNITED STATES" looked
+ * crowded, Abdul 2026-11-30) */
+static void fit(const char *text, int *gap, int *space, uint8_t narrow[MAXLEN])
+{
+    static const int sp[3] = { SPACE, 2, 1 };
+    const int room = RIGHT - LEFT - 1;
+    char bad;
+    memset(narrow, 0, MAXLEN);
+    *gap = GAP;
+    for (int i = 0; i < 3; i++)
+        if (width_sp(text, GAP, *space = sp[i], &bad) <= room) return;
+    *space = 2;
+    int over = width_sp(text, GAP, *space, &bad) - room, n = (int)strlen(text);
+    struct glyph t;
+    for (int w = 16; w > 0 && over > 0; w--)                /* (the widest first, from the left) */
+        for (int i = 0; i < n && i < MAXLEN && over > 0; i++) {
+            const struct glyph *g = &glyphs[(unsigned char)text[i]];
+            if (text[i] != ' ' && g->w == w && narrowed(g, &t)) { narrow[i] = 1; over--; }
+        }
+    if (over > 0) { memset(narrow, 0, MAXLEN); *gap = 0; *space = SPACE; }
 }
 
 int banner_check(const char *text, char *why, size_t n)
@@ -217,12 +260,18 @@ void banner_pixels(int s, int art, const char *text, uint8_t px[BH][BW])
     static uint8_t mask[BH][BW];
     memset(mask, 0, sizeof mask);
     char bad;
-    int gap = width(text, GAP, &bad) <= RIGHT - LEFT - 1 ? GAP : 0, w = width(text, gap, &bad);
+    int gap, space;
+    uint8_t narrow[MAXLEN];
+    fit(text, &gap, &space, narrow);
+    int w = width_sp(text, gap, space, &bad);
     if (w < 0) return;
+    for (int i = 0; text[i] && i < MAXLEN; i++) w -= narrow[i];
     int x = LEFT + 1 + (RIGHT - LEFT - 1 - w) / 2, first = 1;
-    for (const char *p = text; *p; p++) {
-        if (*p == ' ') { x += SPACE; continue; }
-        const struct glyph *g = &glyphs[(unsigned char)*p];
+    for (int i = 0; text[i]; i++) {
+        if (text[i] == ' ') { x += space; continue; }
+        struct glyph t;
+        const struct glyph *g = &glyphs[(unsigned char)text[i]];
+        if (i < MAXLEN && narrow[i] && narrowed(g, &t)) g = &t;
         if (!first) x += gap;
         first = 0;
         for (int y = 0; y <= BOTTOM - TOP; y++)
