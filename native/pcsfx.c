@@ -94,6 +94,7 @@ static int parse(const uint8_t *d, long n)
         int16_t *p = malloc((size_t)(end - off) * sizeof *p);
         if (!p) return 0;
         for (long k = 0; k < (long)(end - off); k++) p[k] = (int16_t)((int8_t)d[base + off + k] * GAIN);
+        free(S.pcm[s]);                                   /* (a disc tried before, without the programs) */
         S.pcm[s] = p;
         S.len[s] = (long)(end - off);
     }
@@ -201,17 +202,30 @@ static uint8_t *slurp(const char *path, long *size)
     return b;
 }
 
-static int find_in(const char *dir)
+/* dir's PCFF001.DIG, loose or on a disc image; progs: only one with the sound effects' programs (PCFF001.PAT and .TIM beside
+ * it), so another game's disc or a loose DIG found first does not stand in for NHL 95 PC's */
+static int find_in(const char *dir, int progs)
 {
     static char list[LISTMAX][PATHMAX];
     int n = walk(dir, WALK_DEPTH, list, 0);
     for (int i = 0; i < n; i++)
         if (ieq(base_name(list[i]), "PCFF001.DIG")) {
-            long size;
+            long size, np = 0, nt = 0;
             uint8_t *b = slurp(list[i], &size);
             int ok = b && parse(b, size);
+            if (ok) {                                     /* (PCFF001.PAT and .TIM in the same folder) */
+                char q[PATHMAX];
+                size_t dl = strlen(list[i]) - strlen(base_name(list[i]));
+                snprintf(q, sizeof q, "%.*sPCFF001.PAT", (int)dl, list[i]);
+                uint8_t *pat = slurp(q, &np);
+                snprintf(q, sizeof q, "%.*sPCFF001.TIM", (int)dl, list[i]);
+                uint8_t *tim = slurp(q, &nt);
+                if (pat && tim && parse_progs(b, size, pat, np, tim, nt)) SDL_AtomicSet(&S.progs, 1);
+                free(pat);
+                free(tim);
+            }
             free(b);
-            if (ok) { fprintf(stderr, "PC siren and horn: %s\n", list[i]); return 1; }
+            if (ok && (!progs || SDL_AtomicGet(&S.progs))) { fprintf(stderr, "PC siren and horn: %s\n", list[i]); return 1; }
         }
     static const char *const kinds[3][5] = { { ".cue" }, { ".ccd" }, { ".iso", ".bin", ".img", ".mdf", ".raw" } };
     for (int k = 0; k < 3; k++)
@@ -240,7 +254,7 @@ static int find_in(const char *dir)
                     }
                     free(b);
                     ob_cd_close(cd);
-                    if (ok) { fprintf(stderr, "PC siren and horn: %s\n", list[i]); return 1; }
+                    if (ok && (!progs || SDL_AtomicGet(&S.progs))) { fprintf(stderr, "PC siren and horn: %s\n", list[i]); return 1; }
                     cd = NULL;
                     break;
                 }
@@ -252,7 +266,7 @@ static int find_in(const char *dir)
 static int finder(void *dir)
 {
     if (SDL_AtomicGet(&S.searched)) { SDL_free(dir); return 0; }
-    int ok = find_in((const char *)dir) || find_in(".");
+    int ok = find_in((const char *)dir, 1) || find_in(".", 1) || find_in((const char *)dir, 0) || find_in(".", 0);
     if (!ok) fprintf(stderr, "PC siren and horn: no NHL 95 PC disc image found beside the program\n");
     SDL_MemoryBarrierRelease();
     SDL_AtomicSet(&S.found, ok);

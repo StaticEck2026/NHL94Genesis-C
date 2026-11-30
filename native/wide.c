@@ -198,10 +198,14 @@ static uint16_t map_entry(uint32_t map, int c, int r) { return rd16(rom_ptr(map 
 static const struct view_row *backdrop_row(const mdrt_vdp *v, int pr)
 {
     const struct view_row *r = &view_rows[pr & 31];
-    if (!r->map || r->colshift != 6) return NULL;
+    if (!r->map || (r->colshift != 6 && r->colshift != 7)) return NULL;   /* (64 or 128 columns: the playoff tree's plane B is 128) */
+    if (r->colshift == 7) {                                /* (then only unscrolled across: its column 0 at the screen's left edge) */
+        uint32_t hs = (uint32_t)(v->s.reg[13] & 0x3F) << 10, tb = (uint32_t)(v->s.reg[4] & 7) << 13;
+        if ((v->s.reg[11] & 3) || r->vram != tb || (vword(v, hs + 2) & 0x3FF)) return NULL;
+    }
     for (int c = 0; c < 40; c += 39) {
         uint16_t want = (uint16_t)((map_entry(r->map, c, r->maprow) + r->start) ^ r->attr);
-        if (vword(v, (uint32_t)r->vram + (uint32_t)((pr << 6) + c) * 2) == want) return r;
+        if (vword(v, (uint32_t)r->vram + (uint32_t)((pr << r->colshift) + c) * 2) == want) return r;
     }
     return NULL;
 }
