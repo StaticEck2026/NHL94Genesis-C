@@ -634,6 +634,8 @@ static void hl_set_team(struct Team *tm)
  * computer playing until 180 frames after the clock stops or C / start (a tie is settled at
  * random); the game's RAM is kept aside meanwhile. Still tied: another highlight. Start skips
  * it with a random result (sf3sbut). */
+int (*hl_hold_hook)(void);                           /* (NULL in the cartridge: the highlight ends 180 frames after the clock stops) */
+
 void StartHL2(struct Matchup *gs, int16_t game)
 {
     int said = 0;                                         /* (the rink announcer: a tied game's highlight again is not announced again) */
@@ -712,7 +714,8 @@ void StartHL2(struct Matchup *gs, int16_t game)
         int16_t after = 0xB4;                             /* frames after the clock stops */
         for (;;) {
             DoGameFrame();
-            if ((g.gmode & (1 << gmclock)) && --after < 0) break;
+            if ((g.gmode & (1 << gmclock)) && --after < 0 && !(hl_hold_hook && after > -0x400 && hl_hold_hook())) break;   /* (the PC board:
+                                                       *  NHL 95 PC's highlight ends once its message is up, hl_hold_hook) */
             uint16_t d1 = orjoy();
             if ((d1 & 0x20) || (d1 & 0x80)) {
                 if (home->tmscore == away->tmscore) {                       /* tied: a random winner */

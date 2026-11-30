@@ -702,6 +702,7 @@ uint32_t AdvanceStringPtr(uint32_t list, uint16_t n);   /* a1, d0 -> a1 */
 void DoHiLights(void);
 void StartHL(struct Matchup *gs, int16_t game);         /* a0 = the game's gstruct, d1 = its number */
 void StartHL2(struct Matchup *gs, int16_t game);
+extern int (*hl_hold_hook)(void);                       /* a highlight's end waits while it returns 1 (the PC board's message) */
 
 /* ---- arena94.asm: arena / faceoff animations and ChooseSong ---- */
 void RunArenaAnim(void);
