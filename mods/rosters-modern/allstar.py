@@ -23,7 +23,7 @@ GOLD, NAVY = [200, 162, 74], [11, 42, 92]
 # abbr, name, art team (songs, the playoff tree's banner), home jersey (body, two trims), away jersey, pants, the setup banner's two
 # colours, the Olympic countries it fills out from
 TEAMS = [
-    ('CAN', 'Canada', 'DET', ([213, 43, 30], [K, W_]), (W_, [[213, 43, 30], K]), K, ([213, 43, 30], K), ['CAN']),
+    ('CAN', 'Canada', 'DET', ([213, 43, 30], [K, W_]), (W_, [[213, 43, 30], [213, 43, 30]]), K, ([213, 43, 30], K), ['CAN']),
     ('USA', 'United States', 'NYR', ([10, 34, 80], [W_, [190, 30, 45]]), (W_, [[10, 34, 80], [190, 30, 45]]), [10, 34, 80], ([10, 34, 80], [190, 30, 45]), ['USA']),
     ('SWE', 'Sweden', 'BUF', ([254, 204, 0], [[0, 82, 147], [0, 82, 147]]), ([0, 82, 147], [[254, 204, 0], [254, 204, 0]]), [0, 82, 147], ([0, 82, 147], [254, 204, 0]), ['SWE']),
     ('FIN', 'Finland', 'TOR', ([0, 47, 108], [W_, W_]), (W_, [[0, 47, 108], [0, 47, 108]]), [0, 47, 108], ([0, 47, 108], [0, 94, 184]), ['FIN']),
@@ -126,7 +126,7 @@ def add(dst, pc):
                           rating=c(40 + 52 * q, 35, 92), offense=c(7 * q, 0, 7), defense=c(7 * (1 - q), 0, 7),
                           pp=c(1 + 3 * q, 1, 4), pk=c(1 + 3 * (1 - q), 1, 4), home=2, away=2, songs=ct[art]['songs'], banner=''))
         colours += oly.style_rows(abbr, art, home, away, pants, ban)
-        if pc is not None: pcj += [[abbr] + r for r in oly.pc_rows(pc, art, home, away, pants)]
+        if pc is not None: pcj += [[abbr] + r for r in oly.pc_rows(pc, art, home, away, pants, abbr)]
         logo = A + f'logos/{abbr}.png' if abbr == 'WLD' else HERE + f'/olympics/logos/{abbr}.png'
         shutil.copy(logo, os.path.join(dst, 'art', 'logos', f'{abbr}.png'))
         from PIL import Image                               # (a plain centre ice: no NHL team's)
