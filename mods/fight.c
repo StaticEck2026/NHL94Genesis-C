@@ -392,6 +392,9 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     if (a3->position == 0 || a2->position == 0) return;
     if (g.gmode & (1 << gmclock)) return;
     if (g.gmode & (1 << gmhl)) return;
+    if (hold_skating() || hold_skate_pending() || hold_anthem_pending()) return;   /* (RULE_HOLD: the skate to the face off spots, the anthem
+                                                         * before it: no play, so no fight from who bumps whom; "almost always at the start
+                                                         * of the 2nd period a fight", Abdul 2026-11-30) */
     struct SortObj *puck = sortobj(puckscnum);
     if (puck->pflags2 & (1 << pf2fight)) return;
     if (puck->asslist[puck->assnum >> 0] == pfaceoff) return;

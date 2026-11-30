@@ -1094,6 +1094,9 @@ static void skate_pose(void)
         rw.side = ref_spot_x() > 0;                     /* (where the drop leaves the referee: the side he follows the play on) */
         sk_on = sk_pstart = 0;
         if (sk_lock) { g.sflags &= (uint16_t)~HI(sfslock); sk_lock = 0; }
+        for (int i = 0; i < 12; i++) sortobj(i)->impact = 0;   /* (the bumps on the way to the spots are not play: without this they added up
+                                                         * there, undecayed, and the first hit after the drop was a fight in the hybrid
+                                                         * fighting: "almost always at the start of the 2nd period", Abdul 2026-11-30) */
     }
 }
 
