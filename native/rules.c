@@ -26,6 +26,7 @@ static const char *const passing_names[2] = { "NHL 94 Genesis", "NHL 95 PC" };  
 static const char *const benchfall_names[3] = { "cartridge", "NHL 95 PC", "random" };   /* (RULE_BENCHFALL: mods/benchfall.c) */
 static const char *const cup_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_CUP: mods/cup.c) */
 static const char *const pclines_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_PCLINES: mods/pclines.c) */
+static const char *const celebrate_names[2] = { "cartridge", "NHL 95 PC" };   /* (RULE_CELEBRATE: mods/cup.c) */
 static const char *const goalie_names[5] = { "NHL 94 Genesis", "NHL 95 PC", "NHL 96 Genesis", "NHL 95 Genesis", "NHL 96 PC" };   /* (mods/goalie.c; the numbers kept from the first two) */
 
 /* the rules */
@@ -64,6 +65,7 @@ const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_BENCHFALL] = { "rules.bench_fall", "Bench fall", 3, benchfall_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CUP] = { "rules.cup_celebration", "Stanley Cup celebration", 2, cup_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCLINES] = { "rules.pc_lines", "Lines", 2, pclines_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_CELEBRATE] = { "rules.celebration_puck", "Celebrating with the puck", 2, celebrate_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* a choice's value: its number, or (a list's) its index */

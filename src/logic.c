@@ -1712,6 +1712,7 @@ void assstanley(struct Team *tm, struct SortObj *o)
  * celebrate (the scorer pumps his arm) at a random moment. */
 void assscore(struct Team *tm, struct SortObj *o)
 {
+    if (RULE(RULE_CELEBRATE)) celebrate_drop(o);          /* (rules: NHL 95 PC's assscore, the puck left where it is, mods/cup.c) */
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);

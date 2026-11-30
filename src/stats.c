@@ -896,6 +896,8 @@ void DrawScrollArrowsPenalty(void)
 
 /* stats94.asm:PlayoffStatsScreen. Playoff Stats: the playoff totals (ReadTeamStats) of the user's
  * playoff team, as PlayerStatsList with d7 = 1. */
+struct Text (*playoff_stats_title)(void);
+
 void PlayoffStatsScreen(void)
 {
     ReadTeamStats();
@@ -923,7 +925,9 @@ void PlayerStatsList(struct Team *tm, int playoff)
         g.PlayerScrollCtr = 0;
         printz(str_PlayerStatsList_1, sizeof str_PlayerStatsList_1);
         Framer(0x1E, 6);
-        if (playoff) {
+        if (playoff && playoff_stats_title && playoff_stats_title().host) {
+            printbig_p(playoff_stats_title());               /* (a host's tournament: its own title) */
+        } else if (playoff) {
             printbigz(str_PlayerStatsList_2, sizeof str_PlayerStatsList_2);
         } else {
             printsmallz(str_PlayerStatsList_3, sizeof str_PlayerStatsList_3);

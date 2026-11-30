@@ -306,6 +306,9 @@ typedef struct {
     int crest_ok[2];
     int hor;                                /* the horizontal rink (sfhor): the penalty screen */
     int shown;                              /* a game's rink: the overlays are up */
+    int held;                               /* paused (the pause menu): the clock and score boxes kept for the fade in after it (Abdul 2026-11-30:
+                                             * the NHL 92 score box flipped to the cartridge's at each unpause), while the clock is where it was */
+    uint16_t held_clock, held_gsp;
 } state;
 
 static struct {
@@ -639,6 +642,8 @@ void pcled_tick(void)
     if (!pcled_active() || !in_play() || (g.sflags2 & HI(sf2replay))) {
         if (!in_play() || (g.sflags2 & HI(sf2replay))) {
             SDL_AtomicLock(&T.lock);
+            T.snap.held = T.snap.held || T.snap.shown;
+            if (!g.demoflag || (g.sflags2 & HI(sf2replay))) T.snap.held = 0;
             T.snap.shown = 0;
             SDL_AtomicUnlock(&T.lock);
         }
@@ -769,6 +774,9 @@ void pcled_tick(void)
     read_board();
     if (getenv("PCLED_LOG") && (T.s.ovltimer >= 0 || T.s.bannermsg >= 0)) fprintf(stderr, "pcled: %u timer %d seq %d step %d banner %d/%d clk %d\n", g.Vcount, T.s.ovltimer, T.s.ovlseq, T.s.ovlstep, T.s.bannermsg, T.s.bannertimer, !!(gmode & 1));
     T.s.shown = 1;
+    T.s.held = (g.disflags & HI(dfok)) ? 0 : T.snap.held;   /* (kept until the game's own frames are up again: Pausemode's setvideo, then its fade in) */
+    T.s.held_clock = g.gameclock;
+    T.s.held_gsp = g.gsp;
     SDL_AtomicLock(&T.lock);
     T.snap = T.s;
     SDL_AtomicUnlock(&T.lock);
@@ -830,33 +838,38 @@ static int wanted(int kind)
     return opt(PCLED_BOARD);
 }
 
+/* 2: the overlays are up; 1: only the clock and score boxes, held from before the pause for its fade in (the game's clock and period as
+ * they were, or a second or two on); 0: none */
+static int held_ok(const state *s) { return s->held && g.demoflag && !(g.sflags2 & HI(sf2replay)) && (uint16_t)(s->held_clock - g.gameclock) <= 2 && g.gsp == s->held_gsp; }   /* (the clock runs again in the fade in) */
 static int frame_on(void)
 {
     SDL_AtomicLock(&T.lock);
-    int on = T.snap.shown;
+    int on = T.snap.shown && in_rink() ? 2 : held_ok(&T.snap) ? 1 : 0;
     SDL_AtomicUnlock(&T.lock);
     return on;
 }
+static int held_kind(int on, int kind) { return on == 2 || kind == BX_CLOCK || kind == BX_SCORE; }
 
 const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     nboxes = 0;
     clockpic_set = 0;
     memset(scorepic_seen, 0, sizeof scorepic_seen);
-    if (!pcled_active() || !frame_on() || !in_rink() || w > 320 || h > 240) return vdp;
+    int on = frame_on();
+    if (!pcled_active() || !on || w > 320 || h > 240) return vdp;   /* (held: the pause's fades, the boxes found or not) */
     int cells[4] = { 32, 64, 32, 128 };
     int pw = cells[vdp->s.reg[16] & 3], ph = cells[(vdp->s.reg[16] >> 4) & 3];
     int width = mdrt_vdp_width(vdp);
     find_boxes(vdp, WIDE_FROM_A, (uint32_t)(vdp->s.reg[2] & 0x38) << 10, pw, ph);
     find_boxes(vdp, WIDE_FROM_WINDOW, width == 320 ? (uint32_t)(vdp->s.reg[3] & 0x3C) << 10 : (uint32_t)(vdp->s.reg[3] & 0x3E) << 10, width == 320 ? 64 : 32, 32);
     int any = 0;
-    for (int i = 0; i < nboxes; i++) any |= wanted(boxes[i].kind);
+    for (int i = 0; i < nboxes; i++) any |= wanted(boxes[i].kind) && held_kind(on, boxes[i].kind);
     if (!any) return vdp;
     static mdrt_vdp hid;
     hid = *vdp;
     for (int i = 0; i < nboxes; i++) {
         const obox *b = &boxes[i];
-        if (!wanted(b->kind)) continue;
+        if (!wanted(b->kind) || !held_kind(on, b->kind)) continue;
         uint32_t base = b->plane == WIDE_FROM_A ? (uint32_t)(vdp->s.reg[2] & 0x38) << 10
                       : width == 320 ? (uint32_t)(vdp->s.reg[3] & 0x3C) << 10 : (uint32_t)(vdp->s.reg[3] & 0x3E) << 10;
         int bw = b->w;
@@ -1288,12 +1301,13 @@ static void box92(const obox *b, const state *s)
 
 void pcled_draw(uint32_t *pic, int w, int h, int pitch)
 {
-    if (!pcled_active() || !in_rink()) return;
+    if (!pcled_active()) return;
     state s;
     SDL_AtomicLock(&T.lock);
     s = T.snap;
     SDL_AtomicUnlock(&T.lock);
-    if (!s.shown) return;
+    int only_boxes = !(s.shown && in_rink());              /* (the pause's fades: the clock and score boxes alone, as before it) */
+    if (only_boxes && !held_ok(&s)) return;
     D_pic = pic; D_pitch = pitch; D_w = w; D_h = h;
     clip(0, w, 0, h);
     for (int c = 0; c < 256; c++) gp[c] = rgb(A.pal[c]);  /* (the PC's game palette: LoadTeamPalette) */
@@ -1321,6 +1335,7 @@ void pcled_draw(uint32_t *pic, int w, int h, int pitch)
             else { panel_part(0, 70, b->x1 + 1 - 140, y); panel_part(250, 320, b->x1 + 1 - 70, y); }   /* (home, then away) */
         }
     }
+    if (only_boxes) return;
     for (int i = 0; i < nboxes; i++)
         if (boxes[i].kind == BX_PREFMES && boxes[i].x1 >= 0) {
             prefmes_cx = (boxes[i].x0 + boxes[i].x1 + 1) / 2; prefmes_w = w;
