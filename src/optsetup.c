@@ -79,6 +79,10 @@ void GameSetUp(void)
     g.disflags &= (uint16_t)~HI(dfng);                    /* fade the screen in */
     for (;;) {
         if (setup_options_hook) setup_options_hook(SETUP_OPTS_MENU);   /* (the host's: kept for the next run) */
+        if (setup_no_players && g.OptNOP == 0) g.OptNOP = 1;   /* (no Players line, so never Demo: the playoffs' saved state, a demo
+                                                         * before or the host's options can bring 0 back, and the menu then
+                                                         * skipped Goalies and User Records as Demo does, and in a shootout
+                                                         * stopped at Team 2: Abdul 2026-11-30) */
         if (g.OptPlayMode == 4) {                         /* Shootout: line changes, penalties and user records off */
             g.OptLine = 1;
             g.OptPen = 0;
@@ -190,6 +194,20 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
         if (g.OptPlayMode == 1 && d7 != 0 && d7 <= 6) continue;
         if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && d7 == 6) continue;
         break;
+    }
+    /* (the frame's line in view: a skip over lines that are not there (continued playoffs' 1 to 6, the Players line) could step past
+     * the first line shown without scrolling, the Rosters line between them, and the frame went above the menu: Abdul 2026-11-30) */
+    if (setup_rosters_line || setup_no_players) {
+        int first = (int16_t)g.setupfirstline;
+        if (vis(d7) < first) first = vis(d7);
+        else if (vis(d7) - first > 5) first = vis(d7) - 5;
+        if (first > last_first()) first = last_first();
+        if (first < 0) first = 0;
+        if (first != (int16_t)g.setupfirstline) {
+            if (!(g.sflags5 & 4)) g.setupprevline = g.setupfirstline;
+            g.sflags5 |= 4;
+            g.setupfirstline = (uint16_t)first;
+        }
     }
     uint16_t w, h;
     SetMenuArea(&w, &h);
@@ -429,7 +447,9 @@ void PrintOptionNames(void)
     for (int name = 0;; g.printy += 2, name++) {
         if (setup_rosters_line && name == 1) {            /* (the host's Rosters line, before Players) */
             if ((int16_t)g.printy >= 0xF && (int16_t)g.printy <= 0x19) {
-                static const uint8_t word[] = { 0, 10, 'R', 'o', 's', 't', 'e', 'r', 's', 0 };   /* (a String: its length word, the letters, a 0) */
+                static const uint8_t word[] = { 0, 16, 'R', 'o', 's', 't', 'e', 'r', 's', ' ', ' ', ' ', ' ', ' ', 0, 0 };   /* (a String: its length word, the
+                                                     * letters, a 0; spaces to the longest name's length, as the cartridge's names
+                                                     * are: a scroll printed it over Play Mode and left "Rostersde") */
                 g.printx = 3;
                 g.printa = 0;
                 g.printm = 0;
