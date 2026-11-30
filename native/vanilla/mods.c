@@ -120,6 +120,7 @@ void cup_tick(void) {}
 int cup_camera(void) { return 0; }
 void cup_stanley(struct Team *tm, struct SortObj *o) { (void)tm; (void)o; }
 void cup_score_spot(struct SortObj *o) { (void)o; }
+void celebrate_drop(struct SortObj *o) { (void)o; }
 void cup_end(void) {}
 int cup_on(void) { return 0; }
 int cup_presenter_pc(void) { return -1; }

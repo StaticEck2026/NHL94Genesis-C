@@ -120,8 +120,12 @@ uint16_t Pausemode_Pmenu(void)
 
 /* menu94.asm:PrintMenuItem. Print item a1 -> a1 past its text. An item whose text starts with
  * 'x' is the goalie option: "Manual Goalie" or "Auto Goalie" by the pause pad's goalie mode. */
+const uint8_t *(*menu_item_text_hook)(uint32_t item);
+
 uint32_t PrintMenuItem(uint32_t item)
 {
+    const uint8_t *own = menu_item_text_hook ? menu_item_text_hook(item) : NULL;
+    if (own) { printsmall_p((struct Text){ own, 0 }); return skip_string(item); }   /* (a host's own words for it: olympics.c) */
     if (m8(item + 2) != 'x') return printsmall(item);
     static const uint8_t manual[] = "  Manual Goalie   ", automatic[] = "   Auto Goalie    ";
     uint16_t mode = g.sflags & HI(sfpj) ? g.goaliemode2 : g.goaliemode1;

@@ -690,6 +690,18 @@ static struct Text mode_text(void)
     static const uint8_t word[] = { 0, 16, 'N', 'e', 'w', ' ', 'T', 'o', 'u', 'r', 'n', 'a', 'm', 'e', 'n', 't', 0, 0 };   /* (a String: its length word, the letters, a 0) */
     return (struct Text){ word, 0 };
 }
+static struct Text stats_title(void)                     /* (Playoff Stats: the tournament's, as wide, at the same place) */
+{
+    static const uint8_t word[] = { 0, 22, 0xBD, 7, 4, 'O', 'l', 'y', 'm', 'p', 'i', 'c', ' ', ' ', 'S', 't', 'a', 't', 's', 0xBD, 14, 1 };
+    return (struct Text){ active() ? word : NULL, 0 };
+}
+static const uint8_t *menu_item(uint32_t item)          /* (the menus' Playoff Stats: the tournament's, as wide) */
+{
+    static const uint8_t from[] = "  Playoff Stats   ";
+    static const uint8_t word[] = { 0, 20, ' ', ' ', 'O', 'l', 'y', 'm', 'p', 'i', 'c', ' ', 'S', 't', 'a', 't', 's', ' ', ' ', ' ' };
+    if (!active() || m16(item) != 20 || memcmp(rom_ptr(item + 2), from, sizeof from - 1)) return NULL;
+    return word;
+}
 static struct Text continue_text(void)
 {
     static const uint8_t word[] = { 0, 22, 'C', 'o', 'n', 't', 'i', 'n', 'u', 'e', ' ', 'T', 'o', 'u', 'r', 'n', 'a', 'm', 'e', 'n', 't', 0 };
@@ -720,6 +732,8 @@ void olympics_set(int value)
     setup_extra_mode_text = mode_text;
     setup_extra_team = mode_team;
     setup_continue_text = continue_text;
+    playoff_stats_title = stats_title;
+    menu_item_text_hook = menu_item;
     olympics_apply();
 }
 

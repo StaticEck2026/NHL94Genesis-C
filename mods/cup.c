@@ -83,6 +83,17 @@ void cup_end(void)
 }
 
 /* assscore's spot in gmode bit 7 */
+/* RULE_CELEBRATE: NHL 95 PC's assscore (src/engine/logic/assscore.c) starts by taking the puck off a celebrating skater, puckc -1 and
+ * a puck on 18h (pnorm) to 1Ah (pnothing): he leaves it where it is. The cartridge's keeps it on him, and in a shot's wind up when the
+ * celebration cuts it off he cannot skate (ShotMode waits for C) */
+void celebrate_drop(struct SortObj *o)
+{
+    if ((int16_t)puck_carrier() != o->SCnum) return;
+    set_puck_carrier(0xFFFF);
+    struct SortObj *pk = sortobj(puckscnum);
+    if (pk->asslist[pk->assnum] == pnorm) assreplace(pnothing, pk);
+}
+
 void cup_score_spot(struct SortObj *o)
 {
     o->temp3 = (int16_t)pc_x(-0x50);

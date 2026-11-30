@@ -1129,6 +1129,8 @@ void DisplayPenaltyLineUp(uint16_t entry);
 void DisplayPenaltyLineDown(uint16_t entry);
 void DisplayPenaltyEntry(uint16_t at);                  /* d3 */
 void DrawScrollArrowsPenalty(void);
+/* the Playoff Stats title in its place (a host's tournament: its own name), host NULL: the cartridge's. NULL in the cartridge */
+extern struct Text (*playoff_stats_title)(void);
 void PlayoffStatsScreen(void);                          /* the player stats lists */
 void PlayerStatsScreen(struct Team *tm);                /* a2 */
 void PlayerStatsList(struct Team *tm, int playoff);     /* a2, d7 */
@@ -1181,6 +1183,7 @@ void SetMenuPrintX(void);
 int HandleMenuInput(uint16_t *d1);                      /* d1 = pad -> Z (1 = leave the menu), d1 */
 uint16_t Pausemode_Pmenu(void);                     /* -> d1 */
 uint32_t PrintMenuItem(uint32_t item);                  /* a1 -> a1 */
+extern const uint8_t *(*menu_item_text_hook)(uint32_t item);   /* (a host's own String for menu item a1, NULL the ROM's: native/olympics.c) */
 void PutTeamBlock(uint16_t off);                        /* d0 */
 void MenuWaitVblank(void);
 
