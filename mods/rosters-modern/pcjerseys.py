@@ -310,7 +310,7 @@ def rows(pc, season, team, art, folder=None):
             dark = min((0, 1), key=lambda s: light[s])
             out.append((name, dark, own(pc, 'VAN', dark))); continue
         g = lambda i: list(g2rgb(pal[i]))
-        src = srcs.get(tuple(pal)) or dict(body=g(12), s1=g(9), s2=g(10), pants=g(5))
+        src = uniforms.source(season, team, art, name, pal) or dict(body=g(12), s1=g(9), s2=g(10), pants=g(5))
         side = min((0, 1), key=lambda s: abs(light[s] - lum(src['body'])))
         d = design_of(season, team, src, uniforms.J[season][team]['pants']) if 'row' in src or 'file' in src else None
         cs = painted(pc, art, side, d) if d else recolour(pc, art, side, src)
@@ -436,7 +436,7 @@ def fixes(pc, season, team, out, art=None):
                     else: cs[v - FIRST] = list(cs[0xA5 - FIRST]) if sum(abs(int(x) - int(y)) for x, y in zip(c, hb)) < 60 else list(c)
         if 'crestsrc' in f and art:                      # (the crest from part of its picture's: x0,y0,x1,y1 of the crest cut out, 0 to 1)
             name_pal = {n: pal for _, n, pal in uniforms.rows(season, team, art)}
-            src = uniforms.sources(season, team, art).get(tuple(name_pal.get(name, ())))
+            src = uniforms.source(season, team, art, name, name_pal.get(name, ())) if name in name_pal else None
             c = crest_pic(season, team, src, cs[0xA5 - FIRST], [float(x) for x in f['crestsrc'].split(',')]) if src else None
             if c is not None:
                 for r in range(4):
