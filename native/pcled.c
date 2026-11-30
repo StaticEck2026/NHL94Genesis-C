@@ -230,11 +230,14 @@ static int finder(void *arg)
     return 0;
 }
 
+static int hl_hold(void);
+
 void pcled_start(void)
 {
     static int started;
     if (started) return;
     started = 1;
+    hl_hold_hook = hl_hold;
     pcspr_start();                                       /* (its sprite pass hook calls pcled_tick each game frame) */
     char *base = SDL_GetBasePath();
     SDL_Thread *t = SDL_CreateThread(finder, "pcled", base ? SDL_strdup(base) : SDL_strdup("."));
@@ -319,6 +322,15 @@ static struct {
     int s3flag, periodend, period_gsp;       /* (CrowdOnStoppage's sflags3 bit 7 and periodendtime, per period) */
     uint32_t rnd;
 } T;
+
+/* the PC board's message still to come or still coming up (ovltimer below 100h; a goal's, until the referee's call). NHL 95 PC's
+ * referee holds after a goal while it does (assrefgoalpa), and in a highlight (gmode 10h) the goal call then ends it (exitgame), so
+ * the highlight lasts until the message is fully up. Abdul 2026-11-30: the LED board's highlights as the PC's, the cartridge's
+ * board keeps its 180 frames after the clock stops (StartHL2, puckfaceoff: hl_hold_hook) */
+static int hl_hold(void)
+{
+    return pcled_found() && opt(PCLED_BOARD) && ((T.s.ovltimer >= 0 && T.s.ovltimer < 0x100) || T.goal_pending);
+}
 
 /* pc_randomd0(n): 0 .. n-1, from a sequence of this file's own (the game's generator is never read or moved) */
 static int pc_randomd0(int n)

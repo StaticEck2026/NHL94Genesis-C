@@ -22,6 +22,7 @@ static uint16_t option(uint16_t line) { return g.options[line / 2]; }   /* (line
 uint8_t setup_no_players;
 uint8_t setup_extra_mode;                                  /* (the host's sixth play mode: game.h) */
 struct Text (*setup_extra_mode_text)(void);
+int (*perlen_extra_hook)(void);
 uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 struct Text (*setup_continue_text)(void);
 uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
@@ -272,6 +273,7 @@ void ChangeOption(uint16_t line, int16_t d2)
     uint16_t lo = 0, hi = rd16(rom_ptr(limits + line)), v = g.options[opt];
     if (line == 4 || line == 6) hi = rosters.teams;        /* (the roster set's; the cartridge's table says 28) */
     if (line == 0 && setup_extra_mode) hi++;               /* (the host's sixth play mode) */
+    if (line == 8 && perlen_extra_hook) hi = (uint16_t)(hi + perlen_extra_hook());   /* (Per. Length: a host's 30 and 5 seconds) */
     if (line == 4 && g.OptPlayMode == 5 && setup_extra_team) {   /* (its Team 1: the host's teams) */
         g.Opt1team = setup_extra_team(g.Opt1team, d2);
         if (d2 != 0) GoNewPlayoffs();
@@ -374,6 +376,11 @@ void PrintOptionValue(uint16_t line)
     uint16_t n = option(line);
     uint32_t a0 = SYM_OptionValueOffsets + (int16_t)rd16(rom_ptr(SYM_OptionValueOffsets + line)), a1;
     if (a0 == SYM_PerLengthValues && g.OptPlayMode == 4) { print(SYM_NATxt); return; }
+    if (a0 == SYM_PerLengthValues && n == 4) {            /* (a host's 5 Seconds: perlen_extra_hook) */
+        static const uint8_t five[] = { 0, 22, '5', ' ', 'S', 'e', 'c', 'o', 'n', 'd', 's', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' };
+        print_p((struct Text){ five, 0 });
+        return;
+    }
     if (g.FourWayPlay && line == 2) a0 += 0xB0;           /* the 4 Way Play Players list */
     do { a1 = a0; a0 += (uint32_t)(int16_t)rd16(rom_ptr(a0)); } while (n-- != 0);
     print(a1);
