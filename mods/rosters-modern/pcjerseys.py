@@ -371,9 +371,43 @@ def modern(pc, team, out, pals, names={}, season=''):
         for v in [c for row in CREST for c in row]:
             c = h[2][v - FIRST]; cs[v - FIRST] = list(ab) if sum(abs(int(x) - int(y)) for x, y in zip(c, hb)) < 60 else list(c)
         out[k] = (r[0], r[1], cs)
-    return out
+    return fixes(pc, season, team, out)
 
 CREST_FROM = {'VGK': 'home'}
+
+def fixes(pc, season, team, out):
+    """the rows with Abdul's fixes (jerseyfixes.txt, uniforms.fix_list) over them"""
+    out = list(out); hx = uniforms.hexrgb
+    for name, f in uniforms.fix_list(season, team):
+        k = next((i for i, r in enumerate(out) if r[0] == name), None)
+        if k is None: continue
+        if 'drop' in f: out[k] = None; continue
+        side, cs = out[k][1], [list(c) for c in out[k][2]]
+        if 'like' in f:                                  # (the PC's own 1994-95 jersey: its dark or light record, with Abdul's fixes)
+            t, which = f['like'].split(':'); light = [lum(pc.body(s, PCN.index(uniforms.SAME.get(t, t)))) for s in (0, 1)]
+            side = min((0, 1), key=lambda s: light[s]) if which == 'dark' else max((0, 1), key=lambda s: light[s])
+            cs = own(pc, uniforms.SAME.get(t, t), side)
+        if 'cream' in f:                                 # (its white: the cream, as light)
+            c = hx(f['cream'])
+            for v in PARTS:
+                x = cs[v - FIRST]
+                if min(x) > 150 and max(x) - min(x) < 20: cs[v - FIRST] = [int(min(255, round(y * max(x) / 255))) for y in c]
+        if 'pants' in f:
+            for v, (part, kk) in PARTS.items():
+                if part in ('pants', 'ps1', 'ps2'): cs[v - FIRST] = shade(hx(f['pants']), kk)
+        for key, val in f.items():
+            if key.startswith('pc.'):
+                for v, (part, kk) in PARTS.items():
+                    if part == key[3:]: cs[v - FIRST] = shade(hx(val), kk)
+        if 'crest' in f:                                 # (another jersey's crest, its colours made these: the nearest's, as light)
+            src, pairs = f['crest'].split(':'); pairs = [(hx(a), hx(b)) for a, b in (p.split('>') for p in pairs.split(','))]
+            h = next((r for r in out if r and r[0] == src), None)
+            if h:
+                for v in [c for row in CREST for c in row]:
+                    c = h[2][v - FIRST]; a, b = min(pairs, key=lambda p: sum(abs(int(x) - y) for x, y in zip(c, p[0])))
+                    cs[v - FIRST] = list(b)
+        out[k] = (out[k][0], side, cs)
+    return [r for r in out if r]
 
 if __name__ == '__main__':
     pc = PC(sys.argv[1]); folder, season = sys.argv[2], sys.argv[3]

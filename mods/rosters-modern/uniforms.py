@@ -136,6 +136,44 @@ def main_rows(season, team, art):
         if all(pal != o[2] for o in out) and sum(1 for o in out if o[1].startswith('alt')) < 3: out.append((team, f'alt{sum(1 for o in out if o[1].startswith("alt")) + 1}', pal))
     return out
 
+def fix_list(season, team):
+    """Abdul's fixes (jerseyfixes.txt) for this team that season: [(jersey, {what: value})]"""
+    out = []
+    for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jerseyfixes.txt')):
+        f = line.split()
+        if line.startswith('#') or len(f) < 4 or f[0] != season or f[1] != team: continue
+        out.append((f[2], dict(x.split('=', 1) if '=' in x else (x, '') for x in f[3:])))
+    return out
+
+def hexrgb(h): return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+def cream_gen(w, c):
+    """a cartridge colour, its white (or light grey) made the cream c, as light"""
+    r, g, b = w & 15, (w >> 4) & 15, (w >> 8) & 15
+    if min(r, g, b) < 10 or max(r, g, b) - min(r, g, b) > 2: return w
+    return q(c) if max(r, g, b) >= 12 else q(scale(c, .8))
+
+def fixed(season, team, rows):
+    """the colours.csv rows (uniforms.rows) with Abdul's fixes (jerseyfixes.txt)"""
+    out = []; fx = dict(fix_list(season, team))
+    for t, n, pal in rows:
+        f = fx.get(n)
+        if f is None: out.append((t, n, pal)); continue
+        if 'drop' in f: continue
+        pal = list(pal)
+        if 'like' in f:
+            k, dark = f['like'].split(':')
+            a, b = CART[(k, 'away')], CART[(k, 'home')]               # (the cartridge's dark one, its light one)
+            if lum(g2(a[12])) > lum(g2(b[12])): a, b = b, a
+            src = a if dark == 'dark' else b
+            pal[3:6] = src[3:6]; pal[8:14] = src[8:14]
+        if 'cream' in f: pal[3:6] = [cream_gen(w, hexrgb(f['cream'])) for w in pal[3:6]]; pal[8:14] = [cream_gen(w, hexrgb(f['cream'])) for w in pal[8:14]]
+        if 'pants' in f: pal[3], pal[4], pal[5] = pants3(hexrgb(f['pants']))
+        for k, v in f.items():
+            if k.startswith('gen.'): pal[int(k[4:])] = int(v, 16)
+        out.append((t, n, pal))
+    return out
+def g2(w): return [(w & 15) * 255 / 14, ((w >> 4) & 15) * 255 / 14, ((w >> 8) & 15) * 255 / 14]
+
 if __name__ == '__main__':
     for t in sys.argv[2:]:
         for r in rows(sys.argv[1], t, 'TOR'): print(r[0], r[1], ' '.join('%04X' % w for w in r[2]))
