@@ -1823,6 +1823,9 @@ static int city_is_nickname(uint16_t team)
     int n = a[0] << 8 | a[1];
     return n > 2 && n == (b[0] << 8 | b[1]) && !memcmp(a + 2, b + 2, (size_t)(n - 2));
 }
+/* (anthem_skip_hook) a game with a national team in it: no anthem (Abdul) */
+extern int (*anthem_skip_hook)(uint16_t home, uint16_t away);
+static int international(uint16_t home, uint16_t away) { return city_is_nickname(home) || city_is_nickname(away); }
 
 /* pclines_f4_hook: the roster set's fourth line of team (mods/pclines.c), 1 when it has a whole one */
 static int f4_of(uint16_t team, uint8_t f4[3])
@@ -1953,6 +1956,7 @@ static void use_built(struct built *B, const char *dir, const char *name)
     memcpy(extra.f4, B->tables->f4, sizeof extra.f4);
     pclines_f4_hook = f4_of;
     scout_city_skip = city_is_nickname;
+    anthem_skip_hook = international;
     memcpy(extra.alts, B->tables->alts, sizeof extra.alts);
     extra.full = B->tables->full;
     extra.colour_pic = B->tables->colour_pic;

@@ -3457,7 +3457,8 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
         return;
     }
     o->pflags &= (uint8_t)~(1 << pfna);
-    if (RULE(RULE_ANTHEM) && g.demoflag && g.gsp == 0 && g.gameclock == g.PerTimeTotal && !(g.gmode2 & 1)) {   /* (the first face off of the game: the anthem) */
+    if (RULE(RULE_ANTHEM) && g.demoflag && g.gsp == 0 && g.gameclock == g.PerTimeTotal && !(g.gmode2 & 1)
+        && !(anthem_skip_hook && anthem_skip_hook(team_struct(0)->tmteam, team_struct(1)->tmteam))) {   /* (a host's: none for an international game) */   /* (the first face off of the game: the anthem) */
         int home = rosters_art(team_struct(0)->tmteam);
         if (anthem_hook_fn) anthem_hook_fn(home, rosters_art(team_struct(1)->tmteam));   /* (the host plays it, when it has the PC game's files) */
         hold_anthem(hold_anthem_frames(RULE(RULE_ANTHEM), home));   /* (the wait is the rule's: the same on every machine) */

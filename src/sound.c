@@ -24,6 +24,7 @@ void (*cd_event_hook)(int ev, uint16_t n);
 void (*pa_hook)(int ev, struct Team *tm, int player, int a, int b);
 void (*sfx_hook)(int ev);
 int (*anthem_hook_fn)(int home_art, int away_art);
+int (*anthem_skip_hook)(uint16_t home, uint16_t away);
 void (*stoppage_hook)(int pen);
 void (*pccrowd_hook)(int ev, int arg);
 void (*pcsfx_site_hook)(int site, int cart, int a, int b, int c);
