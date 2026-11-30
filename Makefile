@@ -78,6 +78,10 @@ logocolortest: build/nhl94$(EXE)
 fadetest: build/nhl94$(EXE)
 	$(PY) tools/fadetest.py
 
+# the Realistic centre red line: every line picture one even pattern, and in the game from boards to boards, off the yellow (tools/redlinetest.py)
+redlinetest: build/nhl94$(EXE)
+	$(PY) tools/redlinetest.py
+
 # pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
 pausetest: build/nhl94$(EXE)
 	$(PY) tools/pausetest.py
@@ -335,5 +339,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest fadetest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest pausetest fadetest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE
