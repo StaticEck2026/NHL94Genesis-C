@@ -400,7 +400,8 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
     for (int y = 0; y < h; y++) {
         uint32_t *o = out + (long)y * opitch;
         if (w == 320 && sports_line(v, y, M, pic + (long)y * pitch, w, o, pic, pitch, h)) continue;
-        wide_line(v, y, M, replay ? WIDE_BS : WIDE_ALL, idx);   /* (the instant replay's rink: plane A holds its icons) */
+        wide_line(replay && pclayers_vdp() ? pclayers_vdp() : v, y, M, replay ? WIDE_BS : WIDE_ALL, idx);   /* (the instant replay's rink: plane A holds its icons;
+                                                                 * without the cartridge sprites the PC's pictures replace: pcspr.c draws those) */
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
     if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */

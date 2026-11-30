@@ -2411,8 +2411,11 @@ static uint32_t layers_restored[320 * 240];
 static uint8_t layers_mask[320 * 240];
 static int layers_masked;
 static uint32_t layers_before[320 * 240];
+static shown side_list[NSHOW];                                    /* (this frame's PC pictures: the 16:9 replay's sides, pcspr_sides) */
+static int side_n;
 void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
+    side_n = 0;
     int gm = gen_mode();
     if ((!SDL_AtomicGet(&P.on) && !ref_on() && !SDL_AtomicGet(&LGO.on) && hold_anthem_time() < 0 && !gm) || (!SDL_AtomicGet(&P.found) && !gm) || !in_game()) return;
     gen_vdp = vdp;
@@ -2452,6 +2455,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     int ref_before = rk < n ? list[rk].first : n ? entry_after(&list[n - 1]) : -1;
     if (!n) memcpy(pres, P.ring[0].pres, sizeof pres);           /* (no PC skater shown: the newest frame's presenter) */
     if (n <= 0) { logo_draw(vdp, px, pitch_px, pic, w, h, pitch, drop); pres_draw(pres, pic, w, h, pitch, drop); ref_draw(pic, w, h, pitch, drop, ref_before); return; }
+    memcpy(side_list, list, sizeof side_list); side_n = n;   /* (the 16:9 replay's sides draw them too: pcspr_sides) */
     static mdrt_vdp hidden;
     static uint16_t clean[320 * 240];
     hidden = *vdp;                                               /* (the VDP without the cartridge sprites the PC's replace: the logo goes under the PC's, on the rink they uncover) */
@@ -2590,10 +2594,37 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
  * bench players and the bench floors there too, as in the middle (the men bench_draw placed this frame). The sides show the planes'
  * colours through pclayers_rgb, and no plane A. */
 static uint32_t side_put(uint32_t c) { return fadec(c); }
+/* the PC's pictures of this frame (pcspr_present's, not those in the cartridge's style) in columns x0..x1 of the screen, past its
+ * edges (pic: its column 0): the 16:9 instant replay's sides, which wide.c draws from the VDP without the cartridge sprites they
+ * replace (pclayers_vdp). A man in a penalty box going past the 256's edge showed as the PC's picture on one side of it and the
+ * cartridge's sprite on the other, both at once, Abdul 2026-11-29 */
+static void pcspr_sides(uint32_t *pic, int pitch, int x0, int x1, int h)
+{
+    for (int i = side_n - 1; i >= 0; i--) {
+        if (side_list[i].gp || side_list[i].pc < 0) continue;
+        const spr *s = side_list[i].ps ? side_list[i].ps : &P.f[side_list[i].pc];
+        if (!s->px) continue;
+        uint8_t pal[256][3];
+        const uint8_t *rec = team_colours(side_list[i].away, pal);
+        int sx0 = side_list[i].x - 128 - (side_list[i].flip ? s->w - 1 - s->xo : s->xo), sy0 = side_list[i].y - 128 - s->yo;
+        if (sx0 + s->w <= x0 || sx0 >= x1) continue;
+        for (int y = 0; y < s->h; y++)
+            for (int x = 0; x < s->w; x++) {
+                int v = s->px[y * s->w + (side_list[i].flip ? s->w - 1 - x : x)], X = sx0 + x, Y = sy0 + y;
+                if (v == 255 || X < x0 || X >= x1 || Y < 0 || Y >= h) continue;
+                if (side_list[i].flip) v = crest_flip(v);
+                int r = rec[192 + v];
+                pic[(long)Y * pitch + X] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
+            }
+    }
+}
 void pclayers_sides(const mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w, int h)
 {
-    if (!vdp || M <= 0 || fade_black || !(vdp->s.reg[1] & 0x40) || !benchfloor_view()) return;
+    if (!vdp || M <= 0 || fade_black || !(vdp->s.reg[1] & 0x40)) return;
     uint32_t *pic = out + M;                                     /* (the screen's column 0) */
+    pcspr_sides(pic, opitch, -M, 0, h);
+    pcspr_sides(pic, opitch, w, w + M, h);
+    if (!benchfloor_view()) return;
     if (BN.drawn) { bench_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put); bench_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put); }
     benchfloor_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put);
     benchfloor_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put);
