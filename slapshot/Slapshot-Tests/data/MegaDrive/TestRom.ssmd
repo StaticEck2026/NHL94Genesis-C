@@ -1,0 +1,12 @@
+{
+	"Module": "Slapshot Test ROM",
+	"Type": "Assembly",
+	"Sources": ["TestRom.asm"],
+	"Z80Sources": ["TestZ80.z80"],
+	"Controllers": ["SixButton", "ThreeButton"],
+	"Shared": {
+		"frames": { "Address": "0xFF0000", "Type": "U32" },
+		"pad": { "Symbol": "PadState", "Type": "U16" },
+		"loops": { "Address": "$FF0008", "Type": "U32" }
+	}
+}

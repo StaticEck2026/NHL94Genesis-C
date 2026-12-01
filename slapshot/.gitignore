@@ -1,0 +1,14 @@
+# Build output
+/build*/
+/out/
+__pycache__/
+*.pyc
+
+# Per-project build caches and user files
+.slapshot/
+*.srm
+
+# Never commit ROMs or anything extracted from them (see AGENTS.md)
+*.gen
+*.md.bin
+*.smd
