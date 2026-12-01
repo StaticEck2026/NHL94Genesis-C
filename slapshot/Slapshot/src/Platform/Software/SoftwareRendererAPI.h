@@ -22,6 +22,7 @@ namespace Slapshot {
 		void DrawQuads(const QuadBatch& batch) override;
 		void DrawCircles(const CircleBatch& batch) override;
 		void DrawLines(const LineBatch& batch) override;
+		void DrawUI(const UIDrawCommand& command) override;
 
 		void Blit(const Ref<Texture2D>& source, const PixelRect& rect, TextureFilter filter, const PostProcessSettings& settings) override;
 

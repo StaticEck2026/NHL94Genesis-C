@@ -470,3 +470,72 @@ TEST_CASE("Framebuffers resize, reject invalid sizes and expose their colour as 
 	Renderer2D::EndScene();
 	CHECK(second->ReadColor().GetPixel(1, 1) == Red);
 }
+
+TEST_CASE("Framebuffer bindings nest and restore the previous target and viewport")
+{
+	RendererFixture renderer;
+	Ref<Framebuffer> outer = CreateBoundFramebuffer(4, 4, { 1.0f, 0.0f, 0.0f, 1.0f });
+	RenderCommand::SetViewport(0, 0, 2, 2);
+
+	Ref<Framebuffer> inner = CreateBoundFramebuffer(8, 8, { 0.0f, 1.0f, 0.0f, 1.0f });
+	inner->Unbind();
+
+	// Drawing now goes to the outer framebuffer, still with its 2x2 viewport.
+	Renderer2D::BeginScene(PixelProjection(2, 2));
+	Renderer2D::DrawQuad(glm::vec2(1.0f, 1.0f), glm::vec2(2.0f, 2.0f), glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
+	Renderer2D::EndScene();
+	Image image = outer->ReadColor();
+	CHECK(image.GetPixel(0, 0) == Blue);
+	CHECK(image.GetPixel(3, 3) == Red);
+	CHECK(inner->ReadColor().GetPixel(0, 0) == Green);
+
+	// A framebuffer destroyed while lower in the stack is never drawn into afterwards.
+	{
+		Ref<Framebuffer> doomed = CreateBoundFramebuffer(2, 2);
+		Ref<Framebuffer> top = CreateBoundFramebuffer(2, 2);
+		doomed.reset();
+		top->Unbind();
+		RenderCommand::Clear();
+	}
+	outer->Unbind();
+}
+
+TEST_CASE("UI triangles are drawn in pixels with vertex colours, textures and clipping")
+{
+	RendererFixture renderer;
+	Ref<Framebuffer> framebuffer = CreateBoundFramebuffer(8, 8);
+
+	const UIVertex vertices[] = {
+		{ { 0.0f, 0.0f }, { 0.0f, 0.0f }, Red }, { { 8.0f, 0.0f }, { 1.0f, 0.0f }, Red },
+		{ { 8.0f, 8.0f }, { 1.0f, 1.0f }, Red }, { { 0.0f, 8.0f }, { 0.0f, 1.0f }, Red }
+	};
+	const uint32_t indices[] = { 0, 1, 2, 0, 2, 3, 0, 1, 99 };
+
+	UIDrawCommand command;
+	command.Vertices = vertices;
+	command.Indices = indices;
+	command.ClipRect = { 2.0f, 2.0f, 6.0f, 6.0f };
+	RenderCommand::DrawUI(command);
+
+	Image image = framebuffer->ReadColor();
+	CHECK(image.GetPixel(2, 2) == Red);
+	CHECK(image.GetPixel(5, 5) == Red);
+	CHECK(image.GetPixel(1, 1) == Black);
+	CHECK(image.GetPixel(6, 3) == Black);
+	// UI never writes entity ids.
+	CHECK(framebuffer->ReadEntityID(3, 3) == -1);
+
+	// Textured: the texture modulates the vertex colour (white here).
+	const UIVertex white[] = {
+		{ { 0.0f, 0.0f }, { 0.0f, 0.0f }, 0xFFFFFFFF }, { { 8.0f, 0.0f }, { 1.0f, 0.0f }, 0xFFFFFFFF },
+		{ { 8.0f, 8.0f }, { 1.0f, 1.0f }, 0xFFFFFFFF }, { { 0.0f, 8.0f }, { 0.0f, 1.0f }, 0xFFFFFFFF }
+	};
+	command.Vertices = white;
+	command.Texture = CreateFourColorTexture();
+	command.ClipRect = { 0.0f, 0.0f, 8.0f, 8.0f };
+	RenderCommand::DrawUI(command);
+	image = framebuffer->ReadColor();
+	CHECK(image.GetPixel(1, 1) == Red);
+	CHECK(image.GetPixel(6, 1) == Green);
+	CHECK(image.GetPixel(1, 6) == Blue);
+}

@@ -41,6 +41,11 @@ namespace Slapshot {
 			s_RendererAPI->DrawLines(batch);
 		}
 
+		static void DrawUI(const UIDrawCommand& command)
+		{
+			s_RendererAPI->DrawUI(command);
+		}
+
 		static void Blit(const Ref<Texture2D>& source, const PixelRect& rect, TextureFilter filter = TextureFilter::Nearest, const PostProcessSettings& settings = {})
 		{
 			s_RendererAPI->Blit(source, rect, filter, settings);

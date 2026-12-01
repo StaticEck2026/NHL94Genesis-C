@@ -1,3 +1,4 @@
+#include "Slapshot/Core/JsonUtils.h"
 #include "Slapshot/Scene/SceneSerializer.h"
 
 #include "Slapshot/Core/FileSystem.h"
@@ -97,10 +98,11 @@ namespace Slapshot {
 			{
 				if (!json.contains(key))
 					continue;
-				if (!json[key].is_number_unsigned() || json[key].get<uint64_t>() == 0 || json[key].get<uint64_t>() > 8192)
+				auto value = GetNonNegativeInteger(json[key]);
+				if (!value || *value == 0 || *value > 8192)
 					ok = false;
 				else
-					*target = json[key].get<uint32_t>();
+					*target = static_cast<uint32_t>(*value);
 			}
 
 			if (json.contains("ScaleMode"))
@@ -187,9 +189,9 @@ namespace Slapshot {
 					return {};
 				}
 			}
-			else if (id.is_number_unsigned())
+			else if (auto value = GetNonNegativeInteger(id))
 			{
-				uuid = id.get<uint64_t>();
+				uuid = *value;
 			}
 			else
 			{
@@ -281,7 +283,8 @@ namespace Slapshot {
 
 		if (json.contains("Version"))
 		{
-			if (!json["Version"].is_number_unsigned() || json["Version"].get<uint64_t>() > FormatVersion)
+			auto version = GetNonNegativeInteger(json["Version"]);
+			if (!version || *version > FormatVersion)
 			{
 				m_Error = std::format("the scene was saved by a newer version of Slapshot (format {})", json["Version"].dump());
 				return false;

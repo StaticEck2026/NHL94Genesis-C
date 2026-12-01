@@ -737,3 +737,19 @@ TEST_CASE("Integers too large for 64-bit signed are rejected, not wrapped")
 	CHECK_FALSE(sprite->Deserialize(entity, nlohmann::json::parse(R"({ "SortingLayer": 18446744073709551615 })"), error));
 	CHECK(entity.GetComponent<SpriteRendererComponent>().SortingLayer == 0);
 }
+
+TEST_CASE("Non-negative integers are accepted whether JSON stores them signed or unsigned")
+{
+	EngineFixture engine;
+	Ref<Scene> scene = CreateRef<Scene>();
+	SceneSerializer serializer(scene);
+	// Built in code: signed integers.
+	nlohmann::json json = { { "Scene", "S" }, { "Version", 1 }, { "Settings", { { "ReferenceWidth", 256 }, { "ReferenceHeight", 192 } } },
+		{ "Entities", nlohmann::json::array({ { { "Entity", 77 }, { "Components", { { "Tilemap", { { "Layers", nlohmann::json::array({ { { "Width", 2 }, { "Height", 1 }, { "Tiles", { 1, 2 } } } }) } } } } } } }) } };
+	REQUIRE_MESSAGE(serializer.DeserializeFromJson(json), serializer.GetError());
+	CHECK(scene->GetSettings().ReferenceWidth == 256);
+	CHECK(scene->GetEntityByUUID(77));
+
+	json["Settings"]["ReferenceWidth"] = -5;
+	CHECK_FALSE(SceneSerializer(CreateRef<Scene>()).DeserializeFromJson(json));
+}

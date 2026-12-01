@@ -1,3 +1,4 @@
+#include "Slapshot/Core/JsonUtils.h"
 #include "Slapshot/MegaDrive/Module.h"
 
 #include "Slapshot/Core/FileSystem.h"
@@ -43,8 +44,8 @@ namespace Slapshot::MegaDrive {
 
 		std::optional<uint32_t> ParseAddress(const Json& node)
 		{
-			if (node.is_number_unsigned())
-				return static_cast<uint32_t>(node.get<uint64_t>() & 0xFFFFFF);
+			if (auto value = GetNonNegativeInteger(node))
+				return static_cast<uint32_t>(*value & 0xFFFFFF);
 			if (!node.is_string())
 				return std::nullopt;
 			std::string text = node.get<std::string>();
@@ -155,6 +156,23 @@ namespace Slapshot::MegaDrive {
 				return result;
 			}
 			result.Rom = std::move(*data);
+
+			if (!definition.SymbolsPath.empty())
+			{
+				auto text = FileSystem::ReadText(definition.BaseDirectory / definition.SymbolsPath);
+				Json symbols = text ? Json::parse(*text, nullptr, false) : Json();
+				if (!symbols.is_object())
+				{
+					result.Errors.push_back(std::format("the symbol file '{}' is missing or not a JSON object", definition.SymbolsPath.string()));
+					result.Messages.push_back(result.Errors.back());
+					return result;
+				}
+				for (auto it = symbols.begin(); it != symbols.end(); ++it)
+				{
+					if (auto address = GetNonNegativeInteger(it.value()))
+						result.Symbols.push_back({ it.key(), static_cast<uint32_t>(*address) & 0xFFFFFF });
+				}
+			}
 			result.Success = true;
 			return result;
 		}
@@ -342,8 +360,81 @@ namespace Slapshot::MegaDrive {
 		return 1;
 	}
 
+	std::filesystem::path ModuleDefinition::GetPrebuiltPath(const std::filesystem::path& path)
+	{
+		std::filesystem::path prebuilt = path;
+		prebuilt += ".prebuilt.ssmd";
+		return prebuilt;
+	}
+
+	bool ModuleDefinition::WritePrebuilt(const std::filesystem::path& modulePath, const std::vector<uint8_t>& rom,
+		const std::vector<ModuleSymbol>& symbols, std::string& error) const
+	{
+		std::filesystem::path base = modulePath.parent_path();
+		std::string stem = modulePath.filename().string();
+		std::filesystem::path romFile = base / (stem + ".rom");
+		std::filesystem::path symbolsFile = base / (stem + ".symbols.json");
+
+		Json symbolTable = Json::object();
+		for (const ModuleSymbol& symbol : symbols)
+			symbolTable[symbol.Name] = symbol.Address;
+
+		Json controllers = Json::array();
+		for (PortDevice device : Controllers)
+		{
+			switch (device)
+			{
+				case PortDevice::None:        controllers.push_back("None"); break;
+				case PortDevice::ThreeButton: controllers.push_back("ThreeButton"); break;
+				case PortDevice::SixButton:   controllers.push_back("SixButton"); break;
+				case PortDevice::EA4WayPlay:  controllers.push_back("EA4WayPlay"); break;
+			}
+		}
+
+		// Shared values by address: the symbols they named are resolved now.
+		Json shared = Json::object();
+		for (const SharedValue& value : Shared)
+			shared[value.Name] = { { "Address", value.Address }, { "Type", ToString(value.Type) } };
+		for (size_t i = 0; i < SharedSymbols.size(); i++)
+		{
+			auto it = std::find_if(symbols.begin(), symbols.end(), [&](const ModuleSymbol& symbol) { return symbol.Name == SharedSymbols[i].second; });
+			if (it == symbols.end())
+			{
+				error = std::format("shared value '{}': no symbol '{}'", SharedSymbols[i].first, SharedSymbols[i].second);
+				return false;
+			}
+			shared[SharedSymbols[i].first] = { { "Address", it->Address }, { "Type", ToString(SharedSymbolTypes[i]) } };
+		}
+
+		Json definition = {
+			{ "Module", Name }, { "Type", "Rom" }, { "Rom", romFile.filename().string() }, { "Symbols", symbolsFile.filename().string() },
+			{ "Region", Standard == VideoStandard::PAL ? "PAL" : "NTSC" }, { "Controllers", std::move(controllers) }, { "Shared", std::move(shared) }
+		};
+		if (!SaveRamPath.empty())
+			definition["SaveRam"] = SaveRamPath.generic_string();
+
+		if (!FileSystem::WriteBinary(romFile, rom) || !FileSystem::WriteText(symbolsFile, symbolTable.dump(1, '\t'))
+			|| !FileSystem::WriteText(GetPrebuiltPath(modulePath), definition.dump(1, '\t')))
+		{
+			error = std::format("could not write the prebuilt module beside '{}'", modulePath.string());
+			return false;
+		}
+		return true;
+	}
+
 	std::optional<ModuleDefinition> ModuleDefinition::Load(const std::filesystem::path& path, std::string& error)
 	{
+		if (std::filesystem::path prebuilt = GetPrebuiltPath(path); FileSystem::Exists(prebuilt))
+		{
+			auto text = FileSystem::ReadText(prebuilt);
+			if (!text)
+			{
+				error = std::format("could not read '{}'", prebuilt.string());
+				return std::nullopt;
+			}
+			return Parse(*text, path.parent_path(), error);
+		}
+
 		std::string extension = Lower(path.extension().string());
 		std::filesystem::path base = path.parent_path();
 
@@ -412,10 +503,11 @@ namespace Slapshot::MegaDrive {
 			return true;
 		};
 
-		std::string type = "Rom", region = "NTSC", saveRam;
+		std::string type = "Rom", region = "NTSC", saveRam, symbols;
 		if (!readString("Module", definition.Name) || !readString("Type", type) || !readString("Program", definition.Program)
-			|| !readString("Region", region) || !readString("SaveRam", saveRam))
+			|| !readString("Region", region) || !readString("SaveRam", saveRam) || !readString("Symbols", symbols))
 			return std::nullopt;
+		definition.SymbolsPath = symbols;
 
 		if (type == "Rom")
 			definition.Type = ModuleType::Rom;

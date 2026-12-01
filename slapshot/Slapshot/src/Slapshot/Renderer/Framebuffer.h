@@ -23,6 +23,8 @@ namespace Slapshot {
 
 		virtual ~Framebuffer() = default;
 
+		// Bindings nest: Bind makes this framebuffer the render target (with a full-size
+		// viewport) and Unbind restores the target and viewport that were current before.
 		virtual void Bind() = 0;
 		virtual void Unbind() = 0;
 

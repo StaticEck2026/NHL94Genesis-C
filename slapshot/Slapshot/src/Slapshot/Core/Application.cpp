@@ -4,6 +4,8 @@
 #include "Slapshot/Renderer/Renderer.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <string_view>
 #include <filesystem>
 
 namespace Slapshot {
@@ -26,7 +28,11 @@ namespace Slapshot {
 		}
 
 #ifdef SS_PLATFORM_MACOS_WINDOWING
-		RendererAPI::SetAPI(m_Specification.Headless ? RendererAPI::API::Software : RendererAPI::API::Metal);
+		// Metal unless headless. SLAPSHOT_RENDERER=software selects the software renderer (shown
+		// through Metal), the reference implementation, for comparison or as a fallback.
+		const char* renderer = std::getenv("SLAPSHOT_RENDERER");
+		bool software = m_Specification.Headless || (renderer && std::string_view(renderer) == "software");
+		RendererAPI::SetAPI(software ? RendererAPI::API::Software : RendererAPI::API::Metal);
 #else
 		RendererAPI::SetAPI(RendererAPI::API::Software);
 #endif

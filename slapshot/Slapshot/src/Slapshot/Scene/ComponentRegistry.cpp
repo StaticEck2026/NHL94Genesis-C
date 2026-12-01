@@ -1,3 +1,4 @@
+#include "Slapshot/Core/JsonUtils.h"
 #include "Slapshot/Scene/ComponentRegistry.h"
 
 #include <cmath>
@@ -468,12 +469,13 @@ namespace Slapshot {
 						{
 							for (size_t t = 0; t < cellCount; t++)
 							{
-								if (!tiles[t].is_number_unsigned() || tiles[t].get<uint64_t>() > std::numeric_limits<uint32_t>::max())
+								auto tile = GetNonNegativeInteger(tiles[t]);
+								if (!tile || *tile > std::numeric_limits<uint32_t>::max())
 								{
 									layerReader.Fail("Tiles", "tile values must be unsigned 32-bit integers");
 									break;
 								}
-								layer.Tiles[t] = tiles[t].get<uint32_t>();
+								layer.Tiles[t] = static_cast<uint32_t>(*tile);
 							}
 						}
 					}

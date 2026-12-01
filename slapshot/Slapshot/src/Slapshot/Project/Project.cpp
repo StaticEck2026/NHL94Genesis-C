@@ -1,3 +1,4 @@
+#include "Slapshot/Core/JsonUtils.h"
 #include "Slapshot/Project/Project.h"
 
 #include "Slapshot/Core/FileSystem.h"
@@ -51,10 +52,10 @@ namespace Slapshot {
 			config.StartScene = node["StartScene"].get<std::string>();
 		if (node.contains("AssetDirectory") && node["AssetDirectory"].is_string())
 			config.AssetDirectory = node["AssetDirectory"].get<std::string>();
-		if (node.contains("WindowWidth") && node["WindowWidth"].is_number_unsigned())
-			config.WindowWidth = std::clamp(node["WindowWidth"].get<uint32_t>(), 64u, 16384u);
-		if (node.contains("WindowHeight") && node["WindowHeight"].is_number_unsigned())
-			config.WindowHeight = std::clamp(node["WindowHeight"].get<uint32_t>(), 64u, 16384u);
+		if (auto width = node.contains("WindowWidth") ? GetNonNegativeInteger(node["WindowWidth"]) : std::nullopt)
+			config.WindowWidth = static_cast<uint32_t>(std::clamp<uint64_t>(*width, 64, 16384));
+		if (auto height = node.contains("WindowHeight") ? GetNonNegativeInteger(node["WindowHeight"]) : std::nullopt)
+			config.WindowHeight = static_cast<uint32_t>(std::clamp<uint64_t>(*height, 64, 16384));
 		if (node.contains("VSync") && node["VSync"].is_boolean())
 			config.VSync = node["VSync"].get<bool>();
 

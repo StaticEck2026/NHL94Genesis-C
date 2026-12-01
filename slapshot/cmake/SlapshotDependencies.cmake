@@ -83,30 +83,6 @@ if(APPLE)
 	target_link_libraries(slapshot_miniaudio INTERFACE "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
 endif()
 
-# --- Dear ImGui (editor UI) -------------------------------------------------------------------
-if(SLAPSHOT_BUILD_EDITOR)
-	if(PkgConfig_FOUND)
-		pkg_check_modules(SLAPSHOT_IMGUI QUIET IMPORTED_TARGET imgui)
-	endif()
-	if(TARGET PkgConfig::SLAPSHOT_IMGUI AND NOT SLAPSHOT_PLATFORM STREQUAL "macOS")
-		add_library(slapshot_imgui INTERFACE)
-		target_link_libraries(slapshot_imgui INTERFACE PkgConfig::SLAPSHOT_IMGUI)
-	else()
-		# On macOS ImGui is built from source so the GLFW and Metal back ends match the core version.
-		FetchContent_Declare(imgui
-			URL https://github.com/ocornut/imgui/archive/refs/tags/v1.90.1.tar.gz)
-		FetchContent_Populate(imgui)
-		add_library(slapshot_imgui STATIC
-			"${imgui_SOURCE_DIR}/imgui.cpp"
-			"${imgui_SOURCE_DIR}/imgui_demo.cpp"
-			"${imgui_SOURCE_DIR}/imgui_draw.cpp"
-			"${imgui_SOURCE_DIR}/imgui_tables.cpp"
-			"${imgui_SOURCE_DIR}/imgui_widgets.cpp")
-		target_include_directories(slapshot_imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
-		set(SLAPSHOT_IMGUI_SOURCE_DIR "${imgui_SOURCE_DIR}")
-	endif()
-endif()
-
 # --- GLFW (window and input on macOS) ---------------------------------------------------------
 if(SLAPSHOT_PLATFORM STREQUAL "macOS")
 	find_package(glfw3 3.3 CONFIG QUIET)
@@ -118,6 +94,41 @@ if(SLAPSHOT_PLATFORM STREQUAL "macOS")
 		FetchContent_Declare(glfw
 			URL https://github.com/glfw/glfw/archive/refs/tags/3.4.tar.gz)
 		FetchContent_MakeAvailable(glfw)
+	endif()
+endif()
+
+# --- Dear ImGui (editor UI) -------------------------------------------------------------------
+if(SLAPSHOT_BUILD_EDITOR)
+	if(PkgConfig_FOUND)
+		pkg_check_modules(SLAPSHOT_IMGUI QUIET IMPORTED_TARGET imgui)
+	endif()
+	if(TARGET PkgConfig::SLAPSHOT_IMGUI AND NOT SLAPSHOT_PLATFORM STREQUAL "macOS")
+		add_library(slapshot_imgui INTERFACE)
+		target_link_libraries(slapshot_imgui INTERFACE PkgConfig::SLAPSHOT_IMGUI)
+	else()
+		# Built from source (the docking branch) where no system package fits, and always on
+		# macOS so the GLFW and Metal back ends match the core.
+		FetchContent_Declare(imgui
+			URL https://github.com/ocornut/imgui/archive/refs/tags/v1.90.1-docking.tar.gz)
+		FetchContent_Populate(imgui)
+		set(SLAPSHOT_IMGUI_SOURCES
+			"${imgui_SOURCE_DIR}/imgui.cpp"
+			"${imgui_SOURCE_DIR}/imgui_demo.cpp"
+			"${imgui_SOURCE_DIR}/imgui_draw.cpp"
+			"${imgui_SOURCE_DIR}/imgui_tables.cpp"
+			"${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+			"${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp")
+		if(SLAPSHOT_PLATFORM STREQUAL "macOS")
+			list(APPEND SLAPSHOT_IMGUI_SOURCES
+				"${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp"
+				"${imgui_SOURCE_DIR}/backends/imgui_impl_metal.mm")
+			set_source_files_properties("${imgui_SOURCE_DIR}/backends/imgui_impl_metal.mm" PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+		endif()
+		add_library(slapshot_imgui STATIC ${SLAPSHOT_IMGUI_SOURCES})
+		target_include_directories(slapshot_imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends" "${imgui_SOURCE_DIR}/misc/cpp")
+		if(SLAPSHOT_PLATFORM STREQUAL "macOS")
+			target_link_libraries(slapshot_imgui PUBLIC glfw "-framework Metal" "-framework QuartzCore" "-framework Cocoa")
+		endif()
 	endif()
 endif()
 

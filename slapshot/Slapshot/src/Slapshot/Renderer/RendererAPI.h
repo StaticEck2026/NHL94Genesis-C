@@ -68,6 +68,25 @@ namespace Slapshot {
 		glm::mat4 ViewProjection{ 1.0f };
 	};
 
+	// A vertex of user-interface geometry (Dear ImGui's layout): pixels, origin top-left.
+	struct UIVertex
+	{
+		glm::vec2 Position;
+		glm::vec2 TexCoord;
+		// 0xAABBGGRR
+		uint32_t Color;
+	};
+
+	struct UIDrawCommand
+	{
+		std::span<const UIVertex> Vertices;
+		std::span<const uint32_t> Indices;
+		// RGBA8; null draws untextured.
+		Ref<Texture2D> Texture;
+		// Pixels: x, y of the top-left corner, then the bottom-right corner (exclusive).
+		glm::vec4 ClipRect{ 0.0f };
+	};
+
 	// The drawing back end. Draw calls go to the bound framebuffer, or to the window's back buffer
 	// when none is bound.
 	class RendererAPI
@@ -91,6 +110,8 @@ namespace Slapshot {
 		virtual void DrawQuads(const QuadBatch& batch) = 0;
 		virtual void DrawCircles(const CircleBatch& batch) = 0;
 		virtual void DrawLines(const LineBatch& batch) = 0;
+		// Indexed triangles in target pixels with straight-alpha blending, clipped to the rect.
+		virtual void DrawUI(const UIDrawCommand& command) = 0;
 
 		// Draws `source` scaled into `rect` (pixels, origin top-left) of the current target,
 		// with optional post-processing. Used to present the game image to the screen.

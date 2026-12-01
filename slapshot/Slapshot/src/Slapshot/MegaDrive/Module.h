@@ -38,6 +38,12 @@ namespace Slapshot::MegaDrive {
 		SharedValueType Type = SharedValueType::U16;
 	};
 
+	struct ModuleSymbol
+	{
+		std::string Name;
+		uint32_t Address = 0;
+	};
+
 	// A Mega Drive module definition: a `.ssmd` JSON file, or a bare ROM / source file treated
 	// as a module with default settings.
 	//
@@ -74,6 +80,9 @@ namespace Slapshot::MegaDrive {
 		VideoStandard Standard = VideoStandard::NTSC;
 		std::vector<PortDevice> Controllers = { PortDevice::ThreeButton, PortDevice::ThreeButton };
 		std::filesystem::path SaveRamPath;
+		// Rom modules: a JSON object of symbol name -> address, written by the exporter for
+		// modules it prebuilt.
+		std::filesystem::path SymbolsPath;
 		bool LinkLibgcc = false;
 		// Shared values given by address; those given by symbol name are resolved after the build.
 		std::vector<SharedValue> Shared;
@@ -81,18 +90,21 @@ namespace Slapshot::MegaDrive {
 		std::vector<SharedValueType> SharedSymbolTypes;
 
 		// Reads a .ssmd file, or makes a definition for a ROM (.bin/.md/.gen/.smd), assembly
-		// (.asm/.s68/.68k/.s with Motorola syntax) or C (.c) file. Returns nullopt with `error` set.
+		// (.asm/.s68/.68k/.s with Motorola syntax) or C (.c) file. When `<path>.prebuilt.ssmd`
+		// exists (an exported game), that prebuilt definition is used instead. Returns nullopt
+		// with `error` set.
 		static std::optional<ModuleDefinition> Load(const std::filesystem::path& path, std::string& error);
+
+		// Where an exported game keeps the prebuilt version of the module at `path`.
+		static std::filesystem::path GetPrebuiltPath(const std::filesystem::path& path);
+		// Writes `rom` and the symbols beside the module and a prebuilt definition that loads
+		// them with this module's other settings. Used by the exporter.
+		[[nodiscard]] bool WritePrebuilt(const std::filesystem::path& modulePath, const std::vector<uint8_t>& rom,
+			const std::vector<ModuleSymbol>& symbols, std::string& error) const;
 		static std::optional<ModuleDefinition> Parse(const std::string& json, const std::filesystem::path& baseDirectory, std::string& error);
 
 		// Where the ROM image is, after the environment variable (if any) is consulted.
 		std::optional<std::filesystem::path> ResolveRomPath() const;
-	};
-
-	struct ModuleSymbol
-	{
-		std::string Name;
-		uint32_t Address = 0;
 	};
 
 	struct ModuleBuildResult

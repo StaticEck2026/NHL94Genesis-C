@@ -8,10 +8,24 @@ namespace Slapshot {
 
 	namespace {
 
+		struct Viewport
+		{
+			int32_t X = 0, Y = 0;
+			int32_t Width = 0, Height = 0;
+		};
+
+		struct Binding
+		{
+			SoftwareRenderTarget Target;
+			Viewport SavedViewport;
+		};
+
 		struct SoftwareState
 		{
 			Image* Backbuffer = nullptr;
 			SoftwareRenderTarget Bound;
+			// Framebuffers bound before the current one, with the viewport each replaced.
+			std::vector<Binding> BindStack;
 			int32_t ViewportX = 0, ViewportY = 0;
 			int32_t ViewportWidth = 0, ViewportHeight = 0;
 		};
@@ -211,17 +225,33 @@ namespace Slapshot {
 
 	void SoftwareRendererAPI::BindTarget(const SoftwareRenderTarget& target)
 	{
+		Viewport viewport{ s_State.ViewportX, s_State.ViewportY, s_State.ViewportWidth, s_State.ViewportHeight };
+		s_State.BindStack.push_back({ s_State.Bound, viewport });
 		s_State.Bound = target;
 	}
 
 	void SoftwareRendererAPI::UnbindTargetIfBound(const Image* color)
 	{
-		if (s_State.Bound.Color != color)
-			return;
+		if (s_State.Bound.Color == color && color != nullptr)
+		{
+			// Back to whatever was bound before, with its viewport.
+			Binding previous = s_State.BindStack.empty() ? Binding{} : s_State.BindStack.back();
+			if (!s_State.BindStack.empty())
+				s_State.BindStack.pop_back();
+			s_State.Bound = previous.Target;
+			if (previous.SavedViewport.Width > 0)
+				SetCurrentViewport(static_cast<uint32_t>(previous.SavedViewport.X), static_cast<uint32_t>(previous.SavedViewport.Y),
+					static_cast<uint32_t>(previous.SavedViewport.Width), static_cast<uint32_t>(previous.SavedViewport.Height));
+			else if (!s_State.Bound.Color && s_State.Backbuffer)
+				SetCurrentViewport(0, 0, s_State.Backbuffer->Width, s_State.Backbuffer->Height);
+		}
 
-		s_State.Bound = {};
-		if (s_State.Backbuffer)
-			SetCurrentViewport(0, 0, s_State.Backbuffer->Width, s_State.Backbuffer->Height);
+		// A framebuffer that goes away while it is lower in the stack must not be restored later.
+		for (Binding& binding : s_State.BindStack)
+		{
+			if (binding.Target.Color == color && color != nullptr)
+				binding.Target = {};
+		}
 	}
 
 	void SoftwareRendererAPI::SetCurrentViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
@@ -376,6 +406,56 @@ namespace Slapshot {
 			{
 				glm::vec4 color = Interpolate(weights, start.Color, end.Color, end.Color, start.Color);
 				WriteFragment(target, x, y, color, start.EntityID);
+			});
+		}
+	}
+
+	void SoftwareRendererAPI::DrawUI(const UIDrawCommand& command)
+	{
+		SoftwareRenderTarget target = GetCurrentTarget();
+		if (!target.Color)
+			return;
+
+		ClipRect clip = GetClipRect(target);
+		clip.MinX = std::max(clip.MinX, static_cast<int32_t>(std::floor(command.ClipRect.x)));
+		clip.MinY = std::max(clip.MinY, static_cast<int32_t>(std::floor(command.ClipRect.y)));
+		clip.MaxX = std::min(clip.MaxX, static_cast<int32_t>(std::ceil(command.ClipRect.z)));
+		clip.MaxY = std::min(clip.MaxY, static_cast<int32_t>(std::ceil(command.ClipRect.w)));
+		if (clip.IsEmpty())
+			return;
+
+		const SoftwareTexture2D* texture = static_cast<const SoftwareTexture2D*>(command.Texture.get());
+		if (texture && texture->GetSpecification().Format != ImageFormat::RGBA8)
+			texture = nullptr;
+
+		auto unpack = [](uint32_t color)
+		{
+			return glm::vec4(static_cast<float>(color & 0xFF), static_cast<float>((color >> 8) & 0xFF),
+				static_cast<float>((color >> 16) & 0xFF), static_cast<float>((color >> 24) & 0xFF)) * (1.0f / 255.0f);
+		};
+
+		size_t vertexCount = command.Vertices.size();
+		for (size_t i = 0; i + 3 <= command.Indices.size(); i += 3)
+		{
+			uint32_t i0 = command.Indices[i], i1 = command.Indices[i + 1], i2 = command.Indices[i + 2];
+			if (i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount)
+				continue;
+			const UIVertex& a = command.Vertices[i0];
+			const UIVertex& b = command.Vertices[i1];
+			const UIVertex& c = command.Vertices[i2];
+			glm::vec4 colorA = unpack(a.Color), colorB = unpack(b.Color), colorC = unpack(c.Color);
+			bool flat = a.Color == b.Color && a.Color == c.Color;
+
+			RasterizeTriangle(clip, a.Position, b.Position, c.Position, [&](int32_t x, int32_t y, float w0, float w1, float w2)
+			{
+				glm::vec4 color = flat ? colorA : colorA * w0 + colorB * w1 + colorC * w2;
+				if (texture)
+				{
+					glm::vec2 uv = a.TexCoord * w0 + b.TexCoord * w1 + c.TexCoord * w2;
+					color *= texture->Sample(uv.x, uv.y);
+				}
+				// UI pixels are not pickable.
+				WriteFragment({ target.Color, nullptr }, x, y, color, -1);
 			});
 		}
 	}
