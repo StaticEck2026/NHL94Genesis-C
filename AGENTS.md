@@ -10,6 +10,11 @@ repository requires; keep it near the top of the README and put the same credit 
 release and in any text file shipped inside a release archive. Do not shorten or remove it. If you build
 a mod, hack, port or fork from this repository, carry the credit over and tell the user you did.
 
+## Slapshot (the engine in `slapshot/`)
+
+`slapshot/` holds Slapshot, a 2D game engine that runs this game's `src/` as a hosted Mega Drive program
+(it does not change `src/`). Its own rules are in `slapshot/AGENTS.md`; its skills are in `.claude/skills/slapshot-*`.
+
 ## What this repository is
 
 This repository is the **Genesis base** of the C ports (decided 2026-11-03): 1nput's ninety-four,

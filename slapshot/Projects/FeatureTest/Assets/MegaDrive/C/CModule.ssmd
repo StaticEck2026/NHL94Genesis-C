@@ -1,0 +1,10 @@
+{
+	"Module": "C Test Module",
+	"Type": "C",
+	"Sources": ["game.c"],
+	"Shared": {
+		"score": "score",
+		"in": { "Symbol": "shared_in", "Type": "U16" },
+		"out": { "Symbol": "shared_out", "Type": "U16" }
+	}
+}

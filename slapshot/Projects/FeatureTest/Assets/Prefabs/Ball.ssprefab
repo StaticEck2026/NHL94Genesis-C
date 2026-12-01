@@ -1,0 +1,40 @@
+{
+	"Version": 1,
+	"Prefab": {
+		"Entity": "1001",
+		"Name": "Ball",
+		"Components": {
+			"Transform": {
+				"Translation": [
+					0,
+					4,
+					0.1
+				],
+				"Rotation": [
+					0,
+					0,
+					0
+				],
+				"Scale": [
+					1.5,
+					1.5,
+					1
+				]
+			},
+			"SpriteRenderer": {
+				"TexturePath": "Textures/Ball.png",
+				"SortingLayer": 2
+			},
+			"Rigidbody2D": {
+				"BodyType": "Dynamic"
+			},
+			"CircleCollider2D": {
+				"Radius": 0.5,
+				"Restitution": 0.3
+			},
+			"Script": {
+				"ScriptPath": "Scripts/Ball.lua"
+			}
+		}
+	}
+}

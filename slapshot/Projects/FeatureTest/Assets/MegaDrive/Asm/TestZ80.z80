@@ -1,0 +1,32 @@
+; Slapshot test sound program: sets up a YM2612 tone on channel 1, keys it on, then sets a flag
+; at $1000 and counts loops at $1001.
+	org	0
+	di
+	ld	sp,$1FF0
+	ld	hl,Registers
+	ld	b,(RegistersEnd-Registers)/2
+setup:	ld	a,(hl)
+	ld	($4000),a
+	inc	hl
+	ld	a,(hl)
+	ld	($4001),a
+	inc	hl
+	djnz	setup
+	ld	a,$5A
+	ld	($1000),a
+loop:	ld	hl,$1001
+	inc	(hl)
+	jr	loop
+
+Registers:
+	db	$22,$00		; LFO off
+	db	$27,$00
+	db	$B0,$07		; channel 1: algorithm 7
+	db	$B4,$C0		; both speakers
+	db	$30,$01,$34,$01,$38,$01,$3C,$01
+	db	$40,$7F,$44,$7F,$48,$7F,$4C,$00	; only operator 4 audible
+	db	$50,$1F,$54,$1F,$58,$1F,$5C,$1F
+	db	$80,$0F,$84,$0F,$88,$0F,$8C,$0F
+	db	$A4,$24,$A0,$3A	; 440 Hz
+	db	$28,$F0		; key on
+RegistersEnd:

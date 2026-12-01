@@ -1,0 +1,736 @@
+{
+	"Version": 1,
+	"Scene": "Feature Test",
+	"Settings": {
+		"ClearColor": [
+			0.08,
+			0.09,
+			0.12,
+			1
+		],
+		"Gravity": [
+			0,
+			-9.8
+		],
+		"PixelPerfect": true,
+		"ReferenceWidth": 640,
+		"ReferenceHeight": 360,
+		"ScaleMode": "IntegerScale",
+		"PixelAspectRatio": 1.0
+	},
+	"Entities": [
+		{
+			"Entity": "1000",
+			"Name": "Main Camera",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						0,
+						0,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						1,
+						1,
+						1
+					]
+				},
+				"Camera": {
+					"OrthographicSize": 20
+				}
+			}
+		},
+		{
+			"Entity": "1002",
+			"Name": "Ground",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						0,
+						-8,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						30,
+						1,
+						1
+					]
+				},
+				"SpriteRenderer": {
+					"Color": [
+						0.3,
+						0.3,
+						0.35,
+						1
+					]
+				},
+				"Rigidbody2D": {
+					"BodyType": "Static"
+				},
+				"BoxCollider2D": {}
+			}
+		},
+		{
+			"Entity": "1001",
+			"Name": "Ball",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						0,
+						4,
+						0.1
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						1.5,
+						1.5,
+						1
+					]
+				},
+				"SpriteRenderer": {
+					"TexturePath": "Textures/Ball.png",
+					"SortingLayer": 2
+				},
+				"Rigidbody2D": {
+					"BodyType": "Dynamic"
+				},
+				"CircleCollider2D": {
+					"Radius": 0.5,
+					"Restitution": 0.3
+				},
+				"Script": {
+					"ScriptPath": "Scripts/Ball.lua"
+				}
+			}
+		},
+		{
+			"Entity": "1003",
+			"Name": "Background",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-16,
+						-5,
+						-0.5
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						1,
+						1,
+						1
+					]
+				},
+				"Tilemap": {
+					"TilesetPath": "Textures/Tiles.png",
+					"TileWidth": 8,
+					"TileHeight": 8,
+					"PixelsPerUnit": 8,
+					"Layers": [
+						{
+							"Name": "Ground",
+							"Width": 32,
+							"Height": 4,
+							"Tiles": [
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								2,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1,
+								1
+							],
+							"SortingLayer": -1,
+							"HighPrioritySortingLayer": 5
+						},
+						{
+							"Name": "Front",
+							"Width": 32,
+							"Height": 4,
+							"Tiles": [
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								268435460,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0,
+								0
+							],
+							"SortingLayer": -1,
+							"HighPrioritySortingLayer": 5,
+							"Wrap": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"Entity": "1004",
+			"Name": "Animated",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-13,
+						7,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						2,
+						2,
+						1
+					]
+				},
+				"SpriteRenderer": {
+					"TexturePath": "Textures/Sheet.png"
+				},
+				"SpriteAnimator": {
+					"Animations": [
+						{
+							"Name": "Cycle",
+							"Loop": true,
+							"Frames": [
+								{
+									"SourceRect": [
+										0,
+										0,
+										16,
+										16
+									],
+									"Duration": 0.1
+								},
+								{
+									"SourceRect": [
+										16,
+										0,
+										16,
+										16
+									],
+									"Duration": 0.1
+								},
+								{
+									"SourceRect": [
+										32,
+										0,
+										16,
+										16
+									],
+									"Duration": 0.1
+								},
+								{
+									"SourceRect": [
+										48,
+										0,
+										16,
+										16
+									],
+									"Duration": 0.1
+								}
+							]
+						},
+						{
+							"Name": "Once",
+							"Loop": false,
+							"Frames": [
+								{
+									"SourceRect": [
+										48,
+										0,
+										16,
+										16
+									],
+									"Duration": 0.05
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"Entity": "1005",
+			"Name": "Indexed",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-10,
+						7,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						2,
+						2,
+						1
+					]
+				},
+				"SpriteRenderer": {
+					"TexturePath": "Textures/Indexed.png",
+					"PalettePath": "Palettes/Palette.sspal",
+					"PaletteRow": 0
+				}
+			}
+		},
+		{
+			"Entity": "1006",
+			"Name": "Ring",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-7,
+						7,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						2,
+						2,
+						1
+					]
+				},
+				"CircleRenderer": {
+					"Color": [
+						0.2,
+						0.8,
+						1,
+						1
+					],
+					"Thickness": 0.25
+				}
+			}
+		},
+		{
+			"Entity": "1007",
+			"Name": "Label",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-4,
+						9,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						1,
+						1,
+						1
+					]
+				},
+				"Text": {
+					"Text": "Slapshot feature test",
+					"Color": [
+						1,
+						1,
+						1,
+						1
+					],
+					"SortingLayer": 3
+				}
+			}
+		},
+		{
+			"Entity": "1008",
+			"Name": "Speaker",
+			"Components": {
+				"AudioSource": {
+					"ClipPath": "Audio/Beep.wav",
+					"Volume": 0.5,
+					"PlayOnStart": true
+				}
+			}
+		},
+		{
+			"Entity": "1009",
+			"Name": "Asm Console",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-8,
+						1,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						6.4,
+						4.48,
+						1
+					]
+				},
+				"MegaDrive": {
+					"ModulePath": "MegaDrive/Asm/TestRom.ssmd",
+					"MirrorPalettePath": "Palettes/Mirror.sspal"
+				}
+			}
+		},
+		{
+			"Entity": "1010",
+			"Name": "C Console",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						8,
+						1,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						6.4,
+						4.48,
+						1
+					]
+				},
+				"MegaDrive": {
+					"ModulePath": "MegaDrive/C/CModule.ssmd",
+					"AcceptInput": false
+				}
+			}
+		},
+		{
+			"Entity": "1011",
+			"Name": "NHL94 Console",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						0,
+						1,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						6.4,
+						4.48,
+						1
+					]
+				},
+				"MegaDrive": {
+					"ModulePath": "MegaDrive/NHL94/NHL94.ssmd",
+					"Running": false,
+					"AcceptInput": false
+				}
+			}
+		},
+		{
+			"Entity": "1012",
+			"Name": "Mirrored",
+			"Components": {
+				"Transform": {
+					"Translation": [
+						-4,
+						7,
+						0
+					],
+					"Rotation": [
+						0,
+						0,
+						0
+					],
+					"Scale": [
+						2,
+						2,
+						1
+					]
+				},
+				"SpriteRenderer": {
+					"TexturePath": "Textures/Indexed.png",
+					"PalettePath": "Palettes/Mirror.sspal"
+				}
+			}
+		},
+		{
+			"Entity": "1013",
+			"Name": "Test Runner",
+			"Components": {
+				"Script": {
+					"ScriptPath": "Scripts/FeatureTest.lua"
+				}
+			}
+		}
+	]
+}

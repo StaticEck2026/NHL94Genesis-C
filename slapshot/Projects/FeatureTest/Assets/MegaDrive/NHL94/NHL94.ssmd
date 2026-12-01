@@ -1,0 +1,11 @@
+{
+	"Module": "NHL '94",
+	"Type": "Hosted",
+	"Program": "nhl94",
+	"Rom": { "Environment": "SLAPSHOT_NHL94_ROM" },
+	"Controllers": ["ThreeButton", "ThreeButton"],
+	"SaveRam": "nhl94/nhl94.srm",
+	"Shared": {
+		"Vcount": { "Address": "$FFB03E", "Type": "U16" }
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"Project": {
+		"Name": "Slapshot Feature Test",
+		"StartScene": "Scenes/FeatureTest.sscene",
+		"AssetDirectory": "Assets",
+		"WindowWidth": 1280,
+		"WindowHeight": 720,
+		"VSync": true
+	}
+}
