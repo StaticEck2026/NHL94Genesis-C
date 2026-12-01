@@ -5,11 +5,11 @@
 
 #include <nlohmann/json.hpp>
 
-extern "C" {
+// Lua is compiled as C++ (see cmake/SlapshotDependencies.cmake), so its headers are included
+// without extern "C" and its errors unwind through these bindings as exceptions.
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
-}
 
 // Helpers shared by the files that register Lua functions.
 namespace Slapshot::ScriptBindings {

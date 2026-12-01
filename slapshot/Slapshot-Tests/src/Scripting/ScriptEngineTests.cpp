@@ -6,6 +6,7 @@
 #include "Slapshot/Scene/Entity.h"
 #include "Slapshot/Scene/Scene.h"
 #include "Slapshot/Scene/SceneSerializer.h"
+#include "Slapshot/Scripting/ScriptBindings.h"
 #include "Slapshot/Scripting/ScriptEngine.h"
 
 using namespace Slapshot;
@@ -546,4 +547,35 @@ TEST_CASE("OnDestroy runs for every scripted entity when the scene stops")
 
 	CHECK(destroyed == 2);
 	CHECK(scene.GetScriptEngine() == nullptr);
+}
+
+namespace {
+
+	struct DestructorProbe
+	{
+		bool* Destroyed;
+		~DestructorProbe() { *Destroyed = true; }
+	};
+
+	bool s_ProbeDestroyed = false;
+
+	int RaiseWithLiveObject(lua_State* L)
+	{
+		DestructorProbe probe{ &s_ProbeDestroyed };
+		return luaL_error(L, "raised with a live C++ object");
+	}
+
+}
+
+TEST_CASE("A Lua error raised in a binding runs the destructors of the binding's objects")
+{
+	// Lua is compiled as C++, so lua_error unwinds instead of longjmp-ing over C++ frames.
+	lua_State* L = luaL_newstate();
+	REQUIRE(L);
+	s_ProbeDestroyed = false;
+	lua_pushcfunction(L, RaiseWithLiveObject);
+	CHECK(lua_pcall(L, 0, 0, 0) == LUA_ERRRUN);
+	CHECK(std::string(lua_tostring(L, -1)) == "raised with a live C++ object");
+	CHECK(s_ProbeDestroyed);
+	lua_close(L);
 }

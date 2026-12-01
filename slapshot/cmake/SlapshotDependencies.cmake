@@ -26,22 +26,21 @@ if(NOT TARGET nlohmann_json::nlohmann_json)
 endif()
 
 # --- Lua 5.4 ----------------------------------------------------------------------------------
-find_package(Lua 5.4 QUIET)
-if(LUA_FOUND)
-	add_library(slapshot_lua INTERFACE)
-	target_include_directories(slapshot_lua SYSTEM INTERFACE ${LUA_INCLUDE_DIR})
-	target_link_libraries(slapshot_lua INTERFACE ${LUA_LIBRARIES})
-else()
-	FetchContent_Declare(lua
-		URL https://www.lua.org/ftp/lua-5.4.7.tar.gz
-		URL_HASH SHA256=9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30)
-	FetchContent_MakeAvailable(lua)
-	file(GLOB SLAPSHOT_LUA_SOURCES "${lua_SOURCE_DIR}/src/*.c")
-	list(FILTER SLAPSHOT_LUA_SOURCES EXCLUDE REGEX "/(lua|luac)\\.c$")
-	add_library(slapshot_lua STATIC ${SLAPSHOT_LUA_SOURCES})
-	target_include_directories(slapshot_lua SYSTEM PUBLIC "${lua_SOURCE_DIR}/src")
-	target_compile_definitions(slapshot_lua PRIVATE LUA_USE_POSIX)
-endif()
+# Lua is always built from source, as C++: lua_error then unwinds with a C++ exception, so the
+# destructors of the engine's bindings run when a script error passes through them. A system Lua
+# built as C would longjmp over those frames and leak (or skip unlocking) whatever they own.
+FetchContent_Declare(lua
+	URL https://www.lua.org/ftp/lua-5.4.7.tar.gz
+	URL_HASH SHA256=9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30)
+FetchContent_MakeAvailable(lua)
+file(GLOB SLAPSHOT_LUA_SOURCES "${lua_SOURCE_DIR}/src/*.c")
+list(FILTER SLAPSHOT_LUA_SOURCES EXCLUDE REGEX "/(lua|luac)\\.c$")
+set_source_files_properties(${SLAPSHOT_LUA_SOURCES} PROPERTIES LANGUAGE CXX)
+add_library(slapshot_lua STATIC ${SLAPSHOT_LUA_SOURCES})
+target_include_directories(slapshot_lua SYSTEM PUBLIC "${lua_SOURCE_DIR}/src")
+target_compile_definitions(slapshot_lua PRIVATE LUA_USE_POSIX)
+target_compile_options(slapshot_lua PRIVATE -w)
+set_target_properties(slapshot_lua PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # --- Box2D 2.4 --------------------------------------------------------------------------------
 find_package(box2d 2.4 CONFIG QUIET)

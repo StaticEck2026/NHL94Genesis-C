@@ -38,7 +38,8 @@ Everything the editor can do is also available to AI agents through a JSON comma
 
 Requirements: CMake 3.24+, a C++20 compiler (Xcode 15+ on macOS), and optionally an m68k GCC
 (`m68k-elf-gcc`) for C modules. Libraries are found on the system or downloaded at configure time (glm,
-nlohmann/json, Lua 5.4, Box2D 2.4, stb, miniaudio, Dear ImGui, GLFW, doctest).
+nlohmann/json, Lua 5.4, Box2D 2.4, stb, miniaudio, Dear ImGui, GLFW, doctest). Lua is always built from
+source, as C++, so script errors unwind through the engine's bindings.
 
 ```bash
 cmake -S slapshot -B slapshot/build -G Ninja -DCMAKE_BUILD_TYPE=Release
