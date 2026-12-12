@@ -217,6 +217,21 @@
    }
   },
   {
+   "name": "benchstaff",
+   "title": "Coach and backup goalie on the bench",
+   "section": "rink-players",
+   "source": "AdamCatalyst's coach and backup goalie (after slapshot67's), shaded and recoloured by us",
+   "code": "BNCHSTAF",
+   "credits": "slapshot67 first put a coach and a backup goalie on the benches (his 30/32-team ROM templates); AdamCatalyst redrew them for his NHL 94 Editions (forum.nhl94.com topic 28056) and invites other ROM makers to use his mods. Our coach follows AdamCatalyst's 2024 coach (7 x 34 px), shaded and dressed in the rink's crowd colours; our goalie is his 2024 goalie pixel for pixel, recoloured in NHL 95 PC's sprite colours.",
+   "recommended": true,
+   "needs": [
+    "rink-art"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "colourcards",
    "title": "Colour player photos",
    "section": "rink-players",
@@ -300,6 +315,24 @@
       {
        "value": "none",
        "title": "Left out"
+      }
+     ]
+    },
+    {
+     "env": "LEAGUE_PHOTO_SET",
+     "title": "Player photos",
+     "choices": [
+      {
+       "value": "",
+       "title": "Starters (all on unlimited)"
+      },
+      {
+       "value": "starters",
+       "title": "Starters"
+      },
+      {
+       "value": "all",
+       "title": "Every player"
       }
      ]
     }
@@ -1712,6 +1745,9 @@
    "source": "NHL 95 PC player pictures (your disc) in our own jersey templates",
    "code": "PCSPRITE",
    "recommended": true,
+   "needs": [
+    "rink-art"
+   ],
    "runs": {
     "rom": true
    }
@@ -2056,6 +2092,7 @@
   "moves",
   "nose4webtouch",
   "rink-art",
+  "rosters",
   "savemap",
   "setuplines",
   "ssffs"
@@ -2084,6 +2121,7 @@
     "rink-solid",
     "colourcards",
     "pcsprites",
+    "benchstaff",
     "scorebox92",
     "ticker",
     "msu",
@@ -2135,6 +2173,7 @@
     "rink-modern",
     "colourcards",
     "pcsprites",
+    "benchstaff",
     "scorebox92",
     "ticker",
     "msu",
