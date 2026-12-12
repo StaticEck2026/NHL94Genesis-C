@@ -125,6 +125,7 @@ void SegaInit(void);
 void ValidationRoutine(void);
 
 /* ---- middle94.asm: shared helpers: palettes, random numbers, joysticks, VRAM ---- */
+int n4w_ot_fewer(void);   /* penalty.c: overtime skaters fewer now: RULE_N4W_OT_SKATERS, else RULE_LEAGUE_OT outside the playoffs, 0 none */
 uint16_t n4w_ot_target(const struct Team *tm); /* penalty.c: RULE_N4W_OT_SKATERS: team tm's players on the ice in overtime */
 uint32_t pen_addr(uint16_t pen);          /* penalty.c: the ROM address of penalty pen's data (Penaltylist's entry) */
 uint16_t randomd0(uint16_t range);        /* d0 = range -> d0 = random 0..range-1; advances seed */

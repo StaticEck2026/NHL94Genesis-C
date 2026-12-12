@@ -43,5 +43,7 @@ void league_rules(const char *dir, int *dots, int *hybrid);
  * rink-modern, arenas and fourlines mods): *rink 0 cartridge, 1 solid, 2 modern; *arenas 0/1; *lines 0 three, 1 four. Each -1
  * where the league does not say (the League's row then plays the cartridge's) */
 void league_rules_more(const char *dir, int *rink, int *arenas, int *lines);
+/* format.ini [rules] overtime_skaters (3, 4 or 5 a side): skaters fewer than 5 (RULE_LEAGUE_OT: 0, 1, 2) */
+int league_rules_ot(const char *dir);
 
 #endif

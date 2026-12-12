@@ -138,6 +138,10 @@ enum {
                                  * the team's real logo in the game's ring), 3 realistic + text (art/ice/full: logo, ring and arena text). A
                                  * team with no picture of the kind keeps its art/ice crest; the cartridge's roster set: nothing. 2 and 3 are
                                  * whole-circle crests (mods/icefull.c). Read as the roster set is built (native/rosters.c rosters_power_on) */
+    RULE_LEAGUE_OT,             /* the roster set's format.ini [rules] overtime_skaters, fewer than 5: 0, 1 (4 on 4), 2 (3 on 3). Only in the
+                                 * regular season's and exhibition overtime (never Playoff mode or a season playoff game), and only while the
+                                 * Overtime skaters row (RULE_N4W_OT_SKATERS) is 5 on 5: the ROM's nose4webovertime with N4W_OT_LEAGUE (its
+                                 * LgRuleOT). No row of its own: set from the roster set as the arenas and lines rules are (native/frontend.c) */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by

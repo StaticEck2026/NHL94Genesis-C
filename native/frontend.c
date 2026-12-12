@@ -1218,6 +1218,7 @@ static void roster_rows(const char *dir)
     rule_from_row("lines", RULE_LINES, v ? v - 1 : lines > 0);
     v = ob_game_get(&host, CD_RINKLINES);
     rinklines_set(v ? v - 1 : rink > 0 ? rink : 0);
+    rule_from_row("league_ot", RULE_LEAGUE_OT, league_rules_ot(dir));   /* (no row: the set's overtime_skaters, src/penalty.c n4w_ot_fewer) */
 }
 static void fixes_from_rows(void)
 {
@@ -1628,7 +1629,7 @@ static void game_page_init(void)
             "With Fighting on: the fight's winner's team plays better at Agility and Speed for 90 seconds of game clock, from the next faceoff or change.",
             "A hit that injures a player is called Elbowing, Kneeing or Boarding, at random, not always Roughing. The same 2 minutes; the statistics show the name.",
             "A skater out injured is not one of his team's shootout shooters: the same place on the next line takes his turn.",
-            "Overtime with fewer skaters: 4 on 4 or 3 on 3. A penalty takes one more off, never below 3 skaters (so in 3 on 3 it gives no power play).",
+            "Overtime with fewer skaters: 4 on 4 or 3 on 3, in every overtime. A penalty takes one more off, never below 3 skaters (so in 3 on 3 it gives no power play). At 5 on 5 the roster set's format.ini overtime_skaters plays instead, in the regular season and exhibitions only (playoffs 5 on 5).",
             "How long a regular season overtime lasts (the cartridge's 10:00). Playoff overtime stays a full period.",
             "A roster set's centre ice, as the NHL 94 Genesis ROM's league mod (Centre ice crest) draws it on a real cartridge. Upright: the set's crest (art/ice) in the game's 24 tiles. Turned as arena: the crest turned as the arena paints it (art/ice/turned). Realistic: the team's real logo in the game's own circle, red line and dot (art/ice/realistic). Realistic + text: the whole circle with the arena's lettering (art/ice/full). A team with no picture of that kind keeps its upright crest; the cartridge's rosters: theirs. The game restarts to change it. A game rule: online, the host's." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
