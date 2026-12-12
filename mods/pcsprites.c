@@ -513,6 +513,25 @@ static const uint8_t bench_goal_pc[32 * 16] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
 };
 static const uint8_t *bench_goal;                 /* the goalie's chars (as the man's 8: down, then across) for the bench being built; NULL none */
+static int gk_pose, gk_fr, gk_tk;                  /* his pads: pose 0 / 1 (B), AdamCatalyst's cycle of 10 frames of 5 PC ticks */
+static const uint8_t gk_poses[10] = { 0, 1, 1, 0, 1, 1, 1, 1, 0, 1 };
+
+/* pose B (the ROM's benchGoalie.js POSE_B): the pads (from row 17) and everything from row 22 moved 2 toward the ice, 1 down */
+static int gk_moves(int x, int y)
+{
+    int v = bench_goal_pc[y * 16 + x];
+    if (v == 0xFF) return 0;
+    if (y >= 22) return 1;
+    return y >= 17 && (v == 0x97 || v == 0x9B || v == 0x9A || v == 0x9C || v == 0x92);
+}
+
+static int gk_pc(int x, int y, int pose)
+{
+    if (!pose) return bench_goal_pc[y * 16 + x];
+    if (y >= 1 && x + 2 < 16 && gk_moves(x + 2, y - 1)) return bench_goal_pc[(y - 1) * 16 + x + 2];
+    return gk_moves(x, y) ? 0xFF : bench_goal_pc[y * 16 + x];
+}
+
 static const uint8_t *bench_goalie(const uint8_t *man)
 {
     static uint8_t px[8 * 32];
@@ -527,9 +546,10 @@ static const uint8_t *bench_goalie(const uint8_t *man)
         if ((v == 0xFF) != (s == 0) || (slot[v] >= 0 && slot[v] != s)) return NULL;
         slot[v] = s;
     }
+    slot[0x08] = 15;                                       /* (the skate blade: the cartridge's light blue, $A84 in every jersey) */
     memset(px, 0, sizeof px);
     for (int y = 0; y < 32; y++) for (int x = 0; x < 16; x++) {
-        int s = slot[bench_goal_pc[y * 16 + x]];
+        int s = slot[gk_pc(x, y, gk_pose)];
         if (s < 0) return NULL;
         px[(x >> 3) * 128 + y * 4 + ((x & 7) >> 1)] |= (uint8_t)((x & 1) ? s : s << 4);
     }
@@ -599,8 +619,10 @@ static void bench_fix(void)
     if (n & 0x8000) return;                               /* (packed: not the cartridge's plain tiles) */
     BN.rev = rev;
     bench_chars(rev);
+    gk_pose = 0;
     for (int side = 0; side < 2; side++) for (int k = 0; k < BN_CLS; k++) bench_one(side, k, -1, 0);
     BN.on = 1; BN.s[0].live = BN.s[1].live = 0; BN.s[0].timer = 50; BN.s[1].timer = 80;
+    gk_fr = gk_tk = 0;
     if (pair_table() && 267 < n) remap(tiles + 2 + 267u * 32, PCS_MISC + MISC_PAIR, 16, (uint16_t)((g.rinkvrcset + 267) << 5));
 }
 
@@ -649,6 +671,14 @@ void pcs_bench_anim(void)
     if (!on() || !BN.on || (g.sflags & HI(sfhor))) return;
     if ((g.sflags2 & HI(sf2replay)) && !(g.sflags3 & HI(sf3rmplay))) return;
     if (!(++BN.tick & 1)) return;                          /* (a PC tick every two frames) */
+    if (RULE(RULE_BENCHSTAFF) && ++gk_tk >= 5) {           /* the backup goalies' pads shuffle (the ROM's PcsGkAnim) */
+        gk_tk = 0;
+        if (++gk_fr >= 10) gk_fr = 0;
+        if (gk_poses[gk_fr] != gk_pose) {
+            gk_pose = gk_poses[gk_fr];
+            for (int side = 0; side < 2; side++) for (int k = 0; k < BN_CLS; k++) if (bench_y[k] >= 80) bench_one(side, k, -1, 0);
+        }
+    }
     for (int k = 0; k < 2; k++) {
         if (--BN.s[k].timer >= 0) continue;
         if (!BN.s[k].live) {
