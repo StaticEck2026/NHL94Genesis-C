@@ -76,7 +76,7 @@ FEATURES = [
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
     {'name': 'pc sprites', 'on': ['--rule', 'pc_sprites=1'], 'keys': ['pc_sprites']},
     {'name': 'bench goalie', 'on': ['--rule', 'pc_sprites=1', '--rule', 'bench_staff=1'], 'keys': ['bench_staff'],   # (the last bench man
-     'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  as the backup goalie: needs the pcs data)
+     'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames'}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
     {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
      'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/icefull.c)
     {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
@@ -417,7 +417,9 @@ def judge(feat, s43, s169):
         if w in no:
             continue
         a, v = per(s43, w, 'steady'), s169.get((w, 'steady'))
-        if a and v and v[0] and out['16:9', w][0] == 'OK' and out['4:3', w][0] == 'OK' and v[2] / v[0] < WIDE * a:
+        if feat.get('edge'):               # (it sits at the rink's left edge, the benches: 16:9 shows it in the side, its sides row checks it)
+            pass
+        elif a and v and v[0] and out['16:9', w][0] == 'OK' and out['4:3', w][0] == 'OK' and v[2] / v[0] < WIDE * a:
             out['16:9', w] = ('FAIL', 'the 16:9 middle shows %d px a frame, 4:3 shows %d' % (v[2] / v[0], a))
         if w in SIDES and v and v[0]:
             ins, outs = v[3], v[4]
