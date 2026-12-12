@@ -10,7 +10,7 @@
  * online play are the same with it on or off. A pixel is changed only where the picture shows the rink's plane B there
  * (the plane's pixel is the floor's or the seat's colour, plane A is clear and no sprite covers it), inside the benches'
  * and boxes' rectangles of the rink (plane x as the map has it, rows from the red line), while a game's rink is up. The
- * reverse angle's rink is another map, the same rink turned half round: the rectangles are turned with it (they were
+ * reverse angle's rink is another map, the same rink mirrored left to right: the rectangles are mirrored with it (they were
  * left out there, the floors the cartridge's colour again, Abdul 2026-12-04). */
 #include "frame.h"
 #include "benchfloor.h"
@@ -105,6 +105,8 @@ static int rink_up(void) { return frame_rink(FRAME_RINK_OVERHEAD); }
 
 /* for an extension's bench players, drawn on the same plane B rink */
 int benchfloor_view(void) { return rink_up() && !frame_reverse(); }
+int benchfloor_view_any(void) { return rink_up(); }
+int benchfloor_sprite(const mdrt_vdp *v, int sx, int sy) { return sprite_at(v, sx, sy); }
 int benchfloor_rink(const mdrt_vdp *v, int sx, int sy, int *px, int *r)
 {
     int vs, b = plane_pixel(v, 1, sx, sy, px, &vs);
@@ -144,7 +146,7 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
     if (!on || !v || !rink_up() || x1 - x0 > AA_W || h > 240) return;
     if (ext_rink_drawn()) return;                        /* (an extension's own rink picture has its own benches and floors: the
                                                           *  cartridge's bench rectangles would be found on it, native/ext.h) */
-    int rev = frame_reverse();                           /* (the reverse angle: the rink turned half round about its middle, logocolor.c) */
+    int rev = frame_reverse();                           /* (the reverse angle: the rink mirrored left to right, rows unchanged) */
     static uint8_t st[240][AA_W];                        /* 0 not the rink, 1 a floor pixel drawn (its colour in tgt), 2 the rink as painted */
     static uint32_t tgt[240][AA_W];
     uint32_t back = 0xFF000000u | mdrt_vdp_rgb(v->s.cram[v->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
@@ -168,7 +170,9 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
             int seat = (b & 0xF) == 14 && (b >> 4) >= 2, edge = b == 0x1C;
             if (b && !seat && !edge) continue;
             int r = ((y + vs - REDLINE + 1024) & 2047) - 1024, k = -1;
-            if (rev) { px = 383 - px; r = 1 - r; }
+            if (rev) px = 383 - px;                         /* (the reverse picture is the rink mirrored left to right, its rows the
+                                                              *  same as the normal one's: turning the rows too left the tunnel's and the
+                                                              *  gate's floors clear there, 2026-12-12) */
             for (unsigned i = 0; i < sizeof area / sizeof *area && k < 0; i++)
                 if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) k = area[i].kind;
             if (k < 0) continue;
