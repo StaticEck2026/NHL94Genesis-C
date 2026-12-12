@@ -133,12 +133,6 @@ uint32_t benchfloor_floor(int px, int r)
  * the colour the picture shows for plane B's pixel b (NULL: its colour RAM entry, the backdrop for 0); put: what a colour drawn
  * becomes (NULL: itself). The sides have no plane A over the rink (front 0) */
 /* (the anti-aliased edge: a floor pixel next to the painted rink, the walls and trims, takes a quarter of their colour) */
-static uint32_t mix(uint32_t a, uint32_t b, int wa, int wb)
-{
-    uint32_t o = 0xFF000000u;
-    for (int k = 0; k < 24; k += 8) o |= (uint32_t)((((a >> k) & 255) * (unsigned)wa + ((b >> k) & 255) * (unsigned)wb + (unsigned)(wa + wb) / 2) / (unsigned)(wa + wb)) << k;
-    return o;
-}
 #define AA_W 400
 void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1, int h, int fr,
                      uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
@@ -185,20 +179,11 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
             tgt[y][x - x0] = c;
         }
     }
-    static const int nb[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-    for (int y = 0; y < h; y++)
+    for (int y = 0; y < h; y++)                          /* (each floor pixel solid: no blend with the painted rink beside it, which
+                                                          *  haloed the bench men, "an alpha blend around the players", Abdul 2026-12-12) */
         for (int x = x0; x < x1; x++) {
             if (st[y][x - x0] != 1) continue;
             uint32_t c = tgt[y][x - x0];
-            unsigned sum[3] = { 0, 0, 0 }, n = 0;
-            for (int i = 0; i < 4; i++) {                    /* (the painted rink beside it, inside these columns) */
-                int xx = x + nb[i][0], yy = y + nb[i][1];
-                if (xx < x0 || xx >= x1 || yy < 0 || yy >= h || st[yy][xx - x0] != 2) continue;
-                uint32_t q = pic[(long)yy * pitch + xx];
-                for (int k = 0; k < 3; k++) sum[k] += q >> (8 * k) & 255;
-                n++;
-            }
-            if (n) c = mix(c, 0xFF000000u | (sum[2] / n) << 16 | (sum[1] / n) << 8 | sum[0] / n, 3, 1);
             pic[(long)y * pitch + x] = put ? put(c) : c;
         }
 }
