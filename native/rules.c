@@ -114,6 +114,8 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_SHOOTOUT_INJ] = { "rules.n4w_shootout_injured", "Injured sit out the shootout", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_OT_SKATERS] = { "rules.n4w_ot_skaters", "Overtime skaters", 3, n4w_ots, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_OT_LENGTH] = { "rules.n4w_ot_length", "Regular season overtime", 4, n4w_otl, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    /* (no row: the roster set's format.ini overtime_skaters, native/frontend.c roster_rows) */
+    [RULE_LEAGUE_OT] = { "rules.league_ot", "League's overtime skaters", 3, n4w_ots, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

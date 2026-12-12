@@ -169,7 +169,7 @@ static void start_period(void)
 void StartPer(void)
 {
     if (g.gsp == 3) g.sflags7 |= 2;                       /* overtime */
-    if (g.gsp == 3 && RULE(RULE_N4W_OT_SKATERS)) {        /* (rules: NOSE4Web's overtime skaters: both teams fewer) */
+    if (g.gsp == 3 && n4w_ot_fewer()) {                  /* (rules: NOSE4Web's overtime skaters, or the league's: both teams fewer) */
         team_struct(0)->tmap = n4w_ot_target(team_struct(0));
         team_struct(1)->tmap = n4w_ot_target(team_struct(1));
     }
