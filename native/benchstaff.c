@@ -2,7 +2,7 @@
  * mods/rink-art/rinkArt.js steps 0 and 3b, mods/benchstaff/src/benchstaff/coach94.asm). The ROM makes both benches one tile
  * deeper and stands a coach behind each, in a suit, shirt and tie, in the rink's crowd colours (palette line 1, the same
  * for every team and arena), each team's coach in one of 14 looks picked at random every game. The backup goalie: with
- * the PC player sprites mods/pcsprites.c's; with the cartridge's bench men here (rinkArt.js step 2c, GOALIE_GEN).
+ * the PC player sprites mods/pcsprites.c's; with the cartridge's bench men here (rinkArt.js step 2c, GOALIE_GEN: the PC goalie through the approved PC-to-Genesis zone table).
  *
  * Done on the finished picture, as the bench floors and the rink lines are, so nothing in the game changes: frame hashes,
  * saved states, replays and online play are the same with it on or off. In the map rows of the benches' boxes (216-495,
@@ -53,11 +53,11 @@ static const uint8_t LOOK[LOOKS][13] = {
  * cartridge's painted men are cleared first (their seat's slot 14 and the last cell's ice-side edge kept); his toe stays behind
  * the bench's end (the last row's back cell is the rink's own line) */
 static const char *const GOALIE[32] = {
-    "................", "................", "....88998.......", "....88999.......", "CCCB8888888.....", "CCD9222726......",
-    "BD99227676......", "CD9992777.......", "CBD99999........", "CCBDD9999.......", "CCCCBDDDD.......", "CCCBDBCCC22.....",
-    "CCBD9DCCB22.....", "CBDBD9DB........", "9B9CBD9.........", "99CCCCB.........", "44BCCCCD........", "544AAADAD.......",
-    "9954AD9A9D......", "5595DD99A9D.....", "44595DD99ADA....", "..555ADD9DAD....", ".....AADDA95....", ".....A9AA95D....",
-    ".....9AAA95A....", ".....AAA95D.....", ".....9AA9AA.....", ".....2A95A......", ".....22A99A.....", ".....222AAA.....",
+    "................", "................", "....AACCA.......", "....AACCC.......", "CCCBAAAAAAA.....", "CCDA222726......",
+    "BDAA227676......", "CDAAA2777.......", "CBDAAAAA........", "CCBDDAAAA.......", "CCCCBDDDD.......", "CCCBDBCCC22.....",
+    "CCBDADCCB22.....", "CBDBDADB........", "ABACBDA.........", "AACCCCB.........", "33BCCCCD........", "4338A8CAC.......",
+    "AA438CCACC......", "44A49CCCACC.....", "334C49CCCAC8....", "..44489CCC89....", ".....AA9C8C4....", ".....8CA8C49....",
+    ".....CA88C48....", ".....8A8C49.....", ".....C88C88.....", ".....2AC48......", ".....228CC8.....", ".....222888.....",
     ".....FFFFFF.....", "................" };
 static const int GOALIE_R[2] = { -64, 72 };           /* his first row from the red line: upper bench (map y 304), lower (440) */
 static const int COACH_R[2] = { -96, 40 };            /* the coach's first row from the red line: upper bench (map y 272), lower (408) */
