@@ -21,6 +21,7 @@
 #include "wide.h"
 #include "whiteice.h"
 #include "benchfloor.h"
+#include "benchstaff.h"
 #include "rinklines.h"
 #include "btnicons.h"
 #include "layers.h"
@@ -572,6 +573,8 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
                                                               *  the reverse angle's as well, benchfloor.c turns its rectangles) */
         benchfloor_cols(v, out + M, opitch, -M, 0, h, 0, pclayers_rgb, pclayers_faded);
         benchfloor_cols(v, out + M, opitch, w, w + M, h, 0, pclayers_rgb, pclayers_faded);
+        benchstaff_cols(v, out + M, opitch, -M, 0, h, 0, pclayers_rgb, pclayers_faded);   /* (the coach behind the bench: benchstaff.c) */
+        benchstaff_cols(v, out + M, opitch, w, w + M, h, 0, pclayers_rgb, pclayers_faded);
     }
     if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);
     else memset(rw_mask, 0, sizeof rw_mask);   /* (its icon and banner at their 4:3 gaps, over all) */

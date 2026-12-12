@@ -51,6 +51,7 @@ static const mt_section mt_sections[] = {
 static const mt_mod mt_mods[] = {
     { "arenas", "Arena rinks (Boston, Buffalo, Chicago)", "rosterpack", 1 },
     { "bench-floor", "Bench and box floors", "rink-ice", 1 },
+    { "benchstaff", "Coach and backup goalie on the bench", "rink-players", 1 },
     { "colourcards", "Colour player photos", "rink-players", 1 },
     { "cpu", "Smarter CPU opponent", "computer", 0 },
     { "droppass", "Drop pass (NHL 95)", "moves", 1 },

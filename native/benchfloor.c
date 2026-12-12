@@ -10,7 +10,7 @@
  * online play are the same with it on or off. A pixel is changed only where the picture shows the rink's plane B there
  * (the plane's pixel is the floor's or the seat's colour, plane A is clear and no sprite covers it), inside the benches'
  * and boxes' rectangles of the rink (plane x as the map has it, rows from the red line), while a game's rink is up. The
- * reverse angle's rink is another map, the same rink turned half round: the rectangles are turned with it (they were
+ * reverse angle's rink is another map, the same rink mirrored left to right: the rectangles are mirrored with it (they were
  * left out there, the floors the cartridge's colour again, Abdul 2026-12-04). */
 #include "frame.h"
 #include "benchfloor.h"
@@ -105,6 +105,8 @@ static int rink_up(void) { return frame_rink(FRAME_RINK_OVERHEAD); }
 
 /* for an extension's bench players, drawn on the same plane B rink */
 int benchfloor_view(void) { return rink_up() && !frame_reverse(); }
+int benchfloor_view_any(void) { return rink_up(); }
+int benchfloor_sprite(const mdrt_vdp *v, int sx, int sy) { return sprite_at(v, sx, sy); }
 int benchfloor_rink(const mdrt_vdp *v, int sx, int sy, int *px, int *r)
 {
     int vs, b = plane_pixel(v, 1, sx, sy, px, &vs);
@@ -119,11 +121,12 @@ static int front(const mdrt_vdp *v, int sx, int sy)
     return plane_pixel(v, 0, sx, sy, NULL, NULL) && pp_pri >= bp;
 }
 int benchfloor_front(const mdrt_vdp *v, int sx, int sy) { return front(v, sx, sy); }
+int benchfloor_pri(void) { return pp_pri; }
 uint32_t benchfloor_floor(int px, int r)
 {
     if (!on) return 0;
     for (unsigned i = 0; i < sizeof area / sizeof *area; i++)
-        if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) return area[i].kind == FLOOR ? GREY : DARK;
+        if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) return DARK;   /* (solid dark grey: Abdul 2026-12-12) */
     return 0;
 }
 
@@ -131,12 +134,6 @@ uint32_t benchfloor_floor(int px, int r)
  * the colour the picture shows for plane B's pixel b (NULL: its colour RAM entry, the backdrop for 0); put: what a colour drawn
  * becomes (NULL: itself). The sides have no plane A over the rink (front 0) */
 /* (the anti-aliased edge: a floor pixel next to the painted rink, the walls and trims, takes a quarter of their colour) */
-static uint32_t mix(uint32_t a, uint32_t b, int wa, int wb)
-{
-    uint32_t o = 0xFF000000u;
-    for (int k = 0; k < 24; k += 8) o |= (uint32_t)((((a >> k) & 255) * (unsigned)wa + ((b >> k) & 255) * (unsigned)wb + (unsigned)(wa + wb) / 2) / (unsigned)(wa + wb)) << k;
-    return o;
-}
 #define AA_W 400
 void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1, int h, int fr,
                      uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
@@ -144,7 +141,7 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
     if (!on || !v || !rink_up() || x1 - x0 > AA_W || h > 240) return;
     if (ext_rink_drawn()) return;                        /* (an extension's own rink picture has its own benches and floors: the
                                                           *  cartridge's bench rectangles would be found on it, native/ext.h) */
-    int rev = frame_reverse();                           /* (the reverse angle: the rink turned half round about its middle, logocolor.c) */
+    int rev = frame_reverse();                           /* (the reverse angle: the rink mirrored left to right, rows unchanged) */
     static uint8_t st[240][AA_W];                        /* 0 not the rink, 1 a floor pixel drawn (its colour in tgt), 2 the rink as painted */
     static uint32_t tgt[240][AA_W];
     uint32_t back = 0xFF000000u | mdrt_vdp_rgb(v->s.cram[v->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
@@ -168,33 +165,26 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
             int seat = (b & 0xF) == 14 && (b >> 4) >= 2, edge = b == 0x1C;
             if (b && !seat && !edge) continue;
             int r = ((y + vs - REDLINE + 1024) & 2047) - 1024, k = -1;
-            if (rev) { px = 383 - px; r = 1 - r; }
+            if (rev) px = 383 - px;                         /* (the reverse picture is the rink mirrored left to right, its rows the
+                                                              *  same as the normal one's: turning the rows too left the tunnel's and the
+                                                              *  gate's floors clear there, 2026-12-12) */
             for (unsigned i = 0; i < sizeof area / sizeof *area && k < 0; i++)
                 if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) k = area[i].kind;
             if (k < 0) continue;
             if ((fr && front(v, x, y)) || sprite_at(v, x, y)) { st[y][x - x0] = 0; continue; }   /* (covered: the HUD, a sprite of the same colour) */
             uint32_t c;
-            if (!b) c = k == FLOOR ? GREY : DARK;
+            if (!b) c = DARK;                                  /* (one solid dark grey, benches and boxes alike: Abdul 2026-12-12) */
             else if (seat) c = k == BOX ? GREY : DARK;
             else c = k == BOX ? DARK : DEEP;
             st[y][x - x0] = 1;
             tgt[y][x - x0] = c;
         }
     }
-    static const int nb[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-    for (int y = 0; y < h; y++)
+    for (int y = 0; y < h; y++)                          /* (each floor pixel solid: no blend with the painted rink beside it, which
+                                                          *  haloed the bench men, "an alpha blend around the players", Abdul 2026-12-12) */
         for (int x = x0; x < x1; x++) {
             if (st[y][x - x0] != 1) continue;
             uint32_t c = tgt[y][x - x0];
-            unsigned sum[3] = { 0, 0, 0 }, n = 0;
-            for (int i = 0; i < 4; i++) {                    /* (the painted rink beside it, inside these columns) */
-                int xx = x + nb[i][0], yy = y + nb[i][1];
-                if (xx < x0 || xx >= x1 || yy < 0 || yy >= h || st[yy][xx - x0] != 2) continue;
-                uint32_t q = pic[(long)yy * pitch + xx];
-                for (int k = 0; k < 3; k++) sum[k] += q >> (8 * k) & 255;
-                n++;
-            }
-            if (n) c = mix(c, 0xFF000000u | (sum[2] / n) << 16 | (sum[1] / n) << 8 | sum[0] / n, 3, 1);
             pic[(long)y * pitch + x] = put ? put(c) : c;
         }
 }

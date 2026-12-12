@@ -14,6 +14,7 @@
 #include "game.h"
 #include "whiteice.h"
 #include "benchfloor.h"
+#include "benchstaff.h"
 #include "rinklines.h"
 #include "ext.h"
 
@@ -111,10 +112,17 @@ static void bench_floor(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pi
         rinklines_present(vdp, pic, w, h, pitch);
         layerorder_end(pic, pitch, NULL);
     }
-    if (!benchfloor_on() || w > 320 || h > 240) return;
-    layerorder_begin("bench floor", LO_ICE, pic, pitch);
-    benchfloor_present(vdp, pic, w, h, pitch);
-    layerorder_end(pic, pitch, NULL);
+    if (w > 320 || h > 240) return;
+    if (benchfloor_on()) {
+        layerorder_begin("bench floor", LO_ICE, pic, pitch);
+        benchfloor_present(vdp, pic, w, h, pitch);
+        layerorder_end(pic, pitch, NULL);
+    }
+    if (benchstaff_on()) {                                   /* (the coach behind each bench, on its floor: benchstaff.c) */
+        layerorder_begin("bench coach", LO_ICE, pic, pitch);
+        benchstaff_present(vdp, pic, w, h, pitch);
+        layerorder_end(pic, pitch, NULL);
+    }
 }
 
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
@@ -122,7 +130,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     fade_update(vdp);
     frame_set_fade_rink(fade_rink);
     int ext = ext_layers_begin(&vdp, &px, &pitch_px, pic, w, h, pitch);   /* (an extension's pictures this frame: native/ext.h) */
-    int layers = ext || whiteice_on() || benchfloor_on() || rinklines_on();
+    int layers = ext || whiteice_on() || benchfloor_on() || rinklines_on() || benchstaff_on();
     if (!fade_on || !layers || w > 320 || h > 240) {
         ext_layers(EXT_LAYERS_UNDER_WHITE, vdp, px, pitch_px, pic, w, h, pitch);
         bench_floor(vdp, pic, w, h, pitch);
