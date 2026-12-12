@@ -376,7 +376,7 @@ void clockcont_0(void)
         }
         goto eog;
     }
-    if (g.gsp != 3 || g.OptPlayMode != 0) {
+    if (g.gsp != 3 || g.OptPlayMode != 0 || (RULE(RULE_SEASON) && season_playoff_ot())) {   /* (SEASON=1: a season playoff game's overtime goes on until a goal) */
         AddPenalty2(2, a3);                               /* PenEOP */
         return;
     }

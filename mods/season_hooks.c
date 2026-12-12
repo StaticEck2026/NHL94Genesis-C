@@ -218,6 +218,9 @@ uint16_t season_ot_clock(uint16_t d0)
 {
     return bit(SQ_GameFlags, 3) && !bit(SQ_SeasonFlags, 5) && season_overtime() ? 5 * 60 : d0;
 }
+/* hockey94.asm clockcont_0 .eop (SeasonPlayoffOT): a season playoff game's overtime goes on until a goal, as in 95 (its
+ * human games run as OptPlayMode 0, which ends a tied game after one overtime) */
+int season_playoff_ot(void) { return bit(SQ_GameFlags, 3) && bit(SQ_SeasonFlags, 5); }
 int season_shoot_rounds(void) { return bit(SQ_GameFlags, 3) && bit(SQ_GameFlags, 2) ? 3 : 5; }
 int season_keep_hotcold(void) { return RULE(RULE_SEASON) && bit(SQ_GameFlags, 3) && !bit(SQ_sflags11, 6); }
 

@@ -488,7 +488,7 @@ void PeriodOver(void)
     if (g.gsp >= 3) {
         if (g.gsp > 3) {
             g.gsp = 3;
-            if (g.OptPlayMode == 0) g.gsp = 4;
+            if (g.OptPlayMode == 0 && !(RULE(RULE_SEASON) && season_playoff_ot())) g.gsp = 4;   /* (SEASON=1: not a season playoff game) */
         }
         if (team_struct(0)->tmscore != team_struct(1)->tmscore) g.gsp = 4;
     }
