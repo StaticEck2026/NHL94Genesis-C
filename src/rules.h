@@ -54,7 +54,8 @@ enum {
     RULE_SPARE_26,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_27,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_28,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_29,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites.c): with
+                                 * RULE_PCSPRITES the last seated man is the team's backup goalie; 0 nine skaters (was the free spare 29) */
     RULE_SPARE_30,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_31,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_LINES,                 /* 1: 4 lines, NHL 95 PC's (mods/lines4.c): four forward lines and three pairs that turn over on their own,

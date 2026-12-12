@@ -68,6 +68,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_SEASON] = { "rules.season_mode", "Season mode", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SCORE92] = { "rules.score_box", "Score box", 2, score92_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCSPRITES] = { "rules.pc_sprites", "PC player sprites", 2, pcsprites_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_BENCHSTAFF] = { "rules.bench_staff", "Coach and backup goalie", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_ICECREST] = { "rules.ice_crest", "Centre ice crest", 4, icecrest_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the NOSE4Web fixes (src/rules.h FIX_x): one bit a fix, a number 0-255 a byte in settings.ini */
