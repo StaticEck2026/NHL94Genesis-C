@@ -665,6 +665,8 @@ static int bn_rand(int n)
 /* the man's tile (his head's row, the column away from the ice; the drink: the ice's column) */
 static int bn_class(int man, int kind) { int col = BN.rev ? 1 : 0; if (kind == 1) col ^= 1; return (man < 5 ? man : 6) * 2 + col; }
 
+int pcs_bench_men(void) { return on() && BN.on; }
+
 void pcs_bench_anim(void)
 {
     static const uint8_t men[7] = { 1, 1, 2, 3, 4, 8, 2 };
