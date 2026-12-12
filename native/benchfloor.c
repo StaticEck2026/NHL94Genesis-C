@@ -121,6 +121,7 @@ static int front(const mdrt_vdp *v, int sx, int sy)
     return plane_pixel(v, 0, sx, sy, NULL, NULL) && pp_pri >= bp;
 }
 int benchfloor_front(const mdrt_vdp *v, int sx, int sy) { return front(v, sx, sy); }
+int benchfloor_pri(void) { return pp_pri; }
 uint32_t benchfloor_floor(int px, int r)
 {
     if (!on) return 0;

@@ -12,6 +12,7 @@ int benchfloor_view(void);                 /* a game's rink up in the normal vie
 int benchfloor_view_any(void);             /* a game's rink up, the reverse angle's too */
 int benchfloor_sprite(const struct mdrt_vdp *vdp, int sx, int sy);   /* a sprite's pixel shows there */
 int benchfloor_rink(const struct mdrt_vdp *vdp, int sx, int sy, int *px, int *r);
+int benchfloor_pri(void);   /* the last benchfloor_rink pixel's tile is high priority (the near boards, the gates) */
 int benchfloor_front(const struct mdrt_vdp *vdp, int sx, int sy);
 uint32_t benchfloor_floor(int px, int r);
 /* the 16:9 sides (wide.c): columns x0..x1 of the screen, which may be past its edges (pic: the screen's column 0) */

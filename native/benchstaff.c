@@ -15,6 +15,7 @@
 #include "benchstaff.h"
 #include "benchfloor.h"
 #include "ext.h"
+#include "layerorder.h"
 #include "../src/game.h"
 #include "../src/rules.h"
 #include <mdrt/vdp.h>
@@ -83,6 +84,7 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
         for (int x = x0; x < x1; x++) {
             int px, r;
             benchfloor_rink(v, x, y, &px, &r);
+            int hi = benchfloor_pri(), shi = 0;        /* (the cartridge's pixel here is the near boards' or a gate's) */
             int fx = rev ? 383 - px : px, rr = r;          /* (the reverse picture is the rink mirrored left to right, its rows the same) */
             if (fx < 0 || fx >= 32 || rr < -152 || rr > 127 || (rr >= 120 && fx < 16)) continue;
             if ((fr && benchfloor_front(v, x, y)) || benchfloor_sprite(v, x, y)) continue;   /* (covered: the HUD, a sprite) */
@@ -104,6 +106,7 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
                 /* the cartridge's pixel 8 nearer the ice (the reverse angle: 8 to the left on the screen) */
                 int sx = x + (rev ? -8 : 8), spx, sr;
                 int b = benchfloor_rink(v, sx, y, &spx, &sr);
+                shi = b && benchfloor_pri();
                 int sfx = rev ? 383 - spx : spx;
                 if (b) c = colour(v, b, want_of);
                 else {
@@ -112,6 +115,9 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
                 }
             }
             pic[(long)y * pitch + x] = put ? put(c) : c;
+            if (fr && (hi || shi))                     /* (the bench widened as the ROM's map moves its cells: the boards and gates
+                                                        *  move with their priority, so what shows here now is at their depth) */
+                layerorder_uncover(x, y, shi ? LO_BOARDS : LO_ICE);
         }
 }
 
