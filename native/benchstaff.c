@@ -1,8 +1,8 @@
 /* Coach and backup goalie (RULE_BENCHSTAFF), the coach's half: the NHL 94 Genesis ROM's benchstaff mod (NHL94Genesis
  * mods/rink-art/rinkArt.js steps 0 and 3b, mods/benchstaff/src/benchstaff/coach94.asm). The ROM makes both benches one tile
  * deeper and stands a coach behind each, in a suit, shirt and tie, in the rink's crowd colours (palette line 1, the same
- * for every team and arena), each team's coach in one of 14 looks picked at random every game. The backup goalie is
- * mods/pcsprites.c's.
+ * for every team and arena), each team's coach in one of 14 looks picked at random every game. The backup goalie: with
+ * the PC player sprites mods/pcsprites.c's; with the cartridge's bench men here (rinkArt.js step 2c, GOALIE_GEN).
  *
  * Done on the finished picture, as the bench floors and the rink lines are, so nothing in the game changes: frame hashes,
  * saved states, replays and online play are the same with it on or off. In the map rows of the benches' boxes (216-495,
@@ -48,6 +48,18 @@ static const uint8_t LOOK[LOOKS][13] = {
     { 15, 4, 15, 14, 15, 7, 1, 5, 11, 10, 15, 4, 3 }, /* olive, gold, brown */
     { 4, 7, 4, 14, 15, 7, 1, 12, 11, 10, 15, 4, 3 },  /* olive, rust, dark */
 };
+/* the backup goalie over the cartridge's last bench man (rinkArt.js GOALIE_GEN): bench rows 8-11, 16 x 32, facing the ice of
+ * the forward rink (x 0 the bench's back), a jersey palette slot a pixel ('.' the bench as it is). From his row 12 down the
+ * cartridge's painted men are cleared first (their seat's slot 14 and the last cell's ice-side edge kept); his toe stays behind
+ * the bench's end (the last row's back cell is the rink's own line) */
+static const char *const GOALIE[32] = {
+    "................", "................", "....88998.......", "....88999.......", "CCCB8888888.....", "CCD9222726......",
+    "BD99227676......", "CD9992777.......", "CBD99999........", "CCBDD9999.......", "CCCCBDDDD.......", "CCCBDBCCC22.....",
+    "CCBD9DCCB22.....", "CBDBD9DB........", "9B9CBD9.........", "99CCCCB.........", "44BCCCCD........", "544AAADAD.......",
+    "9954AD9A9D......", "5595DD99A9D.....", "44595DD99ADA....", "..555ADD9DAD....", ".....AADDA95....", ".....A9AA95D....",
+    ".....9AAA95A....", ".....AAA95D.....", ".....9AA9AA.....", ".....2A95A......", ".....22A99A.....", ".....222AAA.....",
+    ".....FFFFFF.....", "................" };
+static const int GOALIE_R[2] = { -64, 72 };           /* his first row from the red line: upper bench (map y 304), lower (440) */
 static const int COACH_R[2] = { -96, 40 };            /* the coach's first row from the red line: upper bench (map y 272), lower (408) */
 
 static int look[2];                                    /* the upper bench's look, the lower's (forward rink) */
@@ -80,12 +92,29 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
     pick();
     int rev = frame_reverse();
     int backdrop = v->s.reg[7] & 0x3F;
+    int men = pcs_bench_men();                         /* (the PC's men: mods/pcsprites.c draws the goalie) */
     for (int y = 0; y < h; y++)
         for (int x = x0; x < x1; x++) {
             int px, r;
             benchfloor_rink(v, x, y, &px, &r);
             int hi = benchfloor_pri(), shi = 0;        /* (the cartridge's pixel here is the near boards' or a gate's) */
             int fx = rev ? 383 - px : px, rr = r;          /* (the reverse picture is the rink mirrored left to right, its rows the same) */
+            if (fx >= 32 && fx < 48 && !men) {            /* the backup goalie (the cartridge's men) */
+                int gb = rr < 0 ? 0 : 1, gy = rr - GOALIE_R[gb], gx = fx - 32;
+                if (gy < 0 || gy >= 32 || (gy >= 24 && gx < 8)) continue;
+                if ((fr && benchfloor_front(v, x, y)) || benchfloor_sprite(v, x, y)) continue;
+                int line = (rr < 0) != rev ? 3 : 2, b = benchfloor_rink(v, x, y, &px, &r), slot = b & 15;
+                if ((b >> 4) != line && b) continue;       /* (not the bench's tile) */
+                char ch = GOALIE[gy][gx];
+                uint32_t c;
+                if (ch != '.') c = colour(v, line << 4 | (ch <= '9' ? ch - '0' : ch - 'A' + 10), want_of);
+                else if (gy >= 12 && !(slot == 14 || (gy >= 24 && gx >= 12 && (slot == 1 || slot == 2 || slot == 3 || slot == 15)))) {
+                    uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
+                    c = floor ? floor : colour(v, backdrop, want_of);
+                } else continue;
+                pic[(long)y * pitch + x] = put ? put(c) : c;
+                continue;
+            }
             if (fx < 0 || fx >= 32 || rr < -152 || rr > 127 || (rr >= 120 && fx < 16)) continue;
             if ((fr && benchfloor_front(v, x, y)) || benchfloor_sprite(v, x, y)) continue;   /* (covered: the HUD, a sprite) */
             uint32_t c;

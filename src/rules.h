@@ -595,6 +595,7 @@ const uint8_t *pcs_crowd_frames(int16_t fr);
                                                   * hold copy at $69C, at most 41 chars) */
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to);   /* (after dodmalist: the bench cells at their own chars) */
 void pcs_bench_anim(void);                                     /* (setvideo: the bench men move) */
+int pcs_bench_men(void);                                      /* (the benches show the PC's men: native/benchstaff.c leaves the goalie to it) */
 const uint8_t *pcs_far(uint32_t addr);
 extern const char *(*pcs_dir_hook)(int k);      /* (the host: the k-th folder to look for the data in, NULL past the last) */
 /* the select-sides screen's jersey selector (native/frontend.c): team's choices on side away (0 home, 1 visitors), their names;
