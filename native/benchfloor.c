@@ -123,7 +123,7 @@ uint32_t benchfloor_floor(int px, int r)
 {
     if (!on) return 0;
     for (unsigned i = 0; i < sizeof area / sizeof *area; i++)
-        if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) return area[i].kind == FLOOR ? GREY : DARK;
+        if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) return DARK;   /* (solid dark grey: Abdul 2026-12-12) */
     return 0;
 }
 
@@ -174,7 +174,7 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
             if (k < 0) continue;
             if ((fr && front(v, x, y)) || sprite_at(v, x, y)) { st[y][x - x0] = 0; continue; }   /* (covered: the HUD, a sprite of the same colour) */
             uint32_t c;
-            if (!b) c = k == FLOOR ? GREY : DARK;
+            if (!b) c = DARK;                                  /* (one solid dark grey, benches and boxes alike: Abdul 2026-12-12) */
             else if (seat) c = k == BOX ? GREY : DARK;
             else c = k == BOX ? DARK : DEEP;
             st[y][x - x0] = 1;

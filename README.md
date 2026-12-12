@@ -200,6 +200,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   `pcsnum.inc`'s PcsNumTeams must be its team count), or `pcs` beside the program, or name it with `NHL94_PCS`; without it the row
   draws the cartridge's sprites. A game rule (online, the host's); off in Cartridge and Sega CD, on in Recommended.
   Headless: `--rule pc_sprites=1`.
+- **Coach and backup goalie**: with PC player sprites on, the last man on each bench is the team's backup goalie (cap and pads on,
+  legs out in front, no stick), in the team's jersey template like the other bench men: AdamCatalyst's goalie from his NHL 94
+  2024 Edition (after slapshot67's original), in NHL 95 PC's colours, as the NHL 94 Genesis ROM's `benchstaff` mod draws him
+  (`mods/pcsprites.c` bench_goalie: the same picture as the ROM mod's `benchGoalie.js`). He still takes a drink; his head stays under
+  its cap. A game rule; off in Cartridge and Sega CD, on in Recommended. Headless: `--rule bench_staff=1`.
 - **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
