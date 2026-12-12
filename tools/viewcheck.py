@@ -76,7 +76,8 @@ FEATURES = [
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
     {'name': 'pc sprites', 'on': ['--rule', 'pc_sprites=1'], 'keys': ['pc_sprites']},
     {'name': 'bench goalie', 'on': ['--rule', 'pc_sprites=1', '--rule', 'bench_staff=1'], 'keys': ['bench_staff'],   # (the last bench man
-     'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames'}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
+     'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames',
+             'reverse fades': "the widened bench's dark stairs at the screen's foot: black on the cartridge too mid-fade"}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
     {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
      'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/icefull.c)
     {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
@@ -402,7 +403,9 @@ def judge(feat, s43, s169):
                 continue
             out[asp, w] = ('OK', '%d px a frame, %d at most' % (n, top))
             fd = s.get((w, 'fade'))
-            if not fd or not fd[0] or fd[6] < MIN * fd[0]:
+            if w + ' fades' in no:             # (a reason the fade can't tell: the picture there fades to black on the cartridge too)
+                out[asp, w + ' fades'] = ('n/a', no[w + ' fades'])
+            elif not fd or not fd[0] or fd[6] < MIN * fd[0]:
                 out[asp, w + ' fades'] = ('n/a', 'nothing of it on the screen where this view fades')
             elif fd[9] and fd[8] > LOST * fd[9]:
                 out[asp, w + ' fades'] = ('FAIL', 'not seen in the fade: %d of its %d pixels that stand out from the picture beside them no longer do' % (fd[8], fd[9]))
