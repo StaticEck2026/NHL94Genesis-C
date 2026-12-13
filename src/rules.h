@@ -54,8 +54,7 @@ enum {
     RULE_SPARE_26,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_27,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_28,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites.c): with
-                                 * RULE_PCSPRITES the last seated man is the team's backup goalie; 0 nine skaters (was the free spare 29) */
+    RULE_SPARE_29,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_30,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_31,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_LINES,                 /* 1: 4 lines, NHL 95 PC's (mods/lines4.c): four forward lines and three pairs that turn over on their own,
@@ -146,6 +145,9 @@ enum {
     RULE_FACEOFF_PC,            /* 1: with RULE_PCSPRITES, the face off's close-up players in NHL 95 PC's jersey parts, each in his own jersey's
                                  * template and colours, the front player with his jersey's crest (the NHL 94 Genesis ROM's pcsfaceoff mod,
                                  * mods/pcsprites.c pcs_load_fo); 0 both through the pair's joint table */
+    RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites.c): with
+                                 * RULE_PCSPRITES the last seated man is the team's backup goalie; 0 nine skaters. A new number at the
+                                 * end: the free spares stay free for an extension (spare 29 is one an extension uses) */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
