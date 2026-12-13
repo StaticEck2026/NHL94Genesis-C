@@ -63,8 +63,9 @@ static struct {
     int nbase, nteams, njerseys, npieces, ntpl, nbanks;   /* nbanks: SSF2 banks found in pcsbanks.bin */
     uint8_t *teams, *alts, *jname, *alut, *anthem, *acrest, *tpl, *lut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
     uint8_t *fo, *fomap, *focr, *fopak;    /* (optional: the face off's close-up per template, RULE_FACEOFF_PC) */
+    uint8_t *folog, *fojt;                 /* (optional: its logical colours and each jersey's table, used in place of pcsfo.bin's) */
     size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
-           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b;
+           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
 } D;
@@ -115,7 +116,7 @@ static int inc_value(const char *dir, const char *name)
 static void unload(void)
 {
     uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
-                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak };
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
     free(D.img); free(D.off); free(D.imgn);
@@ -147,6 +148,7 @@ static int load(const char *dir)
         { "pcscrowd.bin", &D.crowd, &D.ncrowd_b, 1 }, { "pcsgeom.bin", &D.geom, &D.ngeom_b, 1 }, { "pcslst.bin", &D.lst, &D.nlst_b, 1 },
         { "pcspool.bin", &D.pool, &D.npool_b, 1 }, { "pcsbanks.bin", &D.banks, &D.nbanks_b, 0 }, { "pcsacrest.bin", &D.acrest, &D.nacrest_b, 0 },
         { "pcsfo.bin", &D.fo, &D.nfo_b, 0 }, { "pcsfomap.bin", &D.fomap, &D.nfomap_b, 0 }, { "pcsfocr.bin", &D.focr, &D.nfocr_b, 0 }, { "pcsfopak.bin", &D.fopak, &D.nfopak_b, 0 },
+        { "pcsfolog.bin", &D.folog, &D.nfolog_b, 0 }, { "pcsfojt.bin", &D.fojt, &D.nfojt_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
         *f[i].b = slurp(dir, f[i].name, f[i].n);
@@ -741,19 +743,27 @@ enum { FO_TILES = 179, FO_A = 75, FO_B = 76, FO_BLOCK = FO_A + FO_B, FO_BANK_AT 
 static struct { uint16_t start; int8_t set[2], copy; int16_t copied; } FO;   /* (set[k]: the set side k's template is in, in place,
                                                                          * -1 none; copy: the visitor drawn packed, copied his frame there) */
 
+/* the close-up in each jersey's own colours (Abdul 2026-12-12: a template's slots hold no yoke, upper arm or pants of their own) */
+static int fo_logical(void) { return D.folog && D.fojt && D.nfolog_b >= (size_t)FO_BLOCK * 64 && D.nfojt_b >= (size_t)D.njerseys * 128; }
+
 static int fo_have(void)
 {
-    return RULE(RULE_FACEOFF_PC) && D.fo && D.fomap && D.focr && D.fopak && D.nfomap_b >= FO_TILES && D.nfopak_b >= 2 * FO_TILES &&
-           D.nfo_b >= (size_t)D.nbase * FO_BLOCK * 32 && D.nfocr_b >= (size_t)D.njerseys * 8;
+    return RULE(RULE_FACEOFF_PC) && D.fomap && D.focr && D.fopak && D.nfomap_b >= FO_TILES && D.nfopak_b >= 2 * FO_TILES &&
+           (fo_logical() || (D.fo && D.nfo_b >= (size_t)D.nbase * FO_BLOCK * 32)) && D.nfocr_b >= (size_t)D.njerseys * 8;
 }
 
 /* side s's set in its template, its crest on frames 1-3 -> b (the block's tiles from place p0) */
 static void fo_tiles(const struct side *s, int set, uint8_t *b)
 {
     int p0 = set ? FO_A : 0, n = set ? FO_B : FO_A;
-    const uint8_t *blk = s->bank ? D.banks + (size_t)(s->bank - 8) * PCS_WIN_SIZE + FO_BANK_AT   /* (an SSF2 template's: in its bank) */
-                                 : D.fo + (size_t)s->tpl * FO_BLOCK * 32;
-    memcpy(b, blk + (size_t)p0 * 32, (size_t)n * 32);
+    if (fo_logical()) {                                  /* (each pixel's part through the jersey's own table: pcsfolog.bin, pcsfojt.bin) */
+        const uint8_t *jt = D.fojt + (size_t)s->jersey * 128 + (s->bank ? 0 : 64), *lg = D.folog + (size_t)p0 * 64;
+        for (int i = 0; i < n * 32; i++) b[i] = (uint8_t)((jt[lg[2 * i] & 63] & 15) << 4 | (jt[lg[2 * i + 1] & 63] & 15));
+    } else {
+        const uint8_t *blk = s->bank ? D.banks + (size_t)(s->bank - 8) * PCS_WIN_SIZE + FO_BANK_AT   /* (an SSF2 template's: in its bank) */
+                                     : D.fo + (size_t)s->tpl * FO_BLOCK * 32;
+        memcpy(b, blk + (size_t)p0 * 32, (size_t)n * 32);
+    }
     if (set) return;
     const uint8_t *e = D.focr + s->jersey * 8 + (s->bank ? 0 : 4);
     uint32_t at = (uint32_t)be16(e) << 16 | be16(e + 2);
@@ -765,6 +775,63 @@ static void fo_tiles(const struct side *s, int set, uint8_t *b)
     }
 }
 
+/* decompress94.asm DecompressBytecode into b (at most n bytes): the close-up's tiles as the cartridge has them -> bytes made */
+static size_t fo_unpack(const uint8_t *src, uint8_t *b, size_t n)
+{
+    uint8_t ring[256] = { 0 };
+    unsigned i = 0;
+    size_t o = 0;
+#define PUT(x) do { ring[i] = (uint8_t)(x); i = (i + 1) & 255; if (!i) { size_t k_ = n - o < 256 ? n - o : 256; memcpy(b + o, ring, k_); o += k_; if (o >= n) return o; } } while (0)
+#define RUN(c, d, rev) do { unsigned f_ = (i - (d)) & 255; for (unsigned r_ = 0; r_ <= (unsigned)(c); r_++) { PUT(ring[f_]); f_ = (f_ + ((rev) ? 255u : 1u)) & 255; } } while (0)
+    for (;;) {
+        unsigned op = *src++, h = op >> 4;
+        if (h < 2) for (unsigned k = 0; k <= (op & 31); k++) PUT(*src++);
+        else if (h == 2) for (unsigned k = 0; k <= (op & 15); k++) PUT(0);
+        else if (h == 3) { unsigned v = *src++; for (unsigned k = 0; k < (op & 15) + 3; k++) PUT(v); }
+        else if (h < 8) RUN((op & 7) + 1, ((op >> 3) & 7) + 1, 0);
+        else if (h == 8) { unsigned d = *src++; RUN((op & 15) + 2, d, 0); }
+        else if (h == 9 || h == 15) { unsigned x = *src++; RUN(((op << 1 | x >> 7) & 31) + 2, (x & 127) + 1, h == 15); }
+        else if (h == 10) { unsigned x = *src++; RUN((((op << 8 | x) >> 6) & 63) + 2, (x & 63) + 1, 0); }
+        else if (h == 11) { unsigned x = *src++; RUN((((op << 8 | x) >> 5) & 127) + 2, (x & 31) + 1, 0); }
+        else if (h == 12 || h == 13) RUN((op & 3) + 1, ((op >> 2) & 7) + 1, 1);
+        else {
+            unsigned c = (op & 15) + 2, d = *src++;
+            if (d) RUN(c, d, 1);
+            else { size_t k_ = n - o < i ? n - o : i; memcpy(b + o, ring, k_); return o + k_; }
+        }
+    }
+#undef PUT
+#undef RUN
+}
+
+/* the referee's tiles (frames 7-10) put back as the cartridge has them after the pair's table went over all 179: he is drawn in
+ * line 1 (the rink's), where the pair's slots are not his colours (Abdul 2026-12-12: his face came out dark) */
+static void fo_referee(uint16_t start)
+{
+    const uint8_t *a = rom_ptr(ART(FaceOffSprites));
+    unsigned nt = rd16(a + 8) & 0x7FFF;
+    if (nt != FO_TILES) return;
+    static uint8_t t[FO_TILES * 32];
+    if (rd16(a + 8) & 0x8000) { if (fo_unpack(a + 10, t, sizeof t) < sizeof t) return; }
+    else memcpy(t, a + 10, sizeof t);
+    const uint8_t *a2 = a + rd32(a + 4);
+    uint8_t ref[FO_TILES] = { 0 };
+    for (unsigned f = 7; f <= 10; f++)
+        for (unsigned o = rd16(a2 + 2 * f); o + 8 <= rd16(a2 + 2 * f + 2); o += 8) {
+            const uint8_t *pc = a2 + o;
+            unsigned t0 = rd16(pc + 4) & 0x7FF, n = (((pc[7] >> 2) & 3) + 1) * ((pc[7] & 3) + 1);
+            for (unsigned k = 0; k < n && t0 + k < FO_TILES; k++) ref[t0 + k] = 1;
+        }
+    uint16_t saved = g.disflags;
+    g.disflags |= HI(dfng);
+    for (int k = 0; k < FO_TILES; k++) {
+        if (!ref[k]) continue;
+        Vmaddr((uint16_t)((start + k) * 32));
+        for (int i = 0; i < 16; i++) vdp_data((uint16_t)be16(t + k * 32 + 2 * i));
+    }
+    g.disflags = saved;
+}
+
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
 {
     FO.start = start;
@@ -773,6 +840,7 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
     if (!on() || !pair_table()) return DecompressGraphicsPlain(tiles, start);
     uint16_t c = DecompressGraphicsWithRemap(tiles, start, PCS_MISC + MISC_PAIR);
     g.remapTablePtr = 0;
+    fo_referee(start);
     return c;
 }
 
