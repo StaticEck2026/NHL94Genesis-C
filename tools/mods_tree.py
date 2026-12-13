@@ -53,7 +53,26 @@ def header(cat):
             'static const mt_mod mt_mods[] = {']
     for m in cat['mods']:
         out.append('    { %s, %s, %s, %d },' % (c_str(m['name']), c_str(m['title']), c_str(m['section']), 1 if m.get('recommended') else 0))
-    out += ['};', '#define MT_MODS ((int)(sizeof mt_mods / sizeof mt_mods[0]))', '', '#endif', '']
+    out += ['};', '#define MT_MODS ((int)(sizeof mt_mods / sizeof mt_mods[0]))', '']
+    # the Deluxe Edition title's credits (NHL94Genesis tools/credits.js table(): native/deluxetitle.c deluxe_credits): a page
+    # (kind 0: shown when 'when' holds, or with when NULL when one of 'any' is on), or a group: its head (kind 1) then its
+    # names (kind 2, each shown when one of its mods is on), put on pages 3 names a line, 2 lines a page under the head
+    out += ['typedef struct mt_credit { int kind; const char *when; const char *text[4]; const char *const *any; } mt_credit;']
+    lists, rows = [], []
+    def anyof(mods):
+        if not mods:
+            return 'NULL'
+        lists.append('static const char *const mt_credit_any%d[] = { %s, NULL };' % (len(lists), ', '.join(c_str(m) for m in mods)))
+        return 'mt_credit_any%d' % (len(lists) - 1)
+    for e in cat.get('credits', []):
+        if 'lines' in e:
+            t = (e['lines'] + [None] * 4)[:4]
+            rows.append('    { 0, %s, { %s }, %s },' % (c_str(e.get('when')), ', '.join(c_str(x) for x in t), anyof(e.get('anyOf'))))
+        else:
+            rows.append('    { 1, NULL, { %s, NULL, NULL, NULL }, NULL },' % c_str(e['head']))
+            for n in e['names']:
+                rows.append('    { 2, NULL, { %s, NULL, NULL, NULL }, %s },' % (c_str(n['name']), anyof(n['anyOf'])))
+    out += lists + ['static const mt_credit mt_credits[] = {'] + rows + ['};', '#define MT_CREDITS ((int)(sizeof mt_credits / sizeof mt_credits[0]))', '', '#endif', '']
     return '\n'.join(out)
 
 

@@ -103,7 +103,7 @@ void TitleScreen(void)
     g.smallfontchars = c;
     DecompressGraphicsWithRemap(ART(SmallFontMap) + 8, c, rom_find(SYM_TitleScreen, SYM_CreditsPrintRow, font, 8));
     printz(str_TitleScreen_8, sizeof str_TitleScreen_8);
-    CreditsPrintRow(SYM_Credits);
+    CreditsPrintRow(title_credits_hook ? title_credits_hook(0) : SYM_Credits);   /* (the host's: its own credits, deluxetitle.c) */
     g.Vscroll += 0x20;
     g.clampcounter = 0x104;
     g.playoffspritex = 0x120;
@@ -123,7 +123,7 @@ void TitleScreen(void)
     for (int i = 0; i <= 0x3C; i++) if (CreditsWait()) return;
     if (cd_event_hook) cd_event_hook(CD_EV_SCREEN, 3);
     printz(str_TitleScreen_9, sizeof str_TitleScreen_9);
-    uint32_t a1 = SYM_CreditsList;
+    uint32_t a1 = title_credits_hook ? title_credits_hook(1) : SYM_CreditsList;
     do {
         a1 = CreditsPrintRow(a1);
         a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1));       /* past the row's end */
@@ -134,6 +134,10 @@ void TitleScreen(void)
         for (int i = 0; i <= 0x78; i++) if (CreditsWait()) return;
     } while ((int16_t)rd16(rom_ptr(a1 + 2)) >= 0);
 }
+
+/* the host's credits in place of the cartridge's: the first page (0) or the rest (1), at 68k addresses rom_ptr reads
+ * (rom_far's TITLE_CREDITS_FAR); NULL: the cartridge's */
+uint32_t (*title_credits_hook)(int list);
 
 /* title94.asm:CreditsPrintRow. Clear the six rows below the screen (Vscroll / 8 + $1C) and print
  * the Strings from a1 there, one a row, each centred, until one that starts with a control

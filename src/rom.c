@@ -26,6 +26,8 @@ void rom_bad_address(uint32_t addr)
 }
 
 const uint8_t *(*rom_far_hook)(uint32_t addr);
+const uint8_t *title_credits;
+uint32_t title_credits_len;
 const uint8_t *(*rom_far_hook2)(uint32_t addr);
 static const uint8_t n4w_pens[3 * 32] = {        /* (as PenDatarough2: ttmm $0A02, String length word, the name, roughing's frames) */
     0x0A, 0x02, 0x00, 0x0A, 'E', 'l', 'b', 'o', 'w', 'i', 'n', 'g', 0x00, 0x04, 0x0D, 0x01, 0x0E, 0x01, 0x0D, 0x01, 0x0E, 0x01, 0x0D, 0x01, 0x0E, 0x01, 0x0D, 0x01, 0x0E, 0x01, 0xFE, 0xFF,
@@ -35,6 +37,7 @@ static const uint8_t n4w_pens[3 * 32] = {        /* (as PenDatarough2: ttmm $0A0
 const uint8_t *rom_far(uint32_t addr)
 {
     if (addr >= N4W_PEN_FAR && addr < N4W_PEN_FAR + sizeof n4w_pens) return n4w_pens + (addr - N4W_PEN_FAR);
+    if (title_credits && addr >= TITLE_CREDITS_FAR && addr < TITLE_CREDITS_FAR + title_credits_len) return title_credits + (addr - TITLE_CREDITS_FAR);
     const uint8_t *p = rom_far_hook ? rom_far_hook(addr) : NULL;
     if (!p && rom_far_hook2) p = rom_far_hook2(addr);     /* (a second: RULE_PCSPRITES's windows, mods/pcsprites.c pcs_far) */
     if (!p) rom_bad_address(addr);

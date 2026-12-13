@@ -386,6 +386,7 @@ int native_link_status(char *line, size_t size);
 void native_link_leave(void);
 void native_link_name(char *name, size_t size, char *addr, size_t asize, int *port);
 void native_link_lan(char *out, size_t size);
+int frontend_mod_on(const char *mod);       /* a ROM mod's Game row is away from Cartridge (deluxetitle.c's credits) */
 int frontend_rosters_play(int i);           /* (its window half: -1 no window console) */   /* the next game's save RAM file (base: the cartridge's) */
 
 /* team name banners (banner.c): the cartridge's two sets (Teamblocksmap, TeamBitmaps), 88 x 16

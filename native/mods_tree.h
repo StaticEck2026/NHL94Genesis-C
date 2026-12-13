@@ -143,4 +143,94 @@ static const mt_mod mt_mods[] = {
 };
 #define MT_MODS ((int)(sizeof mt_mods / sizeof mt_mods[0]))
 
+typedef struct mt_credit { int kind; const char *when; const char *text[4]; const char *const *any; } mt_credit;
+static const char *const mt_credit_any0[] = { "nose4web", "nose4webaggression", "nose4webassist", "nose4webawareness", "nose4webbaseweight", "nose4webbcheck", "nose4webbenchhop", "nose4webblindring", "nose4webcentredefence", "nose4webchoppyice", "nose4webclutch", "nose4webcomeback", "nose4webcrowd", "nose4webenergy", "nose4webfightrules", "nose4webfodots", "nose4webgoalie", "nose4webgoalieblade", "nose4webgoalieturn", "nose4webgreenfan", "nose4webhitenergy", "nose4webhotcold", "nose4webhybridicing", "nose4webinjuries", "nose4webinjurynames", "nose4webinstigator", "nose4weblinebox", "nose4webnoicing", "nose4webofflinesc1", "nose4webonetimerassist", "nose4weborgan", "nose4webovertime", "nose4webpenaltyshot", "nose4webpenaltytime", "nose4webpowerplay", "nose4webpstable", "nose4webpuckfriction", "nose4webrealtime", "nose4webreferees", "nose4webregainassist", "nose4webrepeatcheck", "nose4webrestedlines", "nose4webrocketpass", "nose4webrunaway", "nose4webshootoutinj", "nose4webshootoutsc1", "nose4webshorthanded", "nose4webshotscatter", "nose4websniping", "nose4webstickshots", "nose4webtouch", "nose4webweightfix", NULL };
+static const char *const mt_credit_any1[] = { "nose4web", "nose4webbcheck", NULL };
+static const char *const mt_credit_any2[] = { "nose4web", "nose4webweightfix", NULL };
+static const char *const mt_credit_any3[] = { "fight", "nose4webcentredefence", "nose4webinjuries", "nose4webpuckfriction", NULL };
+static const char *const mt_credit_any4[] = { "benchstaff", NULL };
+static const char *const mt_credit_any5[] = { "benchstaff", NULL };
+static const char *const mt_credit_any6[] = { "fight", "nose4webaggression", "nose4webassist", "nose4webawareness", "nose4webbaseweight", "nose4webbcheck", "nose4webbenchhop", "nose4webblindring", "nose4webcentredefence", "nose4webchoppyice", "nose4webclutch", "nose4webcomeback", "nose4webcrowd", "nose4webenergy", "nose4webfightrules", "nose4webfodots", "nose4webgoalie", "nose4webgoalieblade", "nose4webgoalieturn", "nose4webgreenfan", "nose4webhitenergy", "nose4webhotcold", "nose4webhybridicing", "nose4webinjuries", "nose4webinjurynames", "nose4webinstigator", "nose4weblinebox", "nose4webnoicing", "nose4webofflinesc1", "nose4webonetimerassist", "nose4weborgan", "nose4webovertime", "nose4webpenaltyshot", "nose4webpenaltytime", "nose4webpowerplay", "nose4webpstable", "nose4webpuckfriction", "nose4webrealtime", "nose4webreferees", "nose4webregainassist", "nose4webrepeatcheck", "nose4webrestedlines", "nose4webrocketpass", "nose4webrunaway", "nose4webshootoutinj", "nose4webshootoutsc1", "nose4webshorthanded", "nose4webshotscatter", "nose4websniping", "nose4webstickshots", "nose4webtouch", "nose4webweightfix", NULL };
+static const char *const mt_credit_any7[] = { "droppass", "fakeshot", "season", NULL };
+static const char *const mt_credit_any8[] = { "fourlines", "pcsfaceoff", "pcsprites", "shotblock", NULL };
+static const char *const mt_credit_any9[] = { "fight", NULL };
+static const char *const mt_credit_any10[] = { "fight", "scorebox92", NULL };
+static const char *const mt_credit_any11[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any12[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any13[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any14[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any15[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any16[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any17[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any18[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any19[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any20[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any21[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any22[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const char *const mt_credit_any23[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
+static const mt_credit mt_credits[] = {
+    { 0, "always", { "$ 1993 Electronic Arts", "Licensed by", "Sega Enterprises Ltd.", NULL }, NULL },
+    { 0, "always", { "NHL 94 Deluxe Edition", "by", "Abdul Ahmad", NULL }, NULL },
+    { 0, "always", { "Design, art, disassembly", "and direction by", "Abdul Ahmad", NULL }, NULL },
+    { 0, "always", { "Disassembly support", "chaos   StaticEck", "McMarkis   Drezz", NULL }, NULL },
+    { 0, "native", { "Native C port", "powered by", "Overbar", NULL }, NULL },
+    { 0, "native", { "Overbar by", "Abdul Ahmad", NULL, NULL }, NULL },
+    { 0, "native", { "Original native C port", "and PulseMan by", "1nputs", NULL }, NULL },
+    { 1, NULL, { "Original fixes and mods by", NULL, NULL, NULL }, NULL },
+    { 2, NULL, { "NOSE4Web (Tickenest)", NULL, NULL, NULL }, mt_credit_any0 },
+    { 1, NULL, { "", NULL, NULL, NULL }, NULL },
+    { 2, NULL, { "CoachMac", NULL, NULL, NULL }, mt_credit_any1 },
+    { 2, NULL, { "smozoma", NULL, NULL, NULL }, mt_credit_any2 },
+    { 2, NULL, { "chaos", NULL, NULL, NULL }, mt_credit_any3 },
+    { 2, NULL, { "AdamCatalyst", NULL, NULL, NULL }, mt_credit_any4 },
+    { 2, NULL, { "slapshot67", NULL, NULL, NULL }, mt_credit_any5 },
+    { 0, NULL, { "Fixes re-coded for this edition", "from their descriptions, not", "copied from their patches", NULL }, mt_credit_any6 },
+    { 0, "ssffs", { "SD card banks", "ssf-fs by krikzz", NULL, NULL }, NULL },
+    { 0, "current", { "Uniform and rink references", "nhluniforms.com", "thefaceoff.net", NULL }, NULL },
+    { 0, "always", { "Special Thanks to", "kingraph", "INDIO (iDNi Studios)", "Halifax (NHL94.com)" }, NULL },
+    { 0, "always", { "Special Thanks to", "the NHL94.com community", "and everyone still playing", NULL }, NULL },
+    { 1, NULL, { "Features from", NULL, NULL, NULL }, NULL },
+    { 2, NULL, { "NHL 95", NULL, NULL, NULL }, mt_credit_any7 },
+    { 2, NULL, { "NHL 95 PC", NULL, NULL, NULL }, mt_credit_any8 },
+    { 2, NULL, { "NHLPA 93", NULL, NULL, NULL }, mt_credit_any9 },
+    { 2, NULL, { "NHL Hockey", NULL, NULL, NULL }, mt_credit_any10 },
+    { 0, "always", { "Built with the help of", "Claude (Anthropic)", "Grok (xAI)", NULL }, NULL },
+    { 0, "current", { "NHL, team names and logos", "are trademarks of the NHL", "and its teams", NULL }, NULL },
+    { 0, "always", { "The original NHL 94", "was made by", NULL, NULL }, NULL },
+    { 0, "always", { "Developed by", "High Score Productions", "and Mark Lesser", NULL }, NULL },
+    { 0, "always", { "Design adapted by", "Michael Brook", NULL, NULL }, NULL },
+    { 0, "always", { "Programmed by", "Mark Lesser", NULL, NULL }, NULL },
+    { 0, "always", { "Graphics by", "Doug Wike", NULL, NULL }, NULL },
+    { 0, "always", { "Based on NHLPA 93 by", "Jim Simmons", NULL, NULL }, NULL },
+    { 0, "always", { "Music and Sound by", "Rob Hubbard", NULL, NULL }, NULL },
+    { 0, "always", { "Organ Music by", "Dieter Ruehle", NULL, NULL }, NULL },
+    { 0, "always", { "Executive Producer", "Scott Orr", NULL, NULL }, NULL },
+    { 0, "always", { "Produced by", "Michael Brook", NULL, NULL }, NULL },
+    { 0, "always", { "Assistant Producer", "Kevin Hogan", NULL, NULL }, NULL },
+    { 0, "always", { "Technical Directors", "Rob Harris", "Lon Meinecke", NULL }, NULL },
+    { 0, "always", { "Testing by", "Yun Shin", "Ken Rogers", "Craig Wike" }, NULL },
+    { 0, "always", { "Testing by", "John Boerio", "Jed Garvey", "Gabe Boys" }, NULL },
+    { 0, "always", { "Player Ratings by", "Igor Kuperman", NULL, NULL }, NULL },
+    { 0, "always", { "Player Card Photos by", "Steve Babineau", NULL, NULL }, NULL },
+    { 0, "always", { "Special Thanks to", "Bob Borgen", "Dan Brook", "Julie Cressa" }, NULL },
+    { 0, "always", { "Special Thanks to", "Randy Delucchi", "Jeff Fennel", "Chip Lange" }, NULL },
+    { 0, "always", { "Special Thanks to", "Barry Melrose", "Scott Probin", "Ian Pulver" }, NULL },
+    { 0, "always", { "Special Thanks to", "Mike Rubinelli", "Kyra Woody", NULL }, NULL },
+    { 0, "always", { "EA Hockey League Champion", "Kevin Hogan", NULL, NULL }, NULL },
+    { 0, NULL, { "Also on the", "Sega CD edition", NULL, NULL }, mt_credit_any11 },
+    { 0, NULL, { "SEGA CD Programming:", "Paul Halmshaw", "Pete Veys", "Jim Sproul" }, mt_credit_any12 },
+    { 0, NULL, { "Graphics By:", "Mike Swanson", NULL, NULL }, mt_credit_any13 },
+    { 0, NULL, { "Music and Sound by:", "Mike Sokyrka", NULL, NULL }, mt_credit_any14 },
+    { 0, NULL, { "Announcer:", "Ron Barr", NULL, NULL }, mt_credit_any15 },
+    { 0, NULL, { "Assistant Producer:", "Scott Probin", NULL, NULL }, mt_credit_any16 },
+    { 0, NULL, { "Technical Directors:", "Scott Cronce", NULL, NULL }, mt_credit_any17 },
+    { 0, NULL, { "Development Manager:", "Nana Chambers", NULL, NULL }, mt_credit_any18 },
+    { 0, NULL, { "Testing:", "Jeff Hasson", "Harvey Bush", NULL }, mt_credit_any19 },
+    { 0, NULL, { "Post Production Video by:", "Mike Swanson", NULL, NULL }, mt_credit_any20 },
+    { 0, NULL, { "NHL Database Transcription:", "Liz Breiz", "Jane Balenbin", "Nina Breiz" }, mt_credit_any21 },
+    { 0, NULL, { "Special Thanks:", "Gary Roberts", "Walt Stein", "EA Media Lab" }, mt_credit_any22 },
+    { 0, NULL, { "Special Thanks:", "Bill Lee", "Richard Hilleman", "Yun Shin" }, mt_credit_any23 },
+};
+#define MT_CREDITS ((int)(sizeof mt_credits / sizeof mt_credits[0]))
+
 #endif

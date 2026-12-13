@@ -1067,6 +1067,11 @@ static void crowd_apply(void)
 }
 #define EXT_ROWS_MAX 64                                   /* (an extension's rows after this game's own: native/ext.h) */
 static ob_game_opt cd_opts[CD_OPTS + EXT_ROWS_MAX];
+/* the Game rows that are the ROM's mods (game_page_init's row_mods[]) and the Cartridge preset's values, for frontend_mod_on */
+struct row_mod { const char *key, *mod; };
+static const struct row_mod *rm_tab;
+static int rm_n;
+static const signed char *rm_cart;
 /* a row greyed out (Overbar's ob_game_set_dimmed): an extension's say, by the row's key */
 static const char *row_dimmed(int index) { return index >= 0 && index < CD_OPTS + EXT_ROWS_MAX && cd_opts[index].key ? ext_row_dimmed(cd_opts[index].key) : NULL; }
 static ext_row *ext_r;                                    /* (the extension's rows, cd_opts[CD_OPTS + k]) */
@@ -1163,6 +1168,22 @@ static void rosters_menu_change(int d2)
 
 /* (native_rosters_play) the window's console powered on again with Rosters list entry i, as the Rosters line does it: 0, -1 no window
  * console, or a session */
+/* the ROM mod named on in this game: a Game row that stands for it is not at its Cartridge preset value (the Title page's
+ * Sega CD screens only for its Sega CD title, not the Deluxe Edition). 0 before the Game page is made (headless) */
+int frontend_mod_on(const char *mod)
+{
+    if (!rm_tab || !rm_cart) return 0;
+    for (int q = 0; q < rm_n; q++) {
+        if (strcmp(rm_tab[q].mod, mod)) continue;
+        for (int k = 0; k < CD_OPTS + EXT_ROWS_MAX; k++) {
+            if (!cd_opts[k].key || strcmp(cd_opts[k].key, rm_tab[q].key)) continue;
+            int v = ob_game_get(&host, k);
+            if (!strcmp(rm_tab[q].key, "cd_title") && strcmp(mod, "deluxetitle") ? v == 1 : v != rm_cart[k]) return 1;
+        }
+    }
+    return 0;
+}
+
 int frontend_rosters_play(int i)
 {
     if (!F.m || F.session || native_net_on() || i < 0 || i >= rosters_count()) return -1;
@@ -1863,7 +1884,7 @@ static void game_page_init(void)
         { "developer", "Tools for testing." },
     };
     /* the rows that are the ROM's mods: the row's key, the mod (a row may stand for several, a mod's settings may be several rows) */
-    static const struct { const char *key, *mod; } row_mods[] = {
+    static const struct row_mod row_mods[] = {
         { "cd_skating", "segacd-skating" }, { "cd_corners", "segacd-corners" }, { "cd_penalty_shot_box", "segacd-psbox" },
         { "cd_password", "segacd-fourway-play-fix" }, { "cd_clear_shots", "segacd-settings-fix" },
         { "cd_colours", "segacd-colours" }, { "cd_sounds", "segacd-sounds" }, { "cd_songs", "segacd-songs" },
@@ -1907,6 +1928,7 @@ static void game_page_init(void)
         { "fix_blind_ring", "nose4webblindring" }, { "fix_crowd_bonus", "nose4webcrowd" }
     };
     #define N_ROW_MODS ((int)(sizeof row_mods / sizeof row_mods[0]))
+    rm_tab = row_mods; rm_n = N_ROW_MODS; rm_cart = pv[0];   /* (frontend_mod_on: the Deluxe Edition title's credits) */
     for (int k = 0; k < CD_OPTS + EXT_ROWS_MAX; k++)        /* (the pictures' mods, row_preview) */
         for (int q = 0; cd_opts[k].key && q < N_ROW_MODS; q++)
             if (!strcmp(row_mods[q].key, cd_opts[k].key)) row_pic_mod[k][row_pic_mod[k][0] ? 1 : 0] = row_mods[q].mod;

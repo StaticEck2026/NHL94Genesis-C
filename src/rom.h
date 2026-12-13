@@ -20,6 +20,11 @@ __attribute__((cold)) const uint8_t *rom_far(uint32_t addr);
 /* the port's own penalty data for $3E-$42 (src/penalty.c pen_addr, RULE_N4W_INJURY_NAMES): 3 entries of 32 bytes from here, as
  * PenDatarough2 with its own name (ttmm, String, the ref's frames) */
 #define N4W_PEN_FAR 0xDF0000u
+/* the host's title credits (title.c title_credits_hook: Strings as the cartridge's Credits / CreditsList) from here, at most
+ * 16 KB: title_credits / title_credits_len */
+#define TITLE_CREDITS_FAR 0xDE0000u
+extern const uint8_t *title_credits;
+extern uint32_t title_credits_len;
 /* the byte at 68k address addr: the cartridge's, or a roster set's art past it (below rom_limit:
  * anything else is a stray pointer) */
 static inline const uint8_t *rom_ptr(uint32_t addr)

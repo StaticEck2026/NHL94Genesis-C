@@ -22,6 +22,10 @@
 #include "game.h"
 #include "native.h"
 #include "symbols_gen.h"
+#include "rom.h"
+#include "mods_tree.h"
+
+static uint32_t credits_hook(int list);
 
 enum { H = 224, MAXW = 398 };
 typedef struct { int w, h; float *px; } layer;          /* premultiplied RGBA, 0-1 */
@@ -31,7 +35,7 @@ static struct { int active; uint16_t v0; long full; int t; } T;
 
 /* with the Deluxe Edition the attract mode's High Score Productions page is gone, as in the ROM's deluxetitle mod (its
  * HiScoreScreen only returns; the Deluxe credits name them): ui.c HiScoreScreen's host hook, as if the page ran to its end */
-void deluxetitle_set(int v) { on = v != 0; hiscore_skip_hook = on ? deluxetitle_on : NULL; }
+void deluxetitle_set(int v) { on = v != 0; hiscore_skip_hook = on ? deluxetitle_on : NULL; title_credits_hook = on ? credits_hook : NULL; }
 int deluxetitle_on(void) { return on; }
 
 static void layer_free(layer *l) { free(l->px); l->px = NULL; l->w = l->h = 0; }
@@ -70,6 +74,73 @@ static int era_now(void)
     while (fgets(line, sizeof line, f)) if (line[0] != '#' && line[0] != '\n' && line[0] != '\r') rows++;
     fclose(f);
     return rows - 1 > 28;
+}
+
+/* The credits under the title: the NHL 94 Genesis ROM's (its tools/credits.js, as mods_tree.h mt_credits[]) for the mods on
+ * in this game (frontend_mod_on: their Game rows away from Cartridge), the native pages, the era's (current: references and
+ * trademarks), as the cartridge's Strings (word length, text, even) for title.c at TITLE_CREDITS_FAR: the first page, then the
+ * rest ended as CreditsList is */
+static uint8_t cred[16384];
+static uint32_t cred_n, cred_list;
+static int cred_line(const char *t)
+{
+    size_t n = strlen(t), len = 2 + n + (n & 1);
+    if (n > 32 || cred_n + len + 16 > sizeof cred) return -1;
+    cred[cred_n] = (uint8_t)(len >> 8); cred[cred_n + 1] = (uint8_t)len;
+    memcpy(cred + cred_n + 2, t, n);
+    if (n & 1) cred[cred_n + 2 + n] = 0;
+    cred_n += (uint32_t)len;
+    return 0;
+}
+static void cred_end(void) { cred[cred_n++] = 0; cred[cred_n++] = 4; cred[cred_n++] = 0xFF; cred[cred_n++] = 0; }   /* (String CC_PageEnd) */
+static void cred_page(const char *const *l, int n)
+{
+    for (int i = 0; i < n; i++) if (l[i] && *l[i] && cred_line(l[i])) return;
+    cred_end();
+    if (cred_list == 0) cred_list = cred_n;                /* (the rest start after the first page) */
+}
+static int cred_any(const char *const *any) { for (; any && *any; any++) if (frontend_mod_on(*any)) return 1; return 0; }
+static void credits_make(void)
+{
+    int modern = era_now();
+    cred_n = cred_list = 0;
+    for (int i = 0; i < MT_CREDITS; i++) {
+        const mt_credit *c = &mt_credits[i];
+        if (c->kind == 0) {
+            int show = c->when ? (!strcmp(c->when, "always") || !strcmp(c->when, "native") || (!strcmp(c->when, "current") && modern)) : cred_any(c->any);
+            if (show) cred_page(c->text, 4);
+            continue;
+        }
+        if (c->kind != 1) continue;
+        /* a group: the names whose mods are on, up to 3 a line (28 characters), 2 lines a page under the head (3 with none) */
+        char lines[24][40];
+        int nl = 0, names_in[24] = { 0 };
+        for (int j = i + 1; j < MT_CREDITS && mt_credits[j].kind == 2; j++) {
+            if (!cred_any(mt_credits[j].any)) continue;
+            const char *nm = mt_credits[j].text[0];
+            if (nl && names_in[nl - 1] < 3 && strlen(lines[nl - 1]) + 3 + strlen(nm) <= 28) {
+                strcat(lines[nl - 1], "   "); strcat(lines[nl - 1], nm); names_in[nl - 1]++;
+            } else if (nl < 24) { snprintf(lines[nl], sizeof lines[nl], "%s", nm); names_in[nl++] = 1; }
+        }
+        const char *head = c->text[0] && *c->text[0] ? c->text[0] : NULL;
+        int per = head ? 2 : 3;
+        for (int k = 0; k < nl; k += per) {
+            const char *pg[4] = { head ? head : lines[k], NULL, NULL, NULL };
+            int m = 1;
+            for (int q = head ? k : k + 1; q < k + per && q < nl; q++) pg[m++] = lines[q];
+            cred_page(pg, m);
+        }
+    }
+    cred[cred_n++] = 0; cred[cred_n++] = 2;                /* (the end, as the cartridge's: dc.w 2, a page end, an empty page) */
+    cred_end();
+    cred_end();
+    title_credits = cred;
+    title_credits_len = cred_n;
+}
+static uint32_t credits_hook(int list)
+{
+    if (list == 0) credits_make();
+    return TITLE_CREDITS_FAR + (list ? cred_list : 0);
 }
 
 static int load(int era, int wide)
