@@ -113,6 +113,7 @@ static const mt_mod mt_mods[] = {
     { "nose4webweightfix", "Weight bug and C-then-B fix", "cartbugs", 1 },
     { "organ", "Realistic organ", "sound-music", 1 },
     { "packpics", "Packed menu pictures", "fixes", 1 },
+    { "pcsfaceoff", "Face-off close-up in PC jerseys", "rink-players", 1 },
     { "pcsprites", "PC player sprites (experimental)", "rink-players", 1 },
     { "perf", "Performance overlay", "developer", 0 },
     { "perfprobe", "Frame timing probe (for tools)", "developer", 0 },

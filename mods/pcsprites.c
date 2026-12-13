@@ -23,6 +23,7 @@
  *                  template's block (255 the referee's), per template its 151 tiles (frames 1-3, then 4-6) in NHL 95 PC's jersey parts,
  *                  per jersey two longs (its SSF2 half's, its base half's crest list): word nibble number in the block, byte slot, 0; $FFFF ends;
  *                  per cartridge tile starting a piece, the char its piece goes to when both takers are of one hand
+ *                  (pcsfo.bin has the base templates' blocks; an SSF2 template's is in its bank of pcsbanks.bin at $7E000)
  *
  * The cartridge pages a template's bank into its SSF2 window ($300000 home, $380000 visitors); here each side has a window on the
  * 68k bus the VDP's DMA reads (PCS_WIN, pcs_far: rom.c's far bytes): the SSF2 bank's 512 KB, or the base template's pool tiles laid
@@ -736,21 +737,23 @@ uint32_t pcs_home_nib(void)
  * visitor's frame of the moment is put in the other hand's chars, which no one shows (pcsfopak.bin: each frame's pieces packed
  * there), and checkfo moves his pieces to it (pcs_fo_tile). No VRAM past the cartridge's tiles is used: plane B's map starts there.
  * The referee keeps the pair's table. */
-enum { FO_TILES = 179, FO_A = 75, FO_B = 76, FO_BLOCK = FO_A + FO_B };
+enum { FO_TILES = 179, FO_A = 75, FO_B = 76, FO_BLOCK = FO_A + FO_B, FO_BANK_AT = 0x7E000 };
 static struct { uint16_t start; int8_t set[2], copy; int16_t copied; } FO;   /* (set[k]: the set side k's template is in, in place,
                                                                          * -1 none; copy: the visitor drawn packed, copied his frame there) */
 
 static int fo_have(void)
 {
     return RULE(RULE_FACEOFF_PC) && D.fo && D.fomap && D.focr && D.fopak && D.nfomap_b >= FO_TILES && D.nfopak_b >= 2 * FO_TILES &&
-           D.nfo_b >= (size_t)D.ntpl * FO_BLOCK * 32 && D.nfocr_b >= (size_t)D.njerseys * 8;
+           D.nfo_b >= (size_t)D.nbase * FO_BLOCK * 32 && D.nfocr_b >= (size_t)D.njerseys * 8;
 }
 
 /* side s's set in its template, its crest on frames 1-3 -> b (the block's tiles from place p0) */
 static void fo_tiles(const struct side *s, int set, uint8_t *b)
 {
     int p0 = set ? FO_A : 0, n = set ? FO_B : FO_A;
-    memcpy(b, D.fo + ((size_t)s->tpl * FO_BLOCK + (size_t)p0) * 32, (size_t)n * 32);
+    const uint8_t *blk = s->bank ? D.banks + (size_t)(s->bank - 8) * PCS_WIN_SIZE + FO_BANK_AT   /* (an SSF2 template's: in its bank) */
+                                 : D.fo + (size_t)s->tpl * FO_BLOCK * 32;
+    memcpy(b, blk + (size_t)p0 * 32, (size_t)n * 32);
     if (set) return;
     const uint8_t *e = D.focr + s->jersey * 8 + (s->bank ? 0 : 4);
     uint32_t at = (uint32_t)be16(e) << 16 | be16(e + 2);
