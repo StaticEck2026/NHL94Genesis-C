@@ -2,7 +2,7 @@
  * mods/rink-art/rinkArt.js steps 0 and 3b, mods/benchstaff/src/benchstaff/coach94.asm). The ROM makes both benches one tile
  * deeper and stands a coach behind each, in a suit, shirt and tie, in the rink's crowd colours (palette line 1, the same
  * for every team and arena), each team's coach in one of 14 looks picked at random every game. The backup goalie: with
- * the PC player sprites mods/pcsprites.c's; with the cartridge's bench men here (rinkArt.js step 2c, GOALIE_GEN: the PC goalie through the approved PC-to-Genesis zone table).
+ * the PC player sprites mods/pcsprites/pcsprites.c's; with the cartridge's bench men here (rinkArt.js step 2c, GOALIE_GEN: the PC goalie through the approved PC-to-Genesis zone table).
  *
  * Done on the finished picture, as the bench floors and the rink lines are, so nothing in the game changes: frame hashes,
  * saved states, replays and online play are the same with it on or off. In the map rows of the benches' boxes (216-495,
@@ -92,7 +92,7 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
     pick();
     int rev = frame_reverse();
     int backdrop = v->s.reg[7] & 0x3F;
-    int men = pcs_bench_men();                         /* (the PC's men: mods/pcsprites.c draws the goalie) */
+    int men = pcs_bench_men();                         /* (the PC's men: mods/pcsprites/pcsprites.c draws the goalie) */
     for (int y = 0; y < h; y++)
         for (int x = x0; x < x1; x++) {
             int px, r;

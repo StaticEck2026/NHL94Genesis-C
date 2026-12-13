@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate mods/season_equ_gen.h: the numbers the season files (NHL94Genesis modsrc/ after `npm run build -- --mods season`: mods/season laid over src/)
+"""Generate mods/season/season_equ_gen.h: the numbers the season files (NHL94Genesis modsrc/ after `npm run build -- --mods season`: mods/season laid over src/)
 name: their RAM addresses, save RAM offsets and constants, as the asm rebuild works them out (IF SEASON=1 taken).
 RAM symbols the game's struct already has (src/ram.h RAM_OFF_) are left to it.
-  python3 tools/gen_season_equates.py ASM_SRC -o mods/season_equ_gen.h"""
+  python3 tools/gen_season_equates.py ASM_SRC -o mods/season/season_equ_gen.h"""
 import re, sys, pathlib
 src = pathlib.Path(sys.argv[1]); out = pathlib.Path(sys.argv[sys.argv.index('-o') + 1])
 DEF = {'SEASON': 1, 'EXPANDED_SCHEDULE': 0, 'SEGACD': 0, 'NumofTeams': 28, 'LEAGUE': 26, 'EXPANSION': 0}   # (LEAGUE, EXPANSION: build defines since the season became a mod)   # (the cartridge's 28 teams: TeamList's count)

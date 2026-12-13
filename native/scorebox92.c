@@ -1,4 +1,4 @@
-/* The NHL 92 score box's logos (RULE_SCORE92, mods/scorebox92.c draws them): a team's logo made 16 x 16, full colour over black,
+/* The NHL 92 score box's logos (RULE_SCORE92, mods/scorebox92/scorebox92.c draws them): a team's logo made 16 x 16, full colour over black,
  * as the NHL 94 Genesis ROM's scorebox92 mod makes it at build (its scoreBox92.js crestShrink, the same sums here).
  *
  * Where the logo comes from, as the ROM's build takes it:

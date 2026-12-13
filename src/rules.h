@@ -32,22 +32,22 @@ enum {
                                  * faceoff song in puckfaceoff (not queued for the drop) */
     RULE_CD_PERIOD_END,         /* PeriodOver_sp without the two vblank waits and the p_turnoff between them */
     RULE_SPARE_11,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_FIGHT,                 /* NHL 93's fighting (mods/fight.c): hard checks between opposing skaters can start a fight */
+    RULE_FIGHT,                 /* NHL 93's fighting (mods/fight/fight.c): hard checks between opposing skaters can start a fight */
     RULE_SPARE_13,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_14,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_15,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_16,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_17,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_FAKESHOT,              /* the fake shot (mods/moves.c): 1 NHL 95 Genesis's (A let go in the attacking zone); 2 and on an
+    RULE_FAKESHOT,              /* the fake shot (mods/moves/moves.c): 1 NHL 95 Genesis's (A let go in the attacking zone); 2 and on an
                                  * extension's (native/ext.h ext_rules may add choices after the game's: moves_fake_pc) */
-    RULE_DROPPASS,              /* the drop pass (mods/moves.c): 1 NHL 95 Genesis's (A with the pad pulled back); 2 and on an
+    RULE_DROPPASS,              /* the drop pass (mods/moves/moves.c): 1 NHL 95 Genesis's (A with the pad pulled back); 2 and on an
                                  * extension's (moves_scatter) */
-    RULE_SHOTBLOCK,             /* blocking shots (mods/moves.c): 1 NHL 95 PC's (A with nobody in reach as a shot comes; defenders dive
+    RULE_SHOTBLOCK,             /* blocking shots (mods/moves/moves.c): 1 NHL 95 PC's (A with nobody in reach as a shot comes; defenders dive
                                  * by their defence rating), 2 NHL 95 Genesis's (A while a shooter winds up; defenders in the line block) */
     RULE_SPARE_21,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_FIGHT_RATINGS,         /* 1: with RULE_FIGHT, each skater's fighting on NHL 93's scale, from NHLPA 93 and NHL 96 PC (the player's own
-                                 * files, the host's in a session: native/fightrate.c); 0 the cartridge's (mods/fight.c fight_rating) */
-    RULE_TICKER_HL,             /* 1: ticker highlights from the pregame (mods/ticker.c): InitScores plays 0-3 periods of the other games, not
+                                 * files, the host's in a session: native/fightrate.c); 0 the cartridge's (mods/fight/fight.c fight_rating) */
+    RULE_TICKER_HL,             /* 1: ticker highlights from the pregame (mods/ticker/ticker.c): InitScores plays 0-3 periods of the other games, not
                                  * 0-2, so the pregame's UpdateScores can send a close game to overtime and DoHiLights plays it there */
     RULE_SPARE_24,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_25,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
@@ -57,18 +57,18 @@ enum {
     RULE_SPARE_29,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_30,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_31,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_LINES,                 /* 1: 4 lines, NHL 95 PC's (mods/lines4.c): four forward lines and three pairs that turn over on their own,
+    RULE_LINES,                 /* 1: 4 lines, NHL 95 PC's (mods/fourlines/lines4.c): four forward lines and three pairs that turn over on their own,
                                  * with line changes on; 0 the cartridge's 3 lines */
     RULE_SPARE_33,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_34,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_35,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_PAD_EXTRA,             /* 1: extra buttons beyond the pad's A, B, C and Start (mods/padx.c): take the goalie, manual / auto goalie,
+    RULE_PAD_EXTRA,             /* 1: extra buttons beyond the pad's A, B, C and Start (mods/extrabuttons/padx.c): take the goalie, manual / auto goalie,
                                  * a line change to the box's A, B or C line, each at one press */
     RULE_SPARE_37,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SEASON,                /* 1: NHL 95's season mode (mods/season_*.c, NHL94Genesis src/season): Play Mode gains Game With Trades,
                                  * New / Continue Season, Trade, Create, Sign and Release Players; a 32 KB season save of its own */
     RULE_SPARE_39,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_CPU,                   /* the CPU opponent (mods/cpu.c, the NHL 94 Genesis ROM's cpu mod): 0 the cartridge's computer, 1 Sharp, 2
+    RULE_CPU,                   /* the CPU opponent (mods/cpu/cpu.c, the NHL 94 Genesis ROM's cpu mod): 0 the cartridge's computer, 1 Sharp, 2
                                  * Human-like (an extension may add 3, Custom: the next seven are its choices) */
     RULE_CPU_REACT,             /* Custom: 0 the cartridge's decision times, 1 twice as fast, 2 a human's (an extension's row, 0 here) */
     RULE_CPU_ATTACK,            /* Custom: 1 takes the good shots, fakes, drop passes when pressed */
@@ -78,15 +78,15 @@ enum {
     RULE_CPU_HABITS,            /* Custom: 1 reads how you attack */
     RULE_CPU_PAD,               /* Custom: 1 the pad player's rule values */
     RULE_SPARE_48,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SCORE92,               /* 1: NHL 92's score box, each team's logo over its score (mods/scorebox92.c); 0 the cartridge's names; 2 and on an
+    RULE_SCORE92,               /* 1: NHL 92's score box, each team's logo over its score (mods/scorebox92/scorebox92.c); 0 the cartridge's names; 2 and on an
                                  * extension's (native/ext.h ext_rules may add choices after the game's: the cartridge's box drawn here) */
-    RULE_PCSPRITES,             /* the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them (mods/pcsprites.c):
+    RULE_PCSPRITES,             /* the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them (mods/pcsprites/pcsprites.c):
                                  * 1 on (each jersey in its own template where the data has one, else its nearest base template); 0 the cartridge's sprites */
     RULE_FIXES_1,               /* the NOSE4Web fixes (the NHL 94 Genesis ROM's nose4web mods, our own code): one bit a fix, FIX_x below; */
     RULE_FIXES_2,               /* bit f of the three bytes together (FIX(f)) on plays by the fix, off by the cartridge. */
     RULE_FIXES_3,
     RULE_FIXES_4,               /* (the fourth byte of the fix bits; was a free spare, which no extension used) */
-    RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
+    RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
                                  * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
                                  * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
     /* NOSE4Web's number settings (the NHL 94 Genesis ROM's nose4webgoalie, nose4webenergy, nose4webpenaltytime, nose4weblinebox and
@@ -137,15 +137,15 @@ enum {
                                  * setting: 0 upright (art/ice), 1 turned as the arena paints it (art/ice/turned), 2 realistic (art/ice/realistic:
                                  * the team's real logo in the game's ring), 3 realistic + text (art/ice/full: logo, ring and arena text). A
                                  * team with no picture of the kind keeps its art/ice crest; the cartridge's roster set: nothing. 2 and 3 are
-                                 * whole-circle crests (mods/icefull.c). Read as the roster set is built (native/rosters.c rosters_power_on) */
+                                 * whole-circle crests (mods/expansion/icefull.c). Read as the roster set is built (native/rosters.c rosters_power_on) */
     RULE_LEAGUE_OT,             /* the roster set's format.ini [rules] overtime_skaters, fewer than 5: 0, 1 (4 on 4), 2 (3 on 3). Only in the
                                  * regular season's and exhibition overtime (never Playoff mode or a season playoff game), and only while the
                                  * Overtime skaters row (RULE_N4W_OT_SKATERS) is 5 on 5: the ROM's nose4webovertime with N4W_OT_LEAGUE (its
                                  * LgRuleOT). No row of its own: set from the roster set as the arenas and lines rules are (native/frontend.c) */
     RULE_FACEOFF_PC,            /* 1: with RULE_PCSPRITES, the face off's close-up players in NHL 95 PC's jersey parts, each in his own jersey's
                                  * template and colours, the front player with his jersey's crest (the NHL 94 Genesis ROM's pcsfaceoff mod,
-                                 * mods/pcsprites.c pcs_load_fo); 0 both through the pair's joint table */
-    RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites.c): with
+                                 * mods/pcsprites/pcsprites.c pcs_load_fo); 0 both through the pair's joint table */
+    RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites/pcsprites.c): with
                                  * RULE_PCSPRITES the last seated man is the team's backup goalie; 0 nine skaters. A new number at the
                                  * end: the free spares stay free for an extension (spare 29 is one an extension uses) */
     RULE_COUNT
@@ -200,7 +200,7 @@ extern uint8_t rules[RULE_COUNT];   /* each rule's value now (Classic until the 
 #define RULE(r) ((void)(r), 0)
 #else
 #define RULE(r) (rules[r])
-/* debug (mods/fight.c's checkfight): the host's "the next check starts a fight" (FIGHT typed, offline); 1 once, then 0. NULL: none */
+/* debug (mods/fight/fight.c's checkfight): the host's "the next check starts a fight" (FIGHT typed, offline); 1 once, then 0. NULL: none */
 extern int (*fight_cheat_hook)(void);
 
 #endif
@@ -295,7 +295,7 @@ int referee_drop_at_dot(void);                                             /* at
 uint8_t pen_minutes(uint16_t pen, uint8_t mins);
 int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
 
-/* RULE_FAKESHOT, RULE_DROPPASS, RULE_SHOTBLOCK (mods/moves.c), NHL 95's moves, and an extension's (moves_fake_pc, moves_scatter). moves_frame once a game frame (95G's CheckNewCarrier and
+/* RULE_FAKESHOT, RULE_DROPPASS, RULE_SHOTBLOCK (mods/moves/moves.c), NHL 95's moves, and an extension's (moves_fake_pc, moves_scatter). moves_frame once a game frame (95G's CheckNewCarrier and
  * ShotTimer); moves_fake_pc in doinput_ispc's shot mode (d1 the new presses: 1 the wind up became a fake); moves_fake_g where A let go
  * passes (1: a fake shot or nothing, no pass); moves_fake_pending in SetShotMode (1: a 95G fake is starting, skip the penalty shot
  * box), moves_shot_spa the wind up it starts, moves_fake_end at doshot (1: the fake ends there, no shot); moves_drop_g where A is
@@ -341,14 +341,14 @@ int moves_blocking(const struct SortObj *o);
 int moves_block_now(struct SortObj *o);          /* (NHL 95 PC's block without TryBlockShot's dice, when one can be made: for an extension's computer) */
 int moves_pass_lane(const struct SortObj *p, const struct SortObj *o);   /* (NHL 95 PC's PassLaneChk: 1 p's pass to o is a drop pass) */
 void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv);        /* (NHL 95 PC's ScatterPass: o's pass left on the ice for rcv) */
-/* RULE_PAD_EXTRA (mods/padx.c): padx_input at doinput's start (d4 the game's pad) does the extra the pad's word carries (hal.h pad_extra:
+/* RULE_PAD_EXTRA (mods/extrabuttons/padx.c): padx_input at doinput's start (d4 the game's pad) does the extra the pad's word carries (hal.h pad_extra:
  * PADX_*), once a press. Its state: PADX_STATE_SIZE bytes (padx_state_load(NULL): none pressed, a state from before it) */
 enum { PADX_NONE, PADX_GOALIE, PADX_GOALIE_MODE, PADX_LINE_A, PADX_LINE_B, PADX_LINE_C, PADX_COUNT };
 void padx_input(int16_t d4, struct SortObj *o);
 #define PADX_STATE_SIZE 4
 size_t padx_state_save(uint8_t *out);
 int padx_state_load(const uint8_t *in);
-/* RULE_LINES (mods/lines4.c): the Lines row's 4 lines. Its state: LINES4_STATE_SIZE bytes (lines4_state_load(NULL): afresh, a state from
+/* RULE_LINES (mods/fourlines/lines4.c): the Lines row's 4 lines. Its state: LINES4_STATE_SIZE bytes (lines4_state_load(NULL): afresh, a state from
  * before it; -1: not one of this game's) */
 #define LINES4_STATE_SIZE 22
 size_t lines4_state_save(uint8_t *out);
@@ -367,7 +367,7 @@ void season_league_power_on(void);                       /* (the season's league
 void season_clear_save(void);
 void season_game_setup(void);                         /* optsetup94.asm GameSetUp: jmp (GameSetUpSeason).l */
 int season_batch_sum(void);
-/* the season's places in the cartridge's code (mods/season_hooks.c; each the IF SEASON=1 block of NHL94Genesis src named) */
+/* the season's places in the cartridge's code (mods/season/season_hooks.c; each the IF SEASON=1 block of NHL94Genesis src named) */
 uint32_t season_begin_clear_end(void);                  /* hockey94.asm Begin: the RAM cleared through $E11C */
 void season_begin(void);                                /* (clr.l framermapptr) */
 void season_restore_team(struct Team *tm);              /* restoreteams: SetSeasonInjuries */
@@ -403,7 +403,7 @@ void season_multi_injury(struct Team *tm, uint16_t slot);   /* out for the game:
 #define MOVES_STATE_SIZE 6
 size_t moves_state_save(uint8_t *out);
 int moves_state_load(const uint8_t *in);
-/* NHL 95 Genesis's flags and shot timer (mods/moves.c's state, which an extension's moves share) */
+/* NHL 95 Genesis's flags and shot timer (mods/moves/moves.c's state, which an extension's moves share) */
 struct moves_shared {
     uint8_t flags;                          /* 95G's GameFlags: bit 0 a fake shot, 1 a drop pass, 2 a shot blocked */
     int16_t lastpuckc;                      /* (CheckNewCarrier's lastpuckc) */
@@ -452,7 +452,7 @@ int goalie_kneehold(struct SortObj *o);
 int goalie_poke(struct SortObj *o);
 uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa);
 
-/* RULE_TICKER_HL (mods/ticker.c): InitScores's randomd0 range, the other games' periods before the pregame (the cartridge's 3: 0-2) */
+/* RULE_TICKER_HL (mods/ticker/ticker.c): InitScores's randomd0 range, the other games' periods before the pregame (the cartridge's 3: 0-2) */
 uint16_t ticker_init_periods(void);
 void ticker_after_init(void);                    /* (RULE_TICKER_HL: one other game close in its 3rd period, so the pregame has a highlight) */
 
@@ -486,10 +486,10 @@ int cup_rule_on(void);                           /* 1: the cup's presentation ab
 int celebrate_on(void);                          /* 1: celebrate_drop is the game's */
 int cup_presenter_pc(void);
 
-/* mods/crowdice.c: after dodmalist, the rink map's centre ice cells drawn again in the crowd's line when the home team's centre ice
+/* mods/expansion/crowdice.c: after dodmalist, the rink map's centre ice cells drawn again in the crowd's line when the home team's centre ice
  * is in the crowd's colours (its picture's header); from..to: the DMA list it just ran. The cartridge's centre ices: nothing */
 void crowd_ice_fix(const uint8_t *from, const uint8_t *to);
-/* mods/icefull.c: a whole-circle centre ice (the roster set's TeamGfxList picture with header byte 2, ART_ICE_FULL; RULE_ICECREST 2
+/* mods/expansion/icefull.c: a whole-circle centre ice (the roster set's TeamGfxList picture with header byte 2, ART_ICE_FULL; RULE_ICECREST 2
  * and 3), as the NHL 94 Genesis ROM's expansion mod draws it (XLoadHomeTeamGfx, XIceRows: NHL94Genesis docs/CENTRE_ICE_ROM.md).
  * ice_full_header: the home team's picture when it is one (NULL: the cartridge's way); ice_full_load: LoadHomeTeamGfx for it, its
  * tiles and map patches -> start (the char after the rink's 24-tile hole, as the stock load gives); ice_full_rows: after dodmalist,
@@ -501,7 +501,7 @@ void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to);
  * took, at its copy (the ROM's XIceIcon) */
 void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy);
 
-/* mods/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
+/* mods/moves/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
  * picture (-1: none). Their animations are MOD_SPA and up (mod_spa_table, which spa_table asks) */
 #define MODF_BASE 0x360
@@ -516,7 +516,7 @@ const uint8_t *pc_timing_table(uint16_t spa);   /* (an extension's timing of a c
  * game's own, in the order it asks for them); anims_mf_of: pc's mod frame, -1 none */
 int anims_mf(int pc, int cart);
 int anims_mf_of(int pc);
-/* an extension's animations (mods/cartridge.c: none): table(n) the SPAlist-format table of mods/anims.h number n that the game
+/* an extension's animations (mods/cartridge.c: none): table(n) the SPAlist-format table of mods/moves/anims.h number n that the game
  * leaves to it (NULL: none); table(-1) once the game's own frames are given, NULL (an extension gives its mod frames there, anims_mf) */
 struct anims_ext {
     const uint8_t *(*table)(int n);
@@ -567,7 +567,7 @@ struct cpu_ext {
     int (*padlike)(const struct SortObj *o);                        /* 1: the rules treat o as a pad player (pfjoycon's values) */
 };
 extern const struct cpu_ext *const cpu_ext;
-/* the CPU opponent's state (mods/cpu.c: what it has read of your habits, a fake to come), CPU_STATE_SIZE bytes in every state
+/* the CPU opponent's state (mods/cpu/cpu.c: what it has read of your habits, a fake to come), CPU_STATE_SIZE bytes in every state
  * (native/rules.c); cpu_state_load(NULL) starts it afresh. cpu_bench_team: --cpu-bench T (1 or 2 the team that plays the row's
  * level, 3 both; both teams the computer's), cpu_bench_seed its dice */
 #define CPU_STATE_SIZE 24
@@ -575,12 +575,12 @@ size_t cpu_state_save(uint8_t *out);
 void cpu_state_load(const uint8_t *in);
 extern int cpu_bench_team, cpu_bench_seed;
 void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC drop pass to q for the computer: dopass then passes to him) */
-/* RULE_SCORE92 (mods/scorebox92.c): setupice's tiles from c (the two logos, 8 tiles) -> the next free tile; printscores1's box
+/* RULE_SCORE92 (mods/scorebox92/scorebox92.c): setupice's tiles from c (the two logos, 8 tiles) -> the next free tile; printscores1's box
  * inside its frame. score92_logo (native/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
 uint16_t sb92_load(uint16_t c);
 void sb92_draw(void);
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
-/* RULE_PCSPRITES (mods/pcsprites.c, the ROM's mods/pcsprites in C): the jersey templates' data (the ROM build's output/pcs files,
+/* RULE_PCSPRITES (mods/pcsprites/pcsprites.c, the ROM's mods/pcsprites in C): the jersey templates' data (the ROM build's output/pcs files,
  * read at run time from the folder pcs_dir_hook names: never in the repository). pcs_frames: sort object sc's frame fr (art_fr:
  * video.c's art frame) in its team's template -> the template's frame table and *pfr the frame there; NULL the cartridge's.
  * pcs_piece_src: the 68k bus address of a piece's tiles (crest pieces built per player). pcs_colours: after setplayercolors (the
@@ -595,7 +595,7 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
 uint16_t pcs_fo_tile(int man, uint16_t tile);       /* (checkfo: man's piece tile, moved to his own copy of the close-up's tiles) */
 struct Vid;
 void pcs_fo_men(struct Vid *v);                     /* (checkfo, before drawing: each taker's tiles in his own jersey, RULE_FACEOFF_PC) */
-uint32_t pcs_home_nib(void);                     /* (mods/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
+uint32_t pcs_home_nib(void);                     /* (mods/expansion/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);
 const uint8_t *pcs_crowd_frames(int16_t fr);
 #define PCS_BOX_VRAM 0x680                       /* (the box men's chars: VRAM $D000-$D37F, free on the rink screens) */
@@ -632,14 +632,14 @@ const char *pcs_status(void);                    /* (what the data's load found:
  * away from it (0: none). The game plays the cartridge's rink with that strip of ice gone: what moves onto its near edge is at its
  * far edge (src/logic.c rink_cut), and the picture closes over it (src/view.h view_y, view_vpos). cuts: where the picture leaves
  * the same length out beside the boards (the benches and the boxes are not cut through). cutdn: the strip's length on the near
- * side (y below the red line; 0: cutd), where a rink of whole tile rows leaves out more on one side (mods/arenas.c) */
+ * side (y below the red line; 0: cutd), where a rink of whole tile rows leaves out more on one side (mods/arenas/arenas.c) */
 struct rink_size { int16_t side, dot, cam, blue, xs, cut, cutd, cuts, cutdn; };
 const struct rink_size *rink_size(void);
 /* the rink map updatescroll queues rows from (the cartridge's Rinktilelist or RevRinkTilelist map, past its header offset): a
- * shorter rink's own (mods/arenas.c, served to the VDP's DMA on the 68k bus: arenas_bus), else map */
+ * shorter rink's own (mods/arenas/arenas.c, served to the VDP's DMA on the 68k bus: arenas_bus), else map */
 uint32_t rink_map(uint32_t map);
 int arenas_bus(uint32_t addr, uint8_t *v);   /* (native/main.c read68k: a byte of a shorter rink's map, 1 if addr is one) */
-const struct rink_size *arena_rink(void);    /* (mods/arenas.c: RULE_ARENAS's rink for the home team's arena, NULL the cartridge's) */
+const struct rink_size *arena_rink(void);    /* (mods/arenas/arenas.c: RULE_ARENAS's rink for the home team's arena, NULL the cartridge's) */
 #ifdef NHL94_VANILLA
 #define rink_map(map) (map)
 #define RINK_SIDE 0x88

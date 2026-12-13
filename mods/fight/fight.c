@@ -131,7 +131,7 @@ const uint8_t *spa_table(uint16_t spa)
         fight_spa_init();
         return fight_spa_tab[(spa - FIGHT_SPA) / SPA_STRIDE];
     }
-    if (spa >= MOD_SPA) return mod_spa_table(spa);       /* (NHL 95's moves and the PC goalie, mods/anims.c) */
+    if (spa >= MOD_SPA) return mod_spa_table(spa);       /* (NHL 95's moves and the PC goalie, mods/moves/anims.c) */
     {   const uint8_t *t = pc_timing_table(spa);          /* (an extension's timing of a cartridge animation: none here) */
         if (t) return t; }
     return rom_ptr(SYM_SPAlist + spa);

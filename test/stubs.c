@@ -30,7 +30,7 @@ void call68k_missing(uint32_t addr)
     replay_apply(c);
 }
 
-/* native/rosters.c's: the roster set's fourth line (mods/lines4.c asks; the captest's cartridge has none) */
+/* native/rosters.c's: the roster set's fourth line (mods/fourlines/lines4.c asks; the captest's cartridge has none) */
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]);
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }
-int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (native/scorebox92.c: mods/scorebox92.c asks; none here) */
+int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (native/scorebox92.c: mods/scorebox92/scorebox92.c asks; none here) */

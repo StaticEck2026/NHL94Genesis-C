@@ -102,7 +102,7 @@ static const char *const asset_name[ART_ASSETS] = {
     "HiScoreImg", "HotIconMap", "ColdIconMap", "TeamBitmaps" };
 
 /* ---- the season's tables (the expansion build with SEASON=1 and LEAGUE=32: src/season), as the port's season makes them
- * (mods/season_teams.c): the schedule, the calendar, the divisions and the banners by team ---------------------------- */
+ * (mods/season/season_teams.c): the schedule, the calendar, the divisions and the banners by team ---------------------------- */
 #define SEASON_TEAMS 34                                         /* (LeagueTeams: 32 and the two all-star numbers) */
 static int team_of(const char *ab)
 {
@@ -185,7 +185,7 @@ static int season(void)                                         /* (0 written; -
         if (mm > 12) { mm -= 12; yy++; }
         put16((unsigned)(uint16_t)(int16_t)(day_no(yy, mm, 1) - sep1 - base));
     }
-    /* the league's format (mods/leaguefmt.c: format.ini and divisions.csv) as the season's SeasonFormat: its teams, divisions,
+    /* the league's format (mods/season/leaguefmt.c: format.ini and divisions.csv) as the season's SeasonFormat: its teams, divisions,
      * standings titles and playoff format (LgSeasonFormat; LgStandingsGroups its divisions, as the directory has them) */
     uint8_t sf[SF_BYTES];
     char why[300];

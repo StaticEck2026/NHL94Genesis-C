@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-void fightrate_start(void);                   /* read the player's NHLPA 93 cartridge and NHL 96 PC disc (once), hook mods/fight.c */
+void fightrate_start(void);                   /* read the player's NHLPA 93 cartridge and NHL 96 PC disc (once), hook mods/fight/fight.c */
 int fightrate_found93(void);                  /* how many NHLPA 93 skaters were read (0: no cartridge) */
 int fightrate_found96(void);                  /* how many NHL 96 PC skaters were read (0: no disc) */
 

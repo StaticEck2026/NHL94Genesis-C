@@ -35,7 +35,7 @@
 #include "overbar/plat_pads.h"
 #include "overbar/net.h"
 #include "native.h"
-#include "../mods/leaguefmt.h"
+#include "leaguefmt.h"
 #include "replaymouse.h"
 #include "rules.h"
 #include "overbar/postfx.h"
@@ -69,7 +69,7 @@
 
 #define SQUEUE 3                                      /* frames of sound queued before the game is let go on */
 
-/* the Genesis pad's buttons, then the extra buttons (mods/padx.c, the Game page's Extra buttons): nothing mapped to them at first; the
+/* the Genesis pad's buttons, then the extra buttons (mods/extrabuttons/padx.c, the Game page's Extra buttons): nothing mapped to them at first; the
  * Controls window (controls_win.c) or settings.ini (pad1.goalie=G, controller.line_a=lefttrigger ...) maps them */
 enum { BUTTONS = 17 };
 #define PADX_BIT(x) (1u << (15 + (x)))                    /* (an extra's bit from ob_pads_read: PADX_GOALIE (1) .. PADX_LINE_C) */
@@ -961,18 +961,18 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_CD_SOUNDS, "cd_sounds", 1 }, { RULE_CD_SONGS, "cd_songs", 1 }, { RULE_CD_PERIOD_END, "cd_period_end", 1 },
     { RULE_FIGHT, "fighting", 4 },                       /* (NHL 93's fighting) */
     { RULE_FIGHT_RATINGS, "fight_ratings", 4 },          /* (the fighters' ratings from NHLPA 93 and NHL 96 PC) */
-    { RULE_FAKESHOT, "fake_shot", 4 },                   /* (NHL 95 Genesis's moves: mods/moves.c; an extension may add choices) */
+    { RULE_FAKESHOT, "fake_shot", 4 },                   /* (NHL 95 Genesis's moves: mods/moves/moves.c; an extension may add choices) */
     { RULE_DROPPASS, "drop_pass", 4 },
-    { RULE_TICKER_HL, "ticker_highlights", 4 },          /* (the other games' highlights from the pregame: mods/ticker.c) */
+    { RULE_TICKER_HL, "ticker_highlights", 4 },          /* (the other games' highlights from the pregame: mods/ticker/ticker.c) */
     { RULE_WEIGHT_FIX, "weight_fix", 4 },                /* (the weight bug fix: a check's weights summed in full, src/collide.c CheckWeightOdds) */
-    { RULE_PAD_EXTRA, "extra_buttons", 4 },              /* (extra buttons beyond A, B, C and Start: mods/padx.c; the Controls window maps them) */
+    { RULE_PAD_EXTRA, "extra_buttons", 4 },              /* (extra buttons beyond A, B, C and Start: mods/extrabuttons/padx.c; the Controls window maps them) */
     { RULE_SEASON, "season_mode", 0 },                   /* (NHL 95's season mode: mods/season_*.c, its own save file) */
-    { RULE_SHOTBLOCK, "shot_block", 4 },                 /* (NHL 95's shot blocks: mods/moves.c) */
-    { RULE_ARENAS, "arena_rinks", 4 },                   /* (the old arenas' shorter rinks: mods/arenas.c) */
-    { RULE_LINES, "lines", 4 },                          /* (3 lines, or NHL 95 PC's 4: mods/lines4.c) */
-    { RULE_CPU, "cpu_opponent", 4 },                     /* (how the computer plays: mods/cpu.c; an extension may add choices) */
-    { RULE_SCORE92, "score_box", 4 },                    /* (NHL 92's score box: mods/scorebox92.c) */
-    { RULE_PCSPRITES, "pc_sprites", 3 },                 /* (NHL 95 PC's pictures in jersey templates: mods/pcsprites.c, the ROM's pcsprites) */
+    { RULE_SHOTBLOCK, "shot_block", 4 },                 /* (NHL 95's shot blocks: mods/moves/moves.c) */
+    { RULE_ARENAS, "arena_rinks", 4 },                   /* (the old arenas' shorter rinks: mods/arenas/arenas.c) */
+    { RULE_LINES, "lines", 4 },                          /* (3 lines, or NHL 95 PC's 4: mods/fourlines/lines4.c) */
+    { RULE_CPU, "cpu_opponent", 4 },                     /* (how the computer plays: mods/cpu/cpu.c; an extension may add choices) */
+    { RULE_SCORE92, "score_box", 4 },                    /* (NHL 92's score box: mods/scorebox92/scorebox92.c) */
+    { RULE_PCSPRITES, "pc_sprites", 3 },                 /* (NHL 95 PC's pictures in jersey templates: mods/pcsprites/pcsprites.c, the ROM's pcsprites) */
     /* NOSE4Web's number settings (src/rules.h RULE_N4W_*; the ROM's nose4webgoalie, -energy, -penaltytime, -linebox, -hotcold) */
     { RULE_N4W_GOALIE_HOLD, "n4w_goalie_hold", 1 }, { RULE_N4W_GOALIE_DIVE, "n4w_goalie_dive", 1 },
     { RULE_N4W_GOALIE_WIDTH, "n4w_goalie_width", 1 }, { RULE_N4W_GOALIE_OUT, "n4w_goalie_out", 1 }, { RULE_N4W_GOALIE_LINE, "n4w_goalie_line", 1 },
@@ -989,9 +989,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_FIGHT_SECONDS, "n4w_fight_seconds", 1 }, { RULE_N4W_FIGHTS_FOUR, "n4w_fights_four", 1 }, { RULE_N4W_FIGHT_MOMENTUM, "n4w_fight_momentum", 1 },
     { RULE_N4W_INJURY_NAMES, "n4w_injury_names", 1 }, { RULE_N4W_SHOOTOUT_INJ, "n4w_shootout_injured", 1 },
     { RULE_N4W_OT_SKATERS, "n4w_ot_skaters", 1 }, { RULE_N4W_OT_LENGTH, "n4w_ot_length", 1 },
-    { RULE_FACEOFF_PC, "faceoff_pc", 3 },                /* (the face off's close-up in the PC's jersey parts: mods/pcsprites.c, the ROM's pcsfaceoff) */
-    { RULE_BENCHSTAFF, "bench_staff", 3 },               /* (the backup goalie on the benches: mods/pcsprites.c, the ROM's benchstaff) */
-    { RULE_ICECREST, "ice_crest", 3 },                  /* (a roster set's centre ice: the ROM's expansion LEAGUE_CREST, mods/icefull.c) */
+    { RULE_FACEOFF_PC, "faceoff_pc", 3 },                /* (the face off's close-up in the PC's jersey parts: mods/pcsprites/pcsprites.c, the ROM's pcsfaceoff) */
+    { RULE_BENCHSTAFF, "bench_staff", 3 },               /* (the backup goalie on the benches: mods/pcsprites/pcsprites.c, the ROM's benchstaff) */
+    { RULE_ICECREST, "ice_crest", 3 },                  /* (a roster set's centre ice: the ROM's expansion LEAGUE_CREST, mods/expansion/icefull.c) */
 };
 #define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 37 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
@@ -1090,7 +1090,7 @@ static void wide_rows_sync(void)
 }
 static SDL_atomic_t cd_dedither;                          /* the movie's de-dither (Overbar's ob_postfx_mode) */
 static SDL_atomic_t cd_smooth, cd_colour, cd_split;
-/* debug: FIGHT typed on the keyboard arms the next check to start a fight (native_fight_cheat_take, mods/fight.c's checkfight).
+/* debug: FIGHT typed on the keyboard arms the next check to start a fight (native_fight_cheat_take, mods/fight/fight.c's checkfight).
  * Offline only: a host-side flag is not pad input, so it stays off in a session or online play */
 static SDL_atomic_t fight_cheat_on, fight_cheat_armed;
 int native_fight_cheat_take(void)
@@ -1708,7 +1708,7 @@ static void game_page_init(void)
     cardcolor_start();
     segacd_intro_hook = intro_hook;
     fight_cheat_hook = native_fight_cheat_take;
-    debugcodes_init(debug_offline);           /* (debug: FIGHT typed, mods/fight.c's checkfight) */
+    debugcodes_init(debug_offline);           /* (debug: FIGHT typed, mods/fight/fight.c's checkfight) */
     ext_n = ext_rows(&ext_r);                             /* (an extension's rows, after this game's own: native/ext.h) */
     if (ext_n > EXT_ROWS_MAX) ext_n = EXT_ROWS_MAX;
     if (CD_OPTS + ext_n > OB_GAME_OPTS_MAX) ext_n = OB_GAME_OPTS_MAX - CD_OPTS;

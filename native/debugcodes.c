@@ -7,7 +7,7 @@
  *   PENALTY               a minor (charging ... holding) on a skater of a team at random (AddPenalty2: called even with penalties off)
  *   INJURY                a skater of a team at random hurt, as a check that injures does it (collide.c's carrier fall:
  *                         setInjuryType, the injury box after 4 seconds; play stopped without a penalty)
- *   FIGHT                 the next check a fight (frontend.c's, mods/fight.c's checkfight)
+ *   FIGHT                 the next check a fight (frontend.c's, mods/fight/fight.c's checkfight)
  *
  * The codes act at a frame of the game in play (debug_frame_hook, src/hockey.c's DoGameFrame), the period length at ResetClock
  * (period_time_hook). A host-side flag is not pad input, so in a session or online play neither does anything. */

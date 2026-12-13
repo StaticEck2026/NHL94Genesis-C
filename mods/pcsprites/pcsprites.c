@@ -46,7 +46,7 @@
 #include "anim_gen.h"
 
 #define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
-                                    * images end below 0xC00000, mods/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
+                                    * images end below 0xC00000, mods/arenas/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
 #define PCS_WIN_SIZE 0x80000u
 #define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
@@ -720,7 +720,7 @@ uint16_t pcs_load_home(uint32_t gfx, uint16_t start)
     return c;
 }
 
-/* a whole-circle centre ice's load (mods/icefull.c, the ROM's XLoadHomeTeamGfx): the bench tiles through the pair's table as
+/* a whole-circle centre ice's load (mods/expansion/icefull.c, the ROM's XLoadHomeTeamGfx): the bench tiles through the pair's table as
  * pcs_load_home does (PcsBenchFix), and the home jersey's nibble table (PcsNib) -> its bus address, 0 when the row is off */
 uint32_t pcs_home_nib(void)
 {

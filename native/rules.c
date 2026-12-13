@@ -11,18 +11,18 @@
 static const char *const off_on[2] = { "off", "on" };
 static const char *const weight_names[3] = { "off", "on", "NOSE4Web" };   /* (RULE_WEIGHT_FIX: summed in full, or NOSE4Web's every check from 120) */
 static const char *const weight_labels[3] = { "Off", "Sum in full", "From 120 (NOSE4Web)" };
-static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight.c) */
+static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight/fight.c) */
 static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h: wide the picture alone, which 16:9 gives) */
 static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)" };
 static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 96" };   /* (RULE_FIGHT_RATINGS: native/fightrate.c) */
-static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NHL 95 Genesis's moves: mods/moves.c; an extension may add choices) */
-static const char *const shotblock_names[3] = { "off", "NHL 95 PC", "NHL 95 Genesis" };   /* (NHL 95's shot blocks: mods/moves.c) */
-static const char *const lines_names[2] = { "3 lines", "4 lines" };   /* (RULE_LINES: mods/lines4.c) */
-static const char *const score92_names[2] = { "cartridge", "NHL 92" };   /* (RULE_SCORE92: mods/scorebox92.c) */
-static const char *const icecrest_names[4] = { "Upright", "Turned as arena", "Realistic", "Realistic + text" };   /* (RULE_ICECREST: mods/icefull.c) */
-static const char *const pcsprites_names[2] = { "off", "on" };   /* (RULE_PCSPRITES: mods/pcsprites.c) */
-static const char *const faceoff_pc_names[2] = { "cartridge", "PC jerseys" };   /* (RULE_FACEOFF_PC: mods/pcsprites.c pcs_load_fo) */
-static const char *const cpu_names[3] = { "Original", "Sharp", "Human-like" };   /* (RULE_CPU: mods/cpu.c; an extension may add a choice) */
+static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NHL 95 Genesis's moves: mods/moves/moves.c; an extension may add choices) */
+static const char *const shotblock_names[3] = { "off", "NHL 95 PC", "NHL 95 Genesis" };   /* (NHL 95's shot blocks: mods/moves/moves.c) */
+static const char *const lines_names[2] = { "3 lines", "4 lines" };   /* (RULE_LINES: mods/fourlines/lines4.c) */
+static const char *const score92_names[2] = { "cartridge", "NHL 92" };   /* (RULE_SCORE92: mods/scorebox92/scorebox92.c) */
+static const char *const icecrest_names[4] = { "Upright", "Turned as arena", "Realistic", "Realistic + text" };   /* (RULE_ICECREST: mods/expansion/icefull.c) */
+static const char *const pcsprites_names[2] = { "off", "on" };   /* (RULE_PCSPRITES: mods/pcsprites/pcsprites.c) */
+static const char *const faceoff_pc_names[2] = { "cartridge", "PC jerseys" };   /* (RULE_FACEOFF_PC: mods/pcsprites/pcsprites.c pcs_load_fo) */
+static const char *const cpu_names[3] = { "Original", "Sharp", "Human-like" };   /* (RULE_CPU: mods/cpu/cpu.c; an extension may add a choice) */
 /* NOSE4Web's number settings (src/rules.h RULE_N4W_*, src/rules.c n4w_number): choice 0 the cartridge's */
 static const char *const n4w_hold[4] = { "2.3 s", "1.5 s", "3 s", "5 s" }, *const n4w_dive[3] = { "at once", "1 s", "2 s" };
 static const char *const n4w_width[3] = { "36", "24", "48" }, *const n4w_out[4] = { "231", "245", "215", "200" }, *const n4w_line[3] = { "170", "200", "140" };
@@ -42,7 +42,7 @@ static const char *const n4w_inst[3] = { "sometimes", "every fight", "never" }, 
 static const char *const n4w_finj[4] = { "by checking", "twice as often", "always", "never" }, *const n4w_fsec[4] = { "5 minutes", "3 minutes", "2 minutes", "1 minute" };
 static const char *const n4w_fmom[3] = { "as before", "+1 agility, speed", "+2 agility, speed" };
 static const char *const n4w_ots[3] = { "5 on 5", "4 on 4", "3 on 3" }, *const n4w_otl[4] = { "10:00", "5:00", "3:00", "20:00" };
-static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
+static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker/ticker.c) */
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
 mdrt_sdl_option rule_options[RULE_COUNT] = {
@@ -308,8 +308,8 @@ const char *rules_arg(const char *arg)
  * from a build with fewer rules leaves the rest Classic; one with more is not this build's), then
  * the roster set: its checksum (8 bytes, 0 the cartridge's) and folder (a length byte, the name;
  * none in a netplay session, whose states stay in memory and whose hash the peers compare), then
- * NHL 95 Genesis's moves' MOVES_STATE_SIZE (mods/moves.c), the extra buttons' PADX_STATE_SIZE (mods/padx.c), the Lines row's
- * LINES4_STATE_SIZE (mods/lines4.c), the CPU opponent's CPU_STATE_SIZE (mods/cpu.c), then an extension's part (native/ext.h
+ * NHL 95 Genesis's moves' MOVES_STATE_SIZE (mods/moves/moves.c), the extra buttons' PADX_STATE_SIZE (mods/extrabuttons/padx.c), the Lines row's
+ * LINES4_STATE_SIZE (mods/fourlines/lines4.c), the CPU opponent's CPU_STATE_SIZE (mods/cpu/cpu.c), then an extension's part (native/ext.h
  * ext_state_save: its length in two bytes, high first, then its bytes; 0 without one). The roster set's tables are in the ROM the
  * state's RAM points into, so a state loads with its own roster set or not at all.
  * Version 25 is that; 24 is it without the CPU opponent's part (afresh, or an extension's older part has it); 23 is it without the

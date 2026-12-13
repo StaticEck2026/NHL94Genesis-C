@@ -1,5 +1,5 @@
 /* The Controls window (Windows: controls_win.c), adapted from the NHL 95 PC port's Input bindings window: a tab for the controllers,
- * one for each keyboard player and one for the mouse, a row for each of the pad's buttons and for the extra buttons (mods/padx.c),
+ * one for each keyboard player and one for the mouse, a row for each of the pad's buttons and for the extra buttons (mods/extrabuttons/padx.c),
  * and a picker for the controller and mouse buttons. It writes the settings the pads read (overbar/plat_pads.h: pad<N>.<button>,
  * controller.<button>, and the port's mouse.left / mouse.right / mouse.middle), then apply reloads them. Elsewhere Input >
  * Controllers is Overbar's controller setup screen, and settings.ini maps the extras. */

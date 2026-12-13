@@ -1,7 +1,7 @@
 # Fight ratings
 
 The **Fight ratings** row on the overlay's Game page (rule `rules.fight_ratings`, `--rule fight_ratings=1`) decides who
-fights, and how hard, when **Fighting** (NHL 93's fights, `mods/fight.c`) is on.
+fights, and how hard, when **Fighting** (NHL 93's fights, `mods/fight/fight.c`) is on.
 
 | Choice | What it does |
 |---|---|

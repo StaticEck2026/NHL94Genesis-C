@@ -9,7 +9,7 @@
 #include "rules.h"
 #include "symbols_gen.h"
 
-/* mods/fight.c: NHL 93's fights. The cartridge has none. */
+/* mods/fight/fight.c: NHL 93's fights. The cartridge has none. */
 void assfight(struct Team *tm, struct SortObj *o) { (void)tm; (void)o; }                    /* (rts) */
 void assfwatch(struct Team *tm, struct SortObj *o) { (void)tm; (void)o; }                   /* (rts) */
 void checkfight(struct SortObj *a2, struct SortObj *a3) { (void)a2; (void)a3; }             /* (rts) */
@@ -23,7 +23,7 @@ int fight_bleeding(const struct SortObj *o) { (void)o; return 0; }
 void fight_game_injury(struct SortObj *o) { (void)o; }
 const uint8_t *spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }              /* (updateanim: SPAlist's entry) */
 
-/* mods/moves.c: NHL 95 Genesis's fake shot and drop pass. The cartridge has neither: a wind up goes on, A let go passes, A held changes
+/* mods/moves/moves.c: NHL 95 Genesis's fake shot and drop pass. The cartridge has neither: a wind up goes on, A let go passes, A held changes
  * lines. */
 void moves_frame(void) {}
 int moves_fake_g(struct SortObj *o) { (void)o; return 0; }
@@ -36,22 +36,22 @@ uint16_t moves_pass_spa(uint16_t spa) { return spa; }
 int moves_drop_time(int16_t *t) { (void)t; return 0; }
 void moves_drop_loose(void) {}
 
-/* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
+/* mods/ticker/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }
 void ticker_after_init(void) {}
-/* mods/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
+/* mods/ticker/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
 void season_ticker_score(struct Matchup *a0) { (void)a0; }
 void season_ticker_real(struct Matchup *a0) { (void)a0; }
 void season_ticker_hl_result(struct Matchup *a0, uint16_t ssb_before) { (void)a0; (void)ssb_before; }
 const uint8_t *season_ticker_label(const struct Matchup *gs) { (void)gs; return NULL; }
 
-/* mods/anims.c: every frame is a cartridge frame. */
+/* mods/moves/anims.c: every frame is a cartridge frame. */
 uint16_t mod_frame(uint16_t fr) { return fr; }
 const uint8_t *mod_spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }
 int mod_frame_pc(uint16_t fr) { (void)fr; return -1; }
 int anims_mf(int pc, int cart) { (void)pc; return cart; }
 int anims_mf_of(int pc) { (void)pc; return -1; }
-/* mods/moves.c: NHL 95's shot blocks. The cartridge has none. */
+/* mods/moves/moves.c: NHL 95's shot blocks. The cartridge has none. */
 int moves_block_hold(struct SortObj *o) { (void)o; return 0; }
 int moves_block_cpu(struct SortObj *o) { (void)o; return 0; }
 void moves_block_try(struct SortObj *o) { (void)o; }
@@ -60,9 +60,9 @@ int moves_block_now(struct SortObj *o) { (void)o; return 0; }
 
 
 
-/* mods/padx.c: the extra buttons. The cartridge's pad has A, B, C and Start only */
+/* mods/extrabuttons/padx.c: the extra buttons. The cartridge's pad has A, B, C and Start only */
 void padx_input(int16_t d4, struct SortObj *o) { (void)d4; (void)o; }
-/* mods/season_hooks.c: season mode's places for an extension (native/main.c sets the hook). The cartridge has no season mode. */
+/* mods/season/season_hooks.c: season mode's places for an extension (native/main.c sets the hook). The cartridge has no season mode. */
 void (*season_ext_hook)(uint32_t routine, int at_return);
 int (*season_open_hook)(int mode);
 void (*season_over_hook)(int phase);
@@ -82,23 +82,23 @@ void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to) { (
 uint32_t pcs_home_nib(void) { return 0; }
 void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy) { (void)map; (void)printx; (void)printy; }
 
-/* (mods/arenas.c: the cartridge's rink) */
+/* (mods/arenas/arenas.c: the cartridge's rink) */
 const struct rink_size *arena_rink(void) { return 0; }
 int arenas_bus(uint32_t addr, uint8_t *v) { (void)addr; (void)v; return 0; }
-/* mods/lines4.c: the Lines row's 4 lines. The VANILLA build never asks (src/rules.h LINES_EXT 0). */
+/* mods/fourlines/lines4.c: the Lines row's 4 lines. The VANILLA build never asks (src/rules.h LINES_EXT 0). */
 const struct lines_ext lines4_ext = { 0 };
 
-/* (mods/cpu.c: the cartridge's computer players) */
+/* (mods/cpu/cpu.c: the cartridge's computer players) */
 const struct cpu_ext *const cpu_ext = 0;
 int cpu_bench_team, cpu_bench_seed;
 size_t cpu_state_save(uint8_t *out) { memset(out, 0, CPU_STATE_SIZE); return CPU_STATE_SIZE; }
 void cpu_state_load(const uint8_t *in) { (void)in; }
-/* (mods/scorebox92.c, native/scorebox92.c: the cartridge's score box) */
+/* (mods/scorebox92/scorebox92.c, native/scorebox92.c: the cartridge's score box) */
 uint16_t sb92_load(uint16_t c) { return c; }
 void sb92_draw(void) {}
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }
 
-/* mods/pcsprites.c (RULE_PCSPRITES): the NHL 94 Genesis ROM's pcsprites mod. The cartridge's sprites, colours and tiles. */
+/* mods/pcsprites/pcsprites.c (RULE_PCSPRITES): the NHL 94 Genesis ROM's pcsprites mod. The cartridge's sprites, colours and tiles. */
 const char *(*pcs_dir_hook)(int k);
 const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr) { (void)sc; (void)fr; (void)art_fr; (void)pfr; return NULL; }
 uint32_t pcs_piece_src(int sc, const uint8_t *piece) { (void)sc; (void)piece; return 0; }

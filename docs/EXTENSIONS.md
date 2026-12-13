@@ -66,10 +66,10 @@ game's headers directly.
 Where the game can do something another way it asks through a hook that `mods/cartridge.c` (the game side) or `native/ext_game.c` (the window)
 answers with the cartridge's way: `lines_ext` (`src/rules.h`: another way to run the lines, its line sets, energy, line change box (`box`: what it
 adds after the team's name), names and the computer's changes, while its `on()` is 1, and its line editor when it gives `ed_draw`: the rows drawn,
-the cursor's moves, which places are defence and a pick put in (`ed_move`, `ed_defence`, `ed_set`); the port's own is `mods/lines4.c`, the Lines row); `cpu_ext` (`src/rules.h`: a computer opponent that decides better: its decision
+the cursor's moves, which places are defence and a pick put in (`ed_move`, `ed_defence`, `ed_set`); the port's own is `mods/fourlines/lines4.c`, the Lines row); `cpu_ext` (`src/rules.h`: a computer opponent that decides better: its decision
 timers and steering, the carrier's shot or pass, the wind up, checks and blocks, defenders' spots, the face off swing and the goalie
 pull, each through the cartridge's own routines, and `PAD_RULES`: which computer players get a pad player's rule values; `NULL`
-the cartridge's computer, and compiled out of the VANILLA build); `anims_ext` (animations of its own, numbered as `mods/anims.h` leaves free; its mod frames from `anims_mf`, given when the game calls `table(-1)`) and
+the cartridge's computer, and compiled out of the VANILLA build); `anims_ext` (animations of its own, numbered as `mods/moves/anims.h` leaves free; its mod frames from `anims_mf`, given when the game calls `table(-1)`) and
 `pc_timing_table` (another timing of a cartridge animation); the between-play pause and the walk to the face off (`hold_*`), a
 referee in play (`referee_on` and `referee_*`), another passing and one-timer (`pass_on`, `onetimer_on` and their calls), face off
 (`faceoff_pc_*`), goalie (`goalie_*`), bench fall (`benchfall_*`), penalties (`pen_minutes`, `pen_goal_keep`), three stars

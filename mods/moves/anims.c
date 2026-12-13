@@ -1,6 +1,6 @@
-/* The animations of mods/moves.c, in the 94 cartridge's SPAlist format (8 direction offsets from the table, an attribute word, then
+/* The animations of mods/moves/moves.c, in the 94 cartridge's SPAlist format (8 direction offsets from the table, an attribute word, then
  * frame / time pairs ending in a negative time; updateanim reads them through spa_table): NHL 95 Genesis's fake shots and drop passes
- * (the cartridge's own swing frames: NHL 95 has the same ones), and the shot blocks (RULE_SHOTBLOCK). Their numbers are mods/anims.h's;
+ * (the cartridge's own swing frames: NHL 95 has the same ones), and the shot blocks (RULE_SHOTBLOCK). Their numbers are mods/moves/anims.h's;
  * the other numbers from MOD_SPA are an extension's (src/rules.h anims_ext; mods/cartridge.c none).
  *
  * The blocks are pictures the 94 cartridge does not have: NHL 95 PC's (frames.asm SPAblockleft .. SPAblockknee), drawn from the PC

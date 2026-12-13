@@ -11,7 +11,7 @@
 #include "anim_gen.h"
 #include "native.h"
 #include "view.h"
-#include "../mods/anims.h"
+#include "anims.h"
 
 static int checks, fails;
 #define CHECK(c) do { checks++; if (!(c)) { fails++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -213,7 +213,7 @@ static void sega_cd(void)
 
 
 
-/* RULE_FIGHT_RATINGS (mods/fight.c fight_rating): the cartridge's value unless both it and RULE_FIGHT are on and the host has ratings;
+/* RULE_FIGHT_RATINGS (mods/fight/fight.c fight_rating): the cartridge's value unless both it and RULE_FIGHT are on and the host has ratings;
  * never for a goalie; the host's value, made even and kept in 0-14 */
 static int fake_rating(const char *name, int cart) { return !strcmp(name, "Bob Probert") ? 14 : !strncmp(name, "Wayne", 5) ? 15 : cart; }
 static void fight_ratings(void)
@@ -247,7 +247,7 @@ static void fight_ratings(void)
 
 
 
-/* RULE_TICKER_HL (mods/ticker.c): the cartridge's InitScores leaves the other games at periods 0-2, so the pregame's UpdateScores
+/* RULE_TICKER_HL (mods/ticker/ticker.c): the cartridge's InitScores leaves the other games at periods 0-2, so the pregame's UpdateScores
  * never asks for a highlight; with the rule a game can be at period 3 then, and a close one goes to overtime with gsfhl */
 static void ticker(void)
 {
@@ -275,9 +275,9 @@ static void ticker(void)
 }
 
 
-/* NHL 95 Genesis's moves (mods/moves.c): their animations end and use the cartridge's frames; the fake shot (A let go in the attacking
+/* NHL 95 Genesis's moves (mods/moves/moves.c): their animations end and use the cartridge's frames; the fake shot (A let go in the attacking
  * zone, the wind up of a shot that does not go) and the drop pass (A with the pad back, a quarter speed on the ice), each 1 of its rule,
- * over once someone else has the puck; the state's bytes go and come back. The other numbers of mods/anims.h are an extension's */
+ * over once someone else has the puck; the state's bytes go and come back. The other numbers of mods/moves/anims.h are an extension's */
 static void moves(void)
 {
     classic_rules();
@@ -350,8 +350,8 @@ uint64_t rosters_hash(void) { return 0; }
 const char *rosters_dir(void) { return ""; }
 int rosters_use(const char *dir, uint64_t hash) { (void)dir; (void)hash; return 0; }
 int (*rosters_ice_rule)(void);
-int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }   /* (mods/lines4.c: no roster set here) */
-int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (mods/scorebox92.c: no roster set here) */
+int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }   /* (mods/fourlines/lines4.c: no roster set here) */
+int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (mods/scorebox92/scorebox92.c: no roster set here) */
 const char *rosters_error(void) { return ""; }
 
 /* every rule's default is the original's: a new install (settings.ini and the menus at their defaults) plays the cartridge's game,
@@ -514,7 +514,7 @@ static void wide_view(void)
 
 
 
-/* the extra buttons (mods/padx.c): a press does its extra once, however long it is held; each pad its own (pads 3 and 4 by the four
+/* the extra buttons (mods/extrabuttons/padx.c): a press does its extra once, however long it is held; each pad its own (pads 3 and 4 by the four
  * way play's joypuckcarrier); Manual / auto goalie toggles the pad's own goalie mode, as the pause menu's item does */
 extern uint8_t test_pad_extra[4];
 static void extra_buttons(void)
