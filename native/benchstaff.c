@@ -53,8 +53,8 @@ static const uint8_t LOOK[LOOKS][13] = {
  * cartridge's painted men are cleared first (their seat's slot 14 kept; the last cell's ice-side edge, the cartridge's last man's skate in front of the pad, goes too); his toe stays behind
  * the bench's end (the last row's back cell is the rink's own line) */
 static const char *const GOALIE[32] = {
-    "................", "................", "....AACCA.......", "....AACCC.......", "CCCBAAAAAAA.....", "CCDA222726......",
-    "BDAA227676......", "CDAAA2777.......", "CBDAAAAA........", "CCBDDAAAA.......", "CCCCBDDDD.......", "CCCBDBCCC22.....",
+    "................", "................", "....AACCA.......", "....AACCC.......", "CCCBAAAAAAA.....", "CC9A222726......",
+    "B9AA227676......", "C9AAA2777.......", "CB9AAAAA........", "CCB99AAAA.......", "CCCCB9999.......", "CCCBDBCCC22.....",
     "CCBDADCCB22.....", "CBDBDADB........", "ABACBDA.........", "AACCCCB.........", "33BCCCCD........", "4338A8CAC.......",
     "AA438CCACC......", "44A49CCCACC.....", "334C49CCCAC8....", "..44489CCC89....", ".....AA9C8C4....", ".....8CA8C49....",
     ".....CA88C48....", ".....8A8C49.....", ".....C88C88.....", ".....2AC48......", ".....228CC8.....", ".....222888.....",
