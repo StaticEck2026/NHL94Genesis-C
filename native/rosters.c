@@ -1855,6 +1855,165 @@ static int shared_build(struct buf *b, struct folder *L, struct rosters *rs)
 }
 
 /* L built on the cartridge c: the art team's for what the folder leaves out */
+
+/* ---- other seasons' jerseys (the Jersey library, Abdul 2026-12-13): with rosters_set_other_seasons on, each team's select-sides
+ * choices go on past its own alternates with its jerseys from the other roster set folders beside this one (newest set first),
+ * each named with its season ("Away 2025-26"). A jersey this set already has (every PC colour within 6 in each channel, or the
+ * same 16 cartridge colours where there are no PC ones) is left out, as are copies of one already added. The picture's only:
+ * the tables' alternates, never the roster set's checksum */
+static const char *order_root;
+static int by_order(const void *a, const void *b);
+static int is_builtin(const char *dir);
+static int other_seasons_on;
+void rosters_set_other_seasons(int on) { other_seasons_on = on != 0; }
+#define OS_CLOSE 6
+static char *os_file(const char *dir, const char *name)
+{
+    char path[900];
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char *t = n >= 0 && n < (4 << 20) ? malloc((size_t)n + 1) : NULL;
+    if (t && fread(t, 1, (size_t)n, f) != (size_t)n) { free(t); t = NULL; }
+    if (t) t[n] = 0;
+    fclose(f);
+    return t;
+}
+static int os_team(const struct folder *L, const char *abbr)
+{
+    for (int t = 0; t < L->teams; t++) if (same_word(L->t[t].abbr, abbr)) return t;
+    return -1;
+}
+static int os_side(const char *w)                          /* home 0, away 1, altN 1 + N, else -1 */
+{
+    if (same_word(w, "home")) return 0;
+    if (same_word(w, "away")) return 1;
+    for (int k = 0; k < ALTS; k++) { char an[8]; snprintf(an, sizeof an, "alt%d", k + 1); if (same_word(w, an)) return 2 + k; }
+    return -1;
+}
+static int os_close(const uint8_t a[PCJ_N][3], const uint8_t b[PCJ_N][3])
+{
+    for (int i = 0; i < PCJ_N; i++) for (int k = 0; k < 3; k++) if (abs(a[i][k] - b[i][k]) > OS_CLOSE) return 0;
+    return 1;
+}
+/* one sibling set's jerseys of team t: pal/pcj/rec/name by side (home, away, alt1 ...), has[] set where both files have it */
+struct os_jersey { uint16_t pal[16]; uint8_t pcj[PCJ_N][3]; int8_t rec; uint8_t has; char name[ALT_NAME]; };
+static void os_read(const char *dir, const struct folder *L, struct os_jersey (*J)[2 + ALTS])
+{
+    char *t = os_file(dir, "colours.csv");
+    static const char *const ccols[] = { "team", "palette", "colours", "name" }, *const pcols[] = { "team", "jersey", "record", "colours" };
+    struct csv c;
+    if (t && csv_open(&c, t, "colours.csv", ccols, 4, 3) == 0)
+        while (csv_row(&c) > 0) {
+            int tm = os_team(L, get(&c, 0)), j = os_side(get(&c, 1));
+            if (tm < 0 || j < 0) continue;
+            const char *s = get(&c, 2);
+            int k = 0;
+            for (; k < 16; k++) { char *end; while (*s == ' ') s++; unsigned long v = strtoul(s, &end, 16); if (end == s) break; J[tm][j].pal[k] = (uint16_t)v; s = end; }
+            if (k < 16) continue;
+            J[tm][j].has |= 1;
+            snprintf(J[tm][j].name, sizeof J[tm][j].name, "%s", get(&c, 3));
+        }
+    free(t);
+    t = os_file(dir, "pcjerseys.csv");
+    if (t && csv_open(&c, t, "pcjerseys.csv", pcols, 4, 4) == 0)
+        while (csv_row(&c) > 0) {
+            int tm = os_team(L, get(&c, 0)), j = os_side(get(&c, 1));
+            if (tm < 0 || j < 0) continue;
+            const char *s = get(&c, 3);
+            int k = 0;
+            for (; k < PCJ_N; k++) { char *end; while (*s == ' ') s++; unsigned long v = strtoul(s, &end, 16); if (end - s != 6) break; J[tm][j].pcj[k][0] = (uint8_t)(v >> 16); J[tm][j].pcj[k][1] = (uint8_t)(v >> 8); J[tm][j].pcj[k][2] = (uint8_t)v; s = end; }
+            if (k < PCJ_N) continue;
+            J[tm][j].rec = (int8_t)(same_word(get(&c, 2), "away") ? 2 : 1);
+            J[tm][j].has |= 2;
+        }
+    free(t);
+}
+/* the season a set is ("2025-26" out of rosters.ini's name "2025-26 Trade Deadline"), else its folder's name */
+static void os_season(const char *dir, const char *folder, char *out, size_t size)
+{
+    char *t = os_file(dir, "rosters.ini");
+    snprintf(out, size, "%.15s", folder);
+    for (char *p = t; p && *p; p++)
+        if (p[0] >= '1' && p[0] <= '2' && p[1] >= '0' && p[1] <= '9' && p[2] >= '0' && p[2] <= '9' && p[3] >= '0' && p[3] <= '9' && p[4] == '-' && p[5] >= '0' && p[5] <= '9' && p[6] >= '0' && p[6] <= '9') {
+            char *line = p; while (line > t && line[-1] != '\n') line--;
+            if (strncmp(line, "name", 4)) continue;
+            snprintf(out, size, "%.7s", p);
+            break;
+        }
+    free(t);
+}
+static void other_seasons(const struct folder *L, struct tables *T)
+{
+    const char *root = rosters_root();
+    char found[64][64];
+    int nf = 0;
+    DIR *d = root ? opendir(root) : NULL;
+    struct dirent *e;
+    const char *me = strrchr(L->dir, '/');
+    me = me ? me + 1 : L->dir;
+    while (d && (e = readdir(d)) && nf < 64) {
+        char path[700];
+        struct stat st;
+        if (e->d_name[0] == '.' || strlen(e->d_name) >= sizeof found[0] || !strcmp(e->d_name, me)) continue;
+        snprintf(path, sizeof path, "%.400s/%.200s/pcjerseys.csv", root, e->d_name);
+        if (stat(path, &st) == 0) snprintf(found[nf++], sizeof found[0], "%.63s", e->d_name);
+    }
+    if (d) closedir(d);
+    if (!nf) return;
+    order_root = root;
+    qsort(found, (size_t)nf, sizeof found[0], by_order);
+    struct os_jersey (*J)[2 + ALTS] = malloc(sizeof *J * ROSTERS_MAX);
+    if (!J) return;
+    for (int i = nf - 1; i >= 0; i--) {                    /* (the newest set first: order is lowest first) */
+        char dir[700], season[16];
+        snprintf(dir, sizeof dir, "%.400s/%.200s", root, found[i]);
+        memset(J, 0, sizeof *J * ROSTERS_MAX);
+        os_read(dir, L, J);
+        os_season(dir, found[i], season, sizeof season);
+        for (int t = 0; t < L->teams; t++)
+            for (int j = 0; j < 2 + ALTS && T->alts[t] < ALTS; j++) {
+                const struct os_jersey *o = &J[t][j];
+                if (o->has != 3) continue;
+                int dup = 0;
+                for (int k = 0; k < 2 + T->alts[t] && !dup; k++) {     /* (home, away, then the alternates so far) */
+                    if (k < 2 ? L->t[t].pcj_rec[k] : T->pcj_rec[t][k]) dup = os_close(o->pcj, T->pcj[t][k]) || (k < 2 && !L->t[t].pcj_rec[k] && !memcmp(o->pal, L->t[t].pal[k], sizeof o->pal));
+                    else dup = !memcmp(o->pal, k < 2 ? L->t[t].pal[k] : T->alt[t][k - 2], sizeof o->pal);
+                }
+                if (dup) continue;
+                int a = T->alts[t]++;
+                memcpy(T->alt[t][a], o->pal, sizeof o->pal);
+                const char *own = o->name[0] ? o->name : j == 0 ? "Home" : j == 1 ? "Away" : "Alternate";
+                snprintf(T->alt_name[t][a], sizeof T->alt_name[t][a], "%.*s %.15s", (int)(ALT_NAME - 2 - strlen(season)), own, season);
+                memcpy(T->pcj[t][2 + a], o->pcj, sizeof o->pcj);
+                T->pcj_rec[t][2 + a] = o->rec;
+                char name[LEN_ABBR + 8], path[900];                     /* (its crest: that set's, as alt_logos reads them) */
+                if (j >= 2) snprintf(name, sizeof name, "%s_alt%d", L->t[t].abbr, j - 1); else snprintf(name, sizeof name, "%s", L->t[t].abbr);
+                for (int pass = 0; pass < 2; pass++) {
+                    snprintf(path, sizeof path, "%s/art/%s/%s.png", dir, pass ? "logos" : "logos/dark", name);
+                    FILE *f = fopen(path, "rb");
+                    if (!f) continue;
+                    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+                    uint8_t *b = n > 0 ? malloc((size_t)n) : NULL;
+                    int ok = b && fread(b, 1, (size_t)n, f) == (size_t)n;
+                    fclose(f);
+                    mdrt_png p;
+                    if (ok && art_load_bytes(path, b, (size_t)n, &p, ART_LOGO, ART_LOGO) == 0) {
+                        if (!T->alt_logo) T->alt_logo = calloc(ROSTERS_MAX, sizeof *T->alt_logo);
+                        if (T->alt_logo) { memcpy(T->alt_logo[t][a], p.rgba, sizeof T->alt_logo[t][a]); T->alt_logo_has[t][a] = 1; }
+                        mdrt_png_free(&p);
+                    }
+                    free(b);
+                    break;
+                }
+            }
+    }
+    free(J);
+}
+
 static int build(struct folder *L, const uint8_t *c, struct built *B)
 {
     struct buf b = { 0 };
@@ -2008,6 +2167,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     }
     if (L->dir[0] && L->dir[0] != '@') colour_photos(L, photo_at, B->tables), full_colour(L, B->tables);   /* (a folder's or a package's: the built-in sets have none) */
     if (L->dir[0] && L->dir[0] != '@') alt_logos(L, B->tables);
+    if (other_seasons_on && L->dir[0] && L->dir[0] != '@' && !is_builtin(L->dir)) other_seasons(L, B->tables);   /* (after its own: rosters_set_other_seasons) */
     memcpy(B->tables->seats, L->seats, 16u * (uint32_t)L->rows);
     rs->table[RS_Teamblocksmap] = SYM_Teamblocksmap;
     for (int t = 0; t < L->teams; t++) rs->block[t] = (uint8_t)L->t[t].art;
