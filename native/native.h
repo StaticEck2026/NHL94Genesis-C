@@ -159,7 +159,7 @@ int rosters_next_is_cartridge(void);
 void rosters_power_on(void);             /* (a roster set that will not build: the cartridge's, and why on stderr) */
 uint64_t rosters_hash(void);             /* this game's roster set: its checksum (0 the cartridge's) */
 const char *rosters_dir(void);           /* its folder ("" the cartridge's) */
-void pcsprites_start(void);                  /* RULE_PCSPRITES: its data folders and bus window (native/pcsprites.c) */
+void pcsprites_start(void);                  /* RULE_PCSPRITES: its data folders and bus window (mods/pcsprites/host/pcsprites.c) */
 const char *rosters_name(void);
 int rosters_use(const char *dir, uint64_t hash);   /* a state's roster set (dir's, when its checksum is hash): 0, -1 */
 int rosters_check(const char *dir, int describe);   /* it builds (described on stdout): 0, -1 */
@@ -190,7 +190,7 @@ int pcspr_pc_frame(int fr);
 int announcer_speaking(void);
 int pcsfx_mutes(uint32_t stream);
 int pcsfx_takes(int id);
-/* an extension's voice clips in the Sega CD's scouting report (native/segacd.c; native/ext_game.c: none, the disc's own): on,
+/* an extension's voice clips in the Sega CD's scouting report (mods/segacd/host/segacd.c; native/ext_game.c: none, the disc's own): on,
  * a line logged, the report begun (disc 0: not the disc's), a paragraph's clip (-1 the disc's), its samples (16276 Hz mono,
  * SDL_free them; NULL none), its length in frames and its words */
 enum { VC_SILENT = -2, VC_SILENT_FRAMES = 120 };   /* (a roster set's paragraph with no clip: no voice, no words, its matchup on screen two seconds) */

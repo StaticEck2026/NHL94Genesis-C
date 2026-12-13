@@ -1,4 +1,4 @@
-/* White ice: the cartridge's pale cyan rink drawn white, as on the PC games (native/whiteice.c). */
+/* White ice: the cartridge's pale cyan rink drawn white, as on the PC games (mods/ice-white/host/whiteice.c). */
 #pragma once
 #include <stdint.h>
 

@@ -1,4 +1,4 @@
-/* NHL 93's fight frames from the player's own NHLPA Hockey 93 cartridge (native/fight93.c) */
+/* NHL 93's fight frames from the player's own NHLPA Hockey 93 cartridge (mods/fight/host/fight93.c) */
 #pragma once
 #include <stdint.h>
 

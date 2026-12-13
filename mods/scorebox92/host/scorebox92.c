@@ -4,7 +4,7 @@
  * Where the logo comes from, as the ROM's build takes it:
  *   the roster set's logo for black (art/logos/dark/ABBR.png), else its full-colour logo (art/logos/rgba), else its own logo
  *   (art/logos/ABBR.png, in its logo colours), else the cartridge team's (its art team's): the NHL's 1993-94 logos, already made
- *   16 x 16 (native/score92_logos.inc), or for the all-star teams the cartridge's own logo, made small here.
+ *   16 x 16 (mods/scorebox92/host/score92_logos.inc), or for the all-star teams the cartridge's own logo, made small here.
  *
  * crestShrink: the logo fitted by its outline into 15 of the 16 pixels, sampled 8 x 8 a pixel (bilinear, its alpha
  * premultiplied, in linear light) and averaged, over black. A logo whose edge is mostly near black gets a grey rim, and is then

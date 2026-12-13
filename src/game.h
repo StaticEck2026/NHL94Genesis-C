@@ -244,7 +244,7 @@ void rtscmd10(void);
 void play_sfx_or_music_track(uint16_t n);  /* d0 */
 int song_playing(void);                  /* 1 while a song plays (hold.c) */
 void stop_current_song(uint16_t d0);       /* d0 = the caller's d0 (its high byte leaks into an index) */
-/* the sound and screen events a host can follow (the Sega CD disc's extras: native/segacd.c); NULL: none. It changes
+/* the sound and screen events a host can follow (the Sega CD disc's extras: mods/segacd/host/segacd.c); NULL: none. It changes
  * nothing in the game. */
 enum { CD_EV_SONG, CD_EV_STOP, CD_EV_TURNOFF, CD_EV_CROWD, CD_EV_PARAGRAPH /* the scouting report's, its number */,
        CD_EV_SCREEN /* an opening screen: 0 none, 1 High Score Productions, 2 the title, 3 its credits, 4 EA SPORTS, 5 the Sega CD's license page */,
@@ -261,7 +261,7 @@ enum { PA_GOAL, PA_PENALTY, PA_PENSHOT, PA_ONEMIN, PA_STAR, PA_HIGHLIGHT, PA_QUI
 extern void (*pa_hook)(int ev, struct Team *tm, int player, int a, int b);
 /* the goal siren, the horn at a period's end and the one minute beep (an extension's): told just before the cartridge's sound starts.
  * The cartridge's always plays (its sound RAM and the Z80's are the game's); a host that plays its own instead keeps the
- * cartridge's notes from the chips (native/segacd.c segacd_ym). It changes nothing in the game. */
+ * cartridge's notes from the chips (mods/segacd/host/segacd.c segacd_ym). It changes nothing in the game. */
 enum { SFX_GOAL, SFX_HORN, SFX_ONEMIN };
 extern void (*sfx_hook)(int ev);
 /* the crowd's moments, for NHL 95 PC's crowd (an extension's), told as they happen; the game is unchanged. PCC_TICK: each game
@@ -318,7 +318,7 @@ extern uint16_t (*period_time_hook)(void);      /* (a host) the period's length 
  * and SPR_MARK. */
 enum { SPR_BEGIN, SPR_DRAW, SPR_MARK, SPR_END, SPR_BOX };
 extern int (*spr_hook)(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o);
-/* (a host) a frame's sprites from other art than the cartridge's (native/fight93.c: NHL 93's fight frames, which the 94 cartridge
+/* (a host) a frame's sprites from other art than the cartridge's (mods/fight/host/fight93.c: NHL 93's fight frames, which the 94 cartridge
  * dropped): 1 with *pieces (the frame's 8 byte sprite entries, *n of them) and *tiles (the 68k bus address their tile numbers
  * count from, which the host serves to the VDP's DMA); 0 or NULL: the cartridge's */
 extern int (*spr_art_hook)(uint16_t frame, const uint8_t **pieces, int *n, uint32_t *tiles);
@@ -584,14 +584,14 @@ static inline uint16_t fight_opt(void) { return r16(RAM(PALflag), FIGHT_OPT) & 1
 static inline void fight_opt_set(uint16_t v) { w16(RAM(PALflag), FIGHT_OPT, (uint16_t)(v & 1)); }
 extern uint8_t setup_fight_line;                          /* (optsetup.c: the setup menu has its Fighting line, $12) */
 uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart);  /* fight.c: a skater's fighting (even) from his cartridge value (RULE_FIGHT_RATINGS) */
-/* (a host) RULE_FIGHT_RATINGS: a skater's fighting on NHL 93's scale from his name and the cartridge's value (native/fightrate.c); NULL: none */
+/* (a host) RULE_FIGHT_RATINGS: a skater's fighting on NHL 93's scale from his name and the cartridge's value (mods/fight/host/fightrate.c); NULL: none */
 extern int (*fight_rating_hook)(const char *name, int cart);
 const uint8_t *spa_table_of(const struct SortObj *o);          /* fight.c: o's animation table (spa_table, or NHLPA 93's bleeding one for a player out for the game) */
 int fight_bleeding(const struct SortObj *o);                   /* fight.c: o lies bleeding (out for the game with fighting: SPAinjuryfall, pf2inj) */
 uint16_t fight_momentum(const struct SortObj *o, uint16_t d3); /* fight.c: d3 (Agility / Speed 0-$1E) with RULE_N4W_FIGHT_MOMENTUM's lift */
 void fight_momentum_clear(void);                               /* fight.c: a new game: no fight won yet */
 void fight_game_injury(struct SortObj *o);                     /* fight.c: FallDown after setInjuryType: marks o bleeding when out for the game */
-#define FIGHT_BLEED_ART 0xF000u                                /* (video.c asks spr_art_hook for this + k: NHLPA 93's SPFinjury1 + k, native/fight93.c) */
+#define FIGHT_BLEED_ART 0xF000u                                /* (video.c asks spr_art_hook for this + k: NHLPA 93's SPFinjury1 + k, mods/fight/host/fight93.c) */
 const uint8_t *spa_table(uint16_t spa);                         /* fight.c: the animation table of a SPA (the fight animations are built there) */
 void setd0player(uint16_t d0);                                  /* collide.c */
 void assfwatch(struct Team *tm, struct SortObj *o);

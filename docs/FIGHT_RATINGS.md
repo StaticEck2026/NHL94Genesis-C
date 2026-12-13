@@ -34,7 +34,7 @@ fight count, a fighter's value sets how long a player he hurts is out) and the r
 Both are read from your own files when the program starts. No game's ratings are in this repository.
 
 * **NHLPA Hockey 93** (Genesis, any revision): `NHL93_ROM`, or a 512 KB file with `93` in its name (.bin, .md, .gen, .smd)
-  beside the program or in the folder it runs from, the same file the fights' art comes from (`native/fight93.c`). Its team table
+  beside the program or in the folder it runs from, the same file the fights' art comes from (`mods/fight/host/fight93.c`). Its team table
   (TeamList: 26 long pointers to team records) is found by contents; each player is a String name and 8 bytes, and byte 4's low
   nibble is the handed/fighting nibble. Bits 1-3 are the rating, on the scale the fights mod plays by.
 * **NHL 96 PC**: `NHL96_DISC`, or an image beside the program (`NHL96.iso`, `.cue`, `.bin`, `.img`; any image under that folder
@@ -56,7 +56,7 @@ For each skater, by name:
 1. In both games: the mean of NHLPA 93's value and NHL 96's (mapped, below), made even; a tie goes NHLPA 93's way, because
    NHLPA 93 is the same engine's scale and the season nearest the cartridge's rosters.
 2. In one: that game's value (NHL 96's mapped).
-3. In neither: his penalty minutes a game, from `native/fightrate_pim.inc` (public 1992-93 statistics), when he has some there.
+3. In neither: his penalty minutes a game, from `mods/fight/host/fightrate_pim.inc` (public 1992-93 statistics), when he has some there.
 4. Otherwise: the cartridge's own value, mapped onto NHL 93's scale.
 
 ### NHL 96 PC onto NHL 93's scale
@@ -116,7 +116,7 @@ PC's, the one played and where it came from (CSV). It reads your files, so keep 
 
 Every machine of a session must play the same ratings, but the players' files can differ (one has no NHL 96 PC disc). The host
 sends its sources with the session's settings (`native/net.c`, settings version 3): NHLPA 93's and NHL 96 PC's names and values
-(`native/fightrate.c` fightrate_pack), and every machine, the host's too, rates by them for the session. What arrives is checked
+(`mods/fight/host/fightrate.c` fightrate_pack), and every machine, the host's too, rates by them for the session. What arrives is checked
 before use (fightrate_session_use: at most 4096 names a game, each 1-40 bytes of text, NHLPA 93's values even 0-14, NHL 96's 0-15,
 every length checked against what is left, nothing past the end) and a bad one ends the session. `make fightratetest` sends it
 cut short, too long, with bad lengths, bad values and control characters. At the next power on outside a session each machine
@@ -124,5 +124,5 @@ uses its own files again.
 
 ## Adding penalty minutes
 
-`native/fightrate_pim.inc` has a row `{ "First Last", games, penalty minutes }` for skaters in neither game: public 1992-93
+`mods/fight/host/fightrate_pim.inc` has a row `{ "First Last", games, penalty minutes }` for skaters in neither game: public 1992-93
 regular season statistics (a traded player's season total). The 1993-94 roster sets add their own new players there.

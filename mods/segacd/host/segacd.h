@@ -1,4 +1,4 @@
-/* The Sega CD disc's music and crowd bed beside the cartridge game (native/segacd.c). */
+/* The Sega CD disc's music and crowd bed beside the cartridge game (mods/segacd/host/segacd.c). */
 #pragma once
 #include <stdint.h>
 #include "overbar/cdimage.h"
@@ -35,7 +35,7 @@ uint8_t segacd_ym(int port, uint8_t v);  /* a YM2612 port write on its way to th
 uint8_t segacd_psg(uint8_t v);           /* a PSG write on its way to the chip */
 void segacd_mix(int32_t *out, int frames, unsigned rate);   /* the disc's track into a frame of sound */
 
-/* the disc's sound effects (native/segacd_sfx.c, the Sound effects row): 0 the cartridge's, 1 the disc's (rendered in a thread
+/* the disc's sound effects (mods/segacd/host/segacd_sfx.c, the Sound effects row): 0 the cartridge's, 1 the disc's (rendered in a thread
  * the first time); segacd_sfx_on: effect id is the disc's now (its cartridge notes are kept from the chips) */
 void segacd_set_sfx(int v);
 int segacd_sfx_on(int id);
@@ -44,7 +44,7 @@ void segacd_sfx_stop(void);
 void segacd_sfx_mix(int32_t *out, int frames, unsigned rate);
 void segacd_sfx_wait(void);             /* (headless) until they are rendered */
 
-/* the disc's opening pictures (native/segacd_pics.c): 320 x 224 ARGB into out; 0 when it cannot */
+/* the disc's opening pictures (mods/segacd/host/segacd_pics.c): 320 x 224 ARGB into out; 0 when it cannot */
 enum { SEGACD_PIC_HSP, SEGACD_PIC_TITLE, SEGACD_PIC_LICENSE };
 int segacd_picture(ob_cd *cd, int which, uint32_t *out);
 int segacd_ea_logo(ob_cd *cd, int pieces, uint32_t *out);   /* the disc's EA SPORTS logo with that many pieces up (320 x 224) */
@@ -53,7 +53,7 @@ int segacd_title_begin(ob_cd *cd);                          /* its title page wi
 int segacd_title_step(void);                                /* a frame of the credits: 0 at their end */
 void segacd_title_draw(uint32_t *out);                      /* the page now (320 x 224) */
 
-/* the disc's movies (native/segacd_film.c): an SM picture over the tiles the frame before left; 0 when it is not one */
+/* the disc's movies (mods/segacd/host/segacd_film.c): an SM picture over the tiles the frame before left; 0 when it is not one */
 int segacd_sm_decode(const uint8_t *c, long n, uint8_t *tiles, int *w, int *h, uint16_t cram[64], uint8_t *line, int max_tiles);
 void segacd_sm_indexes(const uint8_t *tiles, const uint8_t *line, int w, int h, uint8_t *out);
 typedef struct segacd_film segacd_film;
@@ -66,7 +66,7 @@ segacd_film *segacd_film_dup(const segacd_film *f);              /* the same mov
 uint32_t segacd_film_id(const segacd_film *f);                   /* a hash of the file (the de-dither cache's source) */
 #define SEGACD_FILM_RATE 16000
 
-/* the intro movie in the window (native/segacd_movie.c): an Overbar screen, its sound on dev (an SDL audio device, 0 none) */
+/* the intro movie in the window (mods/segacd/host/segacd_movie.c): an Overbar screen, its sound on dev (an SDL audio device, 0 none) */
 /* dedither: ob_postfx_mode; smooth: 30 fps; colour: each shot's own; split: the 50/50 demo (the left half the disc's own picture
  * at its own rate, the right half cached de-dither, colour and 30 fps, whatever the other three say); base: the made files' path less its
  * extension (<base>.dedither, .smooth, .colour; "" none made); model: the frame generation model's folder */
@@ -80,13 +80,13 @@ void segacd_movie_pause(int on);            /* the overlay is up: the intro wait
 int segacd_movie_tick(void);             /* (the window's loop) 0 once it has ended */
 int segacd_movie_playing(void);
 
-/* the disc's player photos (native/segacd_photos.c): team abbr's player name's, as UnpackPicture leaves a picture
+/* the disc's player photos (mods/segacd/host/segacd_photos.c): team abbr's player name's, as UnpackPicture leaves a picture
  * (the tile count word, 36 tiles) into buf and its 16 colours (big-endian words) into colours; 0 when the disc has none */
 int segacd_photo(ob_cd *cd, const char *abbr, const char *name, uint8_t *buf, uint8_t colours[32]);
 int segacd_photo_count(ob_cd *cd);
 const char *segacd_photo_name(int i, const char **abbr);
 
-/* a player's career from the disc (native/segacd_photos.c): his name, position and size, birthplace, birthday, draft;
+/* a player's career from the disc (mods/segacd/host/segacd_photos.c): his name, position and size, birthplace, birthday, draft;
  * the table's two headings (the regular season's, the playoffs'), its column names (row 0) and a row a season.
  * (The plain team page is one too: its name, and a row a line with no column names, noheader.) */
 #define SEGACD_BIO 8
@@ -101,13 +101,13 @@ typedef struct {
     char cell[SEGACD_ROWS][SEGACD_COLS][SEGACD_CELL];
 } segacd_career;
 int segacd_career_get(ob_cd *cd, const char *abbr, const char *name, int goalie, segacd_career *out);
-/* the disc's other pieces (native/segacd_photos.c): a GTABLE.BIN record of GRAPH2.BIN, PLAYER.BIN, and a team's
+/* the disc's other pieces (mods/segacd/host/segacd_photos.c): a GTABLE.BIN record of GRAPH2.BIN, PLAYER.BIN, and a team's
  * number on the disc (its order in the cartridge, 0-27; -1 a team the disc doesn't have) */
 const uint8_t *segacd_graph2_record(ob_cd *cd, int rec, long *len);
 const uint8_t *segacd_player_bin(ob_cd *cd, long *len);
 int segacd_team_index(ob_cd *cd, const char *abbr);
 
-/* the disc's player and team cards (native/segacd_career.c, PLAYER.BIN's screen): B on a card. A team the disc
+/* the disc's player and team cards (mods/segacd/host/segacd_career.c, PLAYER.BIN's screen): B on a card. A team the disc
  * has gets the disc's own screen; another (a roster set's) a plain page with the same words */
 typedef struct {
     char abbr[8], city[24], nick[24], arena[32];

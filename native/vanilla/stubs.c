@@ -112,7 +112,7 @@ void rosters_set_base(const char *base) { (void)base; }
 const char *rosters_root(void) { return "rosters"; }
 int rosters_classic_teams(void) { return 1; }
 
-/* native/fightrate.c (RULE_FIGHT_RATINGS): not in this build; the cartridge's fighting values */
+/* mods/fight/host/fightrate.c (RULE_FIGHT_RATINGS): not in this build; the cartridge's fighting values */
 #include "fightrate.h"
 void fightrate_start(void) {}
 int fightrate_found93(void) { return 0; }
@@ -130,5 +130,5 @@ void rules_next_get(uint8_t *v) { memset(v, 0, RULE_COUNT); }   /* (the next gam
 int (*season_call_hook)(uint32_t *addr);
 void menuopts_link_line(int want, const char *(*word)(void), void (*change)(int)) { (void)want; (void)word; (void)change; }
 
-/* native/pcsprites.c (RULE_PCSPRITES): not in this build */
+/* mods/pcsprites/host/pcsprites.c (RULE_PCSPRITES): not in this build */
 void pcsprites_start(void) {}

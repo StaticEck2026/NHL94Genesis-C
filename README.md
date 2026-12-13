@@ -182,9 +182,9 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   of the benches and boxes) and play skips over them, so no tile, line or constant moves. Keyed on the home team's arena, so today's
   teams keep the cartridge's rink. A game rule (online, the host's); off in every preset. Headless: `--rule arena_rinks=1`.
 - **Score box**: *NHL 92* draws NHL 92's score box, as the NHL 94 Genesis ROM's scorebox92 mod has it (mods/scorebox92/scorebox92.c,
-  native/scorebox92.c): the cartridge's frame, each team's 16 x 16 logo over its score (the visitors on the left), in the Genesis's
+  mods/scorebox92/host/scorebox92.c): the cartridge's frame, each team's 16 x 16 logo over its score (the visitors on the left), in the Genesis's
   colours (each 8 x 8 tile in the team's, the crowd's or the rink's palette line, no palette changes). The cartridge's teams get the
-  NHL's 1993-94 logos (native/score92_logos.inc, from the ROM's mods/scorebox92/logos), a roster set's teams their logo for black
+  NHL's 1993-94 logos (mods/scorebox92/host/score92_logos.inc, from the ROM's mods/scorebox92/logos), a roster set's teams their logo for black
   (art/logos/dark), full-colour logo (art/logos/rgba) or own logo, else their art team's. Its 8 tiles go into VRAM after the team
   blocks, so the free tiles after them start 8 later. A game rule (online, the host's); *NHL 92* in Recommended. Headless:
   `--rule score_box=1`.

@@ -1,4 +1,4 @@
-/* Rink lines: the cartridge's rink markings, solid, or today's (native/rinklines.c: the NHL 94 Genesis ROM's rink-solid and
+/* Rink lines: the cartridge's rink markings, solid, or today's (mods/rink-art/host/rinklines.c: the NHL 94 Genesis ROM's rink-solid and
  * rink-modern mods, on the finished picture). */
 #pragma once
 #include <stdint.h>

@@ -1,4 +1,4 @@
-/* Checks the colour player photos' maths (native/cardcolor_xfer.c) against the approved prototype's
+/* Checks the colour player photos' maths (mods/colourcards/host/cardcolor_xfer.c) against the approved prototype's
  * pictures. Needs the player's own files, so it is not part of make test:
  *
  *   make build/cardcolor_check
@@ -12,10 +12,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include "../native/cardcolor_xfer.h"
+#include "../mods/colourcards/host/cardcolor_xfer.h"
 
 static const cc_card table[] = {
-#include "../native/cardcolor_table.inc"
+#include "../mods/colourcards/host/cardcolor_table.inc"
 };
 
 static uint8_t *slurp(const char *path, long *n)
