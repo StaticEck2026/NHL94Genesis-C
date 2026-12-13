@@ -105,6 +105,8 @@ uint32_t pcs_piece_src(int sc, const uint8_t *piece) { (void)sc; (void)piece; re
 void pcs_colours(void) {}
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start) { return DecompressGraphicsPlain(gfx, start); }
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start) { return DecompressGraphicsPlain(tiles, start); }
+uint16_t pcs_fo_tile(int man, uint16_t tile) { (void)man; return tile; }
+void pcs_fo_men(struct Vid *v) { (void)v; }
 void pcs_crowd_reloaded(void) {}
 const uint8_t *pcs_crowd_frames(int16_t fr) { (void)fr; return NULL; }
 const uint8_t *pcs_far(uint32_t addr) { (void)addr; return NULL; }

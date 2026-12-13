@@ -78,6 +78,8 @@ FEATURES = [
     {'name': 'bench goalie', 'on': ['--rule', 'bench_staff=1'], 'keys': ['bench_staff'],   # (the last bench man
      'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames',
              'reverse fades': "the widened bench's dark stairs at the screen's foot: black on the cartridge too mid-fade"}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
+    {'name': 'face-off close-up', 'on': ['--rule', 'faceoff_pc=1'], 'keys': ['faceoff_pc'],   # (the big
+     'not': {v: 'no face-off close-up there (only in play, at a face off)' for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  players in their jerseys: needs the pcs data)
     {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
      'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/icefull.c)
     {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],

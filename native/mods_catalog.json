@@ -1739,6 +1739,20 @@
    }
   },
   {
+   "name": "pcsfaceoff",
+   "title": "Face-off close-up in PC jerseys",
+   "section": "rink-players",
+   "source": "the cartridge's face-off close-up in NHL 95 PC's jersey parts; crests from the league's logos",
+   "code": "PCSFACE",
+   "recommended": true,
+   "needs": [
+    "pcsprites"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "pcsprites",
    "title": "PC player sprites (experimental)",
    "section": "rink-players",
@@ -2121,6 +2135,7 @@
     "rink-solid",
     "colourcards",
     "pcsprites",
+    "pcsfaceoff",
     "benchstaff",
     "scorebox92",
     "ticker",
@@ -2173,6 +2188,7 @@
     "rink-modern",
     "colourcards",
     "pcsprites",
+    "pcsfaceoff",
     "benchstaff",
     "scorebox92",
     "ticker",
