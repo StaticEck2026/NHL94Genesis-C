@@ -250,7 +250,16 @@ $(BOXDATA): $(wildcard res/box/gen94/* res/box/gen94/tex/*)
 RIFE := $(patsubst %/,%,$(dir $(BIN)))/rife-v4.6/flownet.bin
 $(RIFE): $(OVERBAR_DIR)/third_party/rife/rife-v4.6/flownet.bin | overbar
 	$(call overbar_copy_rife,$(patsubst %/,%,$(dir $(BIN))))
-$(BIN): $(NOBJ) $(OVERBARO) $(ICONO) mdrt | $(MISTER)/README.md $(BOXDATA) $(RIFE)
+# PC sprite data (Abdul 2026-12-13, turnkey): the ROM repo beside this one (or beside the repo holding this one as a submodule) remakes it when its inputs changed (face-off map,
+# jersey fixes, roster sets) and copies it to build/pcs and build/rosters/<set>/pcs. Never fails the build; PCS_AUTO=0 skips it
+PCS_ROM := $(firstword $(wildcard $(addsuffix /mods/pcsprites/ensureData.js,../NHL94Genesis ../nhl94genesis ../../NHL94Genesis ../../nhl94genesis)))
+PCS_AUTO ?= 1
+.PHONY: pcsdata
+pcsdata:
+	@if [ "$(PCS_AUTO)" = 1 ] && [ -n "$(PCS_ROM)" ] && command -v node >/dev/null 2>&1; then \
+	  node "$(PCS_ROM)" --into "$(patsubst %/,%,$(dir $(BIN)))" || echo "warning: PC sprite data not refreshed (the build goes on with what is there)"; \
+	else echo "pcsdata: skipped (no ../NHL94Genesis or node, or PCS_AUTO=0)"; fi
+$(BIN): $(NOBJ) $(OVERBARO) $(ICONO) mdrt | $(MISTER)/README.md $(BOXDATA) $(RIFE) pcsdata
 	@mkdir -p $(dir $@) out
 	$(CC) $(CFLAGS) $(SANITIZE) -O2 $(LDFLAGS) -o $@ $(NOBJ) $(OVERBARO) $(ICONO) $(MDRTLIBS) $(SDLLIBS) -lm $(CXXLIB) $(NETLIB) $(WINLIB)
 mdrt:
