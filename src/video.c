@@ -306,6 +306,7 @@ void checkfo(struct Vid *v)
     if (g.sflags & HI(sfpz)) return;
     if (!(g.disflags & HI(4))) return;
     const struct FoMan *a3 = g.fomen;
+    pcs_fo_men(v);                                         /* (RULE_FACEOFF_PC: each taker's tiles in his own jersey) */
     for (int i = 0; i < 3; i++) {                         /* a3 only advances past a drawn entry */
         int16_t d4 = (int16_t)a3->frame;
         if (d4 <= 0) continue;
@@ -324,6 +325,7 @@ void checkfo(struct Vid *v)
             x = (int16_t)(x + 0x80 + g.fodropx);
             uint16_t tile = (uint16_t)((rd16(a2 + 6) & 0xF800) | rd16(a2 + 4));
             tile ^= (uint16_t)(flags & 0xF800);
+            tile = pcs_fo_tile((int)(a3 - g.fomen), tile);   /* (RULE_FACEOFF_PC: his own copy of the tiles) */
             tile += g.faceoffvrcset;
             sat_entry(v, y, a2[7], tile, (uint16_t)x);
         }

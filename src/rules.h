@@ -143,6 +143,9 @@ enum {
                                  * regular season's and exhibition overtime (never Playoff mode or a season playoff game), and only while the
                                  * Overtime skaters row (RULE_N4W_OT_SKATERS) is 5 on 5: the ROM's nose4webovertime with N4W_OT_LEAGUE (its
                                  * LgRuleOT). No row of its own: set from the roster set as the arenas and lines rules are (native/frontend.c) */
+    RULE_FACEOFF_PC,            /* 1: with RULE_PCSPRITES, the face off's close-up players in NHL 95 PC's jersey parts, each in his own jersey's
+                                 * template and colours, the front player with his jersey's crest (the NHL 94 Genesis ROM's pcsfaceoff mod,
+                                 * mods/pcsprites.c pcs_load_fo); 0 both through the pair's joint table */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
@@ -587,6 +590,9 @@ uint32_t pcs_piece_src(int sc, const uint8_t *piece);
 void pcs_colours(void);
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start);
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
+uint16_t pcs_fo_tile(int man, uint16_t tile);       /* (checkfo: man's piece tile, moved to his own copy of the close-up's tiles) */
+struct Vid;
+void pcs_fo_men(struct Vid *v);                     /* (checkfo, before drawing: each taker's tiles in his own jersey, RULE_FACEOFF_PC) */
 uint32_t pcs_home_nib(void);                     /* (mods/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);
 const uint8_t *pcs_crowd_frames(int16_t fr);

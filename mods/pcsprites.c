@@ -19,6 +19,10 @@
  *   pcsfolut.bin   home x visitors x 4: the face off's (and the benches') joint 8 byte nibble table
  *   pcsclut.bin, pcscrest.bin   crest cell tables (SSF2 32, base 32 a jersey) and 8 x 8 crest maps
  *   pcsbox.bin, pcsboxc.bin, pcscrowd.bin   the penalty box men (14 chars a template), the front view's crest map, their frame table
+ *   pcsfomap.bin, pcsfo.bin, pcsfocr.bin, pcsfopak.bin   (optional, RULE_FACEOFF_PC) the face off's close-up: each cartridge tile's place in a
+ *                  template's block (255 the referee's), per template its 151 tiles (frames 1-3, then 4-6) in NHL 95 PC's jersey parts,
+ *                  per jersey two longs (its SSF2 half's, its base half's crest list): word nibble number in the block, byte slot, 0; $FFFF ends;
+ *                  per cartridge tile starting a piece, the char its piece goes to when both takers are of one hand
  *
  * The cartridge pages a template's bank into its SSF2 window ($300000 home, $380000 visitors); here each side has a window on the
  * 68k bus the VDP's DMA reads (PCS_WIN, pcs_far: rom.c's far bytes): the SSF2 bank's 512 KB, or the base template's pool tiles laid
@@ -46,6 +50,7 @@
 #define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
 #define MISC_PAIR 0x208u           /* the pair's joint table (face off, box doors) */
+#define MISC_FO 0x400u             /* RULE_FACEOFF_PC: three blocks of 76 tiles (home's set, visitors' set, the visitor's packed frame) */
 #define JREC 68
 #define NEXTRA 12                  /* the SSF2 templates (PcsNumExtra) */
 
@@ -56,13 +61,14 @@ static struct {
     char dir[600], why[200];
     int nbase, nteams, njerseys, npieces, ntpl, nbanks;   /* nbanks: SSF2 banks found in pcsbanks.bin */
     uint8_t *teams, *alts, *jname, *alut, *anthem, *acrest, *tpl, *lut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
+    uint8_t *fo, *fomap, *focr, *fopak;    /* (optional: the face off's close-up per template, RULE_FACEOFF_PC) */
     size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
-           ngeom_b, nlst_b, npool_b, nbanks_b;
+           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
 } D;
 
-static uint8_t misc[0x400];
+static uint8_t misc[0x2400];                   /* (0x400 on: the face off's tiles on their way to VRAM, MISC_FO) */
 static const uint8_t zero[4];
 
 static unsigned be16(const uint8_t *p) { return (unsigned)(p[0] << 8 | p[1]); }
@@ -108,7 +114,7 @@ static int inc_value(const char *dir, const char *name)
 static void unload(void)
 {
     uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
-                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks };
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
     free(D.img); free(D.off); free(D.imgn);
@@ -139,6 +145,7 @@ static int load(const char *dir)
         { "pcscrest.bin", &D.crest, &D.ncrest_b, 1 }, { "pcsbox.bin", &D.box, &D.nbox_b, 1 }, { "pcsboxc.bin", &D.boxc, &D.nboxc_b, 1 },
         { "pcscrowd.bin", &D.crowd, &D.ncrowd_b, 1 }, { "pcsgeom.bin", &D.geom, &D.ngeom_b, 1 }, { "pcslst.bin", &D.lst, &D.nlst_b, 1 },
         { "pcspool.bin", &D.pool, &D.npool_b, 1 }, { "pcsbanks.bin", &D.banks, &D.nbanks_b, 0 }, { "pcsacrest.bin", &D.acrest, &D.nacrest_b, 0 },
+        { "pcsfo.bin", &D.fo, &D.nfo_b, 0 }, { "pcsfomap.bin", &D.fomap, &D.nfomap_b, 0 }, { "pcsfocr.bin", &D.focr, &D.nfocr_b, 0 }, { "pcsfopak.bin", &D.fopak, &D.nfopak_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
         *f[i].b = slurp(dir, f[i].name, f[i].n);
@@ -721,12 +728,120 @@ uint32_t pcs_home_nib(void)
     return PCS_MISC + MISC_NIB;
 }
 
+/* RULE_FACEOFF_PC (the ROM's pcsfaceoff mod, PcsFoPC): the close-up's two players each in his own jersey. The cartridge's 179 tiles hold
+ * frames 1-3 (a left-handed centre: 75 tiles, the one whose chest shows), 4-6 (right-handed: 76) and the referee's 7-10 (28); each
+ * taker draws the frames of his hand (assfaceoffpl: fomen[0] home, [1] visitors), in his team's palette line. The data has both sets
+ * drawn through every template (pcsfo.bin). As checkfo draws them (pcs_fo_men: the takers can change with a line change after the
+ * tiles are loaded) each taker's set is put in his own template, his jersey's crest on frames 1-3. When both are of one hand, the
+ * visitor's frame of the moment is put in the other hand's chars, which no one shows (pcsfopak.bin: each frame's pieces packed
+ * there), and checkfo moves his pieces to it (pcs_fo_tile). No VRAM past the cartridge's tiles is used: plane B's map starts there.
+ * The referee keeps the pair's table. */
+enum { FO_TILES = 179, FO_A = 75, FO_B = 76, FO_BLOCK = FO_A + FO_B };
+static struct { uint16_t start; int8_t set[2], copy; int16_t copied; } FO;   /* (set[k]: the set side k's template is in, in place,
+                                                                         * -1 none; copy: the visitor drawn packed, copied his frame there) */
+
+static int fo_have(void)
+{
+    return RULE(RULE_FACEOFF_PC) && D.fo && D.fomap && D.focr && D.fopak && D.nfomap_b >= FO_TILES && D.nfopak_b >= 2 * FO_TILES &&
+           D.nfo_b >= (size_t)D.ntpl * FO_BLOCK * 32 && D.nfocr_b >= (size_t)D.njerseys * 8;
+}
+
+/* side s's set in its template, its crest on frames 1-3 -> b (the block's tiles from place p0) */
+static void fo_tiles(const struct side *s, int set, uint8_t *b)
+{
+    int p0 = set ? FO_A : 0, n = set ? FO_B : FO_A;
+    memcpy(b, D.fo + ((size_t)s->tpl * FO_BLOCK + (size_t)p0) * 32, (size_t)n * 32);
+    if (set) return;
+    const uint8_t *e = D.focr + s->jersey * 8 + (s->bank ? 0 : 4);
+    uint32_t at = (uint32_t)be16(e) << 16 | be16(e + 2);
+    for (; at + 4 <= D.nfocr_b && be16(D.focr + at) != 0xFFFF; at += 4) {
+        unsigned nib = be16(D.focr + at), slot = D.focr[at + 2] & 15;
+        if (nib >= (unsigned)FO_A * 64) continue;
+        uint8_t *q = b + nib / 2;
+        *q = nib & 1 ? (uint8_t)((*q & 0xF0) | slot) : (uint8_t)((*q & 0x0F) | slot << 4);
+    }
+}
+
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
 {
+    FO.start = start;
+    FO.set[0] = FO.set[1] = FO.copy = -1;
+    FO.copied = 0;
     if (!on() || !pair_table()) return DecompressGraphicsPlain(tiles, start);
     uint16_t c = DecompressGraphicsWithRemap(tiles, start, PCS_MISC + MISC_PAIR);
     g.remapTablePtr = 0;
     return c;
+}
+
+/* one DMA list entry (video94.asm's a5 list: sent in the vblank with the sprite table, so the tiles change with the frame that shows them) */
+static void fo_dma(struct Vid *v, uint32_t off, int tiles, uint16_t ch)
+{
+    if (v->dma + 8 > g.DMAList + sizeof g.DMAList) return;
+    wr32(v->dma, PCS_MISC + off);
+    wr16(v->dma + dmalen, (uint16_t)(tiles * 16));
+    wr16(v->dma + dmavram, (uint16_t)(ch * 32));
+    v->dma += 8;
+}
+
+/* checkfo, before it draws: each taker's set in his own template (once a change), the visitor's frame packed when both are of one hand */
+void pcs_fo_men(struct Vid *v)
+{
+    if (!on() || !fo_have()) return;
+    struct side sd[2];
+    if (!side_now(0, &sd[0]) || !side_now(1, &sd[1])) return;
+    int fr[2], want[2];
+    for (int k = 0; k < 2; k++) {
+        fr[k] = (int16_t)g.fomen[k].frame;
+        want[k] = fr[k] >= 1 && fr[k] <= 3 ? 0 : fr[k] >= 4 && fr[k] <= 6 ? 1 : -1;
+    }
+    for (int k = 0; k < 2; k++) {
+        int w = want[k];
+        if (w < 0 || (k == 1 && w == want[0])) continue;
+        if (FO.set[k] == w) continue;
+        uint32_t off = MISC_FO + (uint32_t)k * FO_B * 32;
+        fo_tiles(&sd[k], w, misc + off);
+        int p0 = w ? FO_A : 0, n = w ? FO_B : FO_A;
+        for (int t = 0; t < FO_TILES; t++) {               /* (the set's runs of chars: places follow the chars in a run) */
+            if (D.fomap[t] < p0 || D.fomap[t] >= p0 + n || (t && D.fomap[t - 1] >= p0 && D.fomap[t - 1] < p0 + n)) continue;
+            int e = t;
+            while (e + 1 < FO_TILES && D.fomap[e + 1] >= p0 && D.fomap[e + 1] < p0 + n) e++;
+            fo_dma(v, off + (uint32_t)(D.fomap[t] - p0) * 32, e - t + 1, (uint16_t)(FO.start + t));
+        }
+        FO.set[k] = (int8_t)w;
+        for (int o = 0; o < 2; o++) if (o != k && FO.set[o] == w) FO.set[o] = -1;   /* (written over) */
+        if (FO.copy >= 0 && FO.copy != w) FO.copy = -1;                            /* (the packed frame was in those chars) */
+    }
+    if (want[1] >= 0 && want[1] == want[0]) {           /* (one hand: the visitor's frame in the other hand's chars) */
+        int w = want[1];
+        if (FO.copy != w || FO.copied != fr[1]) {
+            for (int o = 0; o < 2; o++) if (FO.set[o] == !w) FO.set[o] = -1;
+            uint32_t off = MISC_FO + 2u * FO_B * 32;
+            static uint8_t b[FO_B * 32];
+            fo_tiles(&sd[1], w, b);
+            int p0 = w ? FO_A : 0, used = 0;
+            const uint8_t *a2 = rom_ptr(ART(FaceOffSprites) + rd32(rom_ptr(ART(FaceOffSprites)) + 4));
+            unsigned idx = (unsigned)fr[1] * 2;
+            int np = (int)((rd16(a2 + idx + 2) - rd16(a2 + idx)) >> 3);
+            const uint8_t *pc = a2 + rd16(a2 + idx);
+            for (int k = 0; k < np; k++, pc += 8) {
+                int t = rd16(pc + 4) & 0x7FF, nt = (((pc[7] >> 2) & 3) + 1) * ((pc[7] & 3) + 1);
+                if (t + nt > FO_TILES || be16(D.fopak + 2 * t) == 0xFFFF || used + nt > FO_B) continue;
+                for (int i = 0; i < nt; i++) memcpy(misc + off + (uint32_t)(used + i) * 32, b + (D.fomap[t + i] - p0) * 32, 32);
+                fo_dma(v, off + (uint32_t)used * 32, nt, (uint16_t)(FO.start + be16(D.fopak + 2 * t)));
+                used += nt;
+            }
+            FO.copy = (int8_t)w;
+            FO.copied = (int16_t)fr[1];
+        }
+    } else FO.copy = -1;
+}
+
+uint16_t pcs_fo_tile(int man, uint16_t tile)
+{
+    if (man != 1 || FO.copy < 0 || !on() || !fo_have()) return tile;
+    int t = tile & 0x7FF;
+    if (t >= FO_TILES || be16(D.fopak + 2 * t) == 0xFFFF) return tile;
+    return (uint16_t)((tile & 0xF800) | be16(D.fopak + 2 * t));
 }
 
 /* showcrowd: the box men's frames (1Ah-1Fh, 39h-3Eh) from the data's table, whose pieces' tile words with bit 15 are box chars */

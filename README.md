@@ -205,6 +205,13 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   2024 Edition (after slapshot67's original), in NHL 95 PC's colours, as the NHL 94 Genesis ROM's `benchstaff` mod draws him
   (`mods/pcsprites.c` bench_goalie: the same picture as the ROM mod's `benchGoalie.js`). He still takes a drink; his head stays under
   its cap. A game rule; off in Cartridge and Sega CD, on in Recommended. Headless: `--rule bench_staff=1`.
+- **Face-off close-up**: with PC player sprites on, the two big players in the face-off close-up wear their own jerseys as NHL 95
+  PC draws them (yoke, sleeves, arm and waist stripes, pants, socks, helmet in the jersey template's colours) and the front-facing
+  player wears his jersey's crest (the league's logo for that jersey, turned to the chest), as the NHL 94 Genesis ROM's
+  `pcsfaceoff` mod draws them (`mods/pcsprites.c` pcs_fo_men: the data's `pcsfo.bin`, `pcsfocr.bin`, `pcsfomap.bin`,
+  `pcsfopak.bin`; a pcs folder without them draws the cartridge's). Each taker's tiles are put in his own template as checkfo
+  draws him; when both shoot the same way, the visitor's frame goes in the other hand's unused chars. A game rule; off in
+  Cartridge and Sega CD, on in Recommended. Headless: `--rule faceoff_pc=1`.
 - **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
