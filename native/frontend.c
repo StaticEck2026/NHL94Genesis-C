@@ -48,6 +48,7 @@
 #include "mods_tree.h"
 #include "whiteice.h"
 #include "benchfloor.h"
+#include "skintone.h"
 #include "rinklines.h"
 #include "btnicons.h"
 #include "rom.h"
@@ -1042,7 +1043,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_NOSE (CD_ROWS + 29)                          /* (the NOSE4Web fixes: Off, Recommended, All or Custom; src/rules.h RULE_FIXES_1-3) */
 #define CD_FIX0 (CD_ROWS + 30)                          /* (each fix's own row, FIX_x: shown while the NOSE4Web row is Custom) */
 #define CD_BTNICONS (CD_FIX0 + FIX_COUNT)               /* (the buttons the screens name: Genesis, PlayStation, Xbox or the pad in use, btnicons.c) */
-#define CD_OPTS (CD_BTNICONS + 1)
+#define CD_SKINTONES (CD_BTNICONS + 1)                 /* (each player's face in his own skin tone: skintone.c; picture only) */
+#define CD_OPTS (CD_SKINTONES + 1)
 /* a section's "X of Y": a row counts as on when it is not the cartridge's (the Cartridge preset's value); the NOSE4Web row is
  * the switch for the fix rows below it, not counted */
 static const signed char *page_cartridge;
@@ -1303,6 +1305,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_RINKLINES) { fixes_from_rows(); return; }   /* (League's: the roster set's format.ini, roster_rows) */
     if (index == CD_BTNICONS) { btnicons_set(value); return; }
+    if (index == CD_SKINTONES) { skintone_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
@@ -1678,6 +1681,7 @@ static void game_page_init(void)
     cd_opts[CD_LINES].choices = lines_pick; cd_opts[CD_LINES].nchoices = 3; cd_opts[CD_LINES].def = 0;
     static const char *const btn_sets[4] = { "Genesis", "PlayStation", "Xbox", "Auto" };
     cd_opts[CD_BTNICONS] = (ob_game_opt){ "button_icons", "Button icons", btn_sets, 4, 0, 0, 4 };   /* (picture only: each machine its own) */
+    cd_opts[CD_SKINTONES] = (ob_game_opt){ "skin_tones", "Skin tones", cd_off_on, 2, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "Tick on these pages", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
     for (int f = 0; f < FIX_COUNT; f++) cd_opts[CD_FIX0 + f] = (ob_game_opt){ fix_rows[f].key, fix_rows[f].label, cd_off_on, 2, 0, 1, 1 };   /* (on the NOSE4Web pages) */
@@ -1691,6 +1695,7 @@ static void game_page_init(void)
         game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
+        game_help[CD_SKINTONES] = "Each player's face in his own skin tone (the roster set's skin.csv; the 1993-94 rosters a short list of their own), on the rink and in the face-off close-up, as NHL 94 Rewind has its players. Off: every player in the team's one skin colour, as the cartridge. Drawn only: play is unchanged.";
         game_help[CD_BTNICONS] = "The buttons the game's screens show (the instant replay's panel and its options, the line change box, name entry, the roster's Switch Teams): the Genesis pad's, a PlayStation's or an Xbox's, by position (A is Square / X, B Cross / A, C Circle / B, Start Options / Menu). Auto: as the pad last pressed (a keyboard or a Sega pad: Genesis). Drawn only: play is unchanged.";
         game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). League's: as the roster set's format.ini says (rink cartridge, solid or modern; the cartridge's where it says nothing). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
@@ -1760,6 +1765,7 @@ static void game_page_init(void)
     pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
     pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (League's in every preset: the cartridge's markings unless the set's format.ini says) */
+    pv[0][CD_SKINTONES] = pv[1][CD_SKINTONES] = 0; pv[2][CD_SKINTONES] = 1;   /* (each player's own skin: on in Recommended, Abdul 2026-12-12) */
     pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */
     pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (League's in every preset: the cartridge's rink unless the roster set's format.ini says arenas) */
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
@@ -1963,7 +1969,7 @@ static void game_page_init(void)
         { CD_N4WVAL + 34, 1, "n4w-penalties" }, { CD_N4WVAL + 35, 1, "n4w-scoring" },
         { CD_N4WVAL + 36, 1, "n4w-league" }, { CD_N4WVAL + 37, 1, "n4w-league" },
         { CD_WHITEICE, 3, "rink-ice" }, { CD_RINKLINES, 3, "rink-ice" }, { CD_ARENAS, 3, "rink-ice" }, { CD_BENCHFLOOR, 3, "rink-ice" },
-        { CD_PCSPRITES, 3, "rink-players" }, { CD_BENCHSTAFF, 3, "rink-players" }, { CD_FACEOFFPC, 3, "rink-players" }, { CD_PCPHOTOS, 3, "rink-players" },
+        { CD_PCSPRITES, 3, "rink-players" }, { CD_BENCHSTAFF, 3, "rink-players" }, { CD_FACEOFFPC, 3, "rink-players" }, { CD_SKINTONES, 3, "rink-players" }, { CD_PCPHOTOS, 3, "rink-players" },
         { CD_WIDESCREEN, 3, "rink-screen" },
         { CD_TICKER, 4, "scoreboard" }, { CD_SCORE92, 4, "scoreboard" }, { CD_BOX, 4, "scoreboard" },
         { CD_MUSIC, 5, "sound-music" }, { CD_ORGAN, 5, "sound-music" },

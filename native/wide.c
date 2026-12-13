@@ -21,6 +21,7 @@
 #include "wide.h"
 #include "whiteice.h"
 #include "benchfloor.h"
+#include "skintone.h"
 #include "benchstaff.h"
 #include "rinklines.h"
 #include "btnicons.h"
@@ -569,6 +570,7 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         rinklines_cols(v, out + M, opitch, w, w + M, h, 0, pclayers_rgb, pclayers_faded);
     }
     if (replay) ext_sides(1, v, out, opitch, M, w, h);     /* (an extension's layers past the edges: native/ext.h) */
+    if (replay && skintone_port_draws()) skintone_sides(v, out, opitch, M, M, w, h);   /* (the men's faces past the edges: skintone.c) */
     if (replay) {                                            /* (the benches' and boxes' floors past the edges too, over an extension's men:
                                                               *  the reverse angle's as well, benchfloor.c turns its rectangles) */
         benchfloor_cols(v, out + M, opitch, -M, 0, h, 0, pclayers_rgb, pclayers_faded);

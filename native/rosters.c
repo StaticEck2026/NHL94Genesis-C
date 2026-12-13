@@ -72,6 +72,7 @@
 #include <sys/stat.h>
 #include "native.h"
 #include "ext.h"
+#include "skintone.h"
 #include "rosters.h"
 #include "game.h"
 #include "rules.h"
@@ -2203,6 +2204,7 @@ static void use_cartridge(void)
     now.hash = 0;
     art_map_make();
     classic_ice("1992-93");                               /* (the cartridge's season) */
+    skintone_rosters();                                   /* (each player's skin tone: skintone.c) */
     ext_rosters_used();                                   /* (an extension's: native/ext.h) */
 }
 
@@ -2247,6 +2249,7 @@ static void use_built(struct built *B, const char *dir, const char *name)
     B->tables = NULL;
     art_map_make();
     if (!extra.full && is_builtin(dir)) classic_ice(builtin_of(dir) ? "1993-94" : "1992-93");   /* (the Sega CD's: the cartridge's season) */
+    skintone_rosters();                                   /* (each player's skin tone: skintone.c) */
     ext_rosters_used();                                   /* (an extension's: native/ext.h) */
 }
 

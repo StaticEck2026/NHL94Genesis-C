@@ -14,7 +14,8 @@ option alone off. Where the two pictures differ is where the option draws. The g
 Then, for each option:
 
   seen      it draws in every view (or its entry says why it has nothing to draw there: "not": {view: reason}; a key
-            "view 4:3" or "view 16:9" says it for that shape of picture alone);
+            "view 4:3" or "view 16:9" says it for that shape of picture alone; "small": {view: reason} for a view where it
+            draws so few pixels that whether it reaches the count depends on the sprites in use);
   fades     while a view fades in or out it still draws (a frame part way: at least FADE of its steady amount), and what of
             it stands out from the picture beside it still does (something see-through simply not drawn still "differs"
             from the cartridge's solid one, so differing is not enough);
@@ -80,6 +81,10 @@ FEATURES = [
              'reverse fades': "the widened bench's dark stairs at the screen's foot: black on the cartridge too mid-fade"}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
     {'name': 'face-off close-up', 'on': ['--rule', 'faceoff_pc=1'], 'keys': ['faceoff_pc'],   # (the big
      'not': {v: 'no face-off close-up there (only in play, at a face off)' for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  players in their jerseys: needs the pcs data)
+    {'name': 'skin tones', 'on': ['--skin-tones-test', '3'], 'keys': ['skin_tones'],   # (every man's face in tone 3: native/skintone.c)
+     'not': {'pause': "a face is a few pixels and this check's pause screen has no man on its side-on rink (the Zamboni)",
+            },
+     'small': {'penalty': "drawn: the penalty screen's one fallen man, 12 pixels of face with the cartridge's sprites, 28 with PC sprites"}},
     {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
      'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/icefull.c)
     {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
@@ -394,6 +399,10 @@ def judge(feat, s43, s169):
         for w in VIEWS:
             n, top = per(s, w, 'steady'), most(s, w)
             k = w + ' ' + asp if w + ' ' + asp in no else w   # (a reason for one shape of picture alone: "play 4:3")
+            sm = feat.get('small', {})
+            if k in sm and top is not None:   # (drawn, but so few pixels that the count depends on the sprites in use: either is right)
+                out[asp, w] = ('OK' if top >= MIN else 'n/a', sm[k] + ' (%d px)' % top)
+                continue
             if k in no:
                 out[asp, w] = ('n/a', no[k]) if not top or top < MIN else ('FAIL', 'drawn (%d px in a frame) where FEATURES says it has nothing to draw: take the "not" out' % top)
                 continue

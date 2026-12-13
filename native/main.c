@@ -101,6 +101,7 @@
 #include "mixbus.h"
 #include "whiteice.h"
 #include "benchfloor.h"
+#include "skintone.h"
 #include "rinklines.h"
 #include "btnicons.h"
 #include "frame.h"
@@ -1229,6 +1230,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--ice-line")) logocolor_ice_line(1);   /* (its Centre red line: Realistic) */
         else if (!strcmp(argv[i], "--full-logos")) logocolor_set(1);   /* (the Game page's Full-colour logos) */
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
+        else if (!strcmp(argv[i], "--skin-tones")) skintone_set(1);   /* (the Game page's Skin tones) */
+        else if (!strcmp(argv[i], "--skin-tones-test") && i + 1 < argc) { skintone_set(1); skintone_test(atoi(argv[++i])); }   /* (tests: every man in that tone) */
         else if (!strcmp(argv[i], "--rink-lines") && i + 1 < argc) rinklines_set(atoi(argv[++i]));   /* (the Game page's Rink lines: 1 solid, 2 today's) */
         else if (!strcmp(argv[i], "--button-icons") && i + 1 < argc) btnicons_set(atoi(argv[++i]));   /* (the Game page's Button icons: 1 PlayStation, 2 Xbox, 3 Auto) */
         else if (!strcmp(argv[i], "--segacd-music")) { segacd_on = 1; segacd_set_music(1); }

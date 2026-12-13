@@ -210,8 +210,14 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   player wears his jersey's crest (the league's logo for that jersey, turned to the chest), as the NHL 94 Genesis ROM's
   `pcsfaceoff` mod draws them (`mods/pcsprites.c` pcs_fo_men: the data's `pcsfo.bin`, `pcsfocr.bin`, `pcsfomap.bin`,
   `pcsfopak.bin`; a pcs folder without them draws the cartridge's). Each taker's tiles are put in his own template as checkfo
-  draws him; when both shoot the same way, the visitor's frame goes in the other hand's unused chars. A game rule; off in
-  Cartridge and Sega CD, on in Recommended. Headless: `--rule faceoff_pc=1`.
+  draws him; when both shoot the same way, the visitor's frame goes in the other hand's unused chars. With the data's
+  `pcsfolog.bin` (each pixel's part and shade) and `pcsfojt.bin` (per jersey, each part's nearest colour among that jersey's own),
+  every jersey gets its own colours even where several share a template. The referee keeps the cartridge's colours. A game rule;
+  off in Cartridge and Sega CD, on in Recommended. Headless: `--rule faceoff_pc=1`.
+- **Skin tones**: each player's face and hands in his own skin tone (the cartridge's or one of 4 others, two colours each; a roster set's own
+  `skin.csv` where it has one), on the
+  rink, the bench, the penalty box and the face-off close-up, with the cartridge's or the PC sprites (native/skintone.c). Off in
+  Cartridge and Sega CD, on in Recommended. Headless: `--skin-tones`, `--skin-tones-test N` (every player in tone N).
 - **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
