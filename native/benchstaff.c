@@ -50,11 +50,11 @@ static const uint8_t LOOK[LOOKS][13] = {
 };
 /* the backup goalie over the cartridge's last bench man (rinkArt.js GOALIE_GEN): bench rows 8-11, 16 x 32, facing the ice of
  * the forward rink (x 0 the bench's back), a jersey palette slot a pixel ('.' the bench as it is). From his row 12 down the
- * cartridge's painted men are cleared first (their seat's slot 14 and the last cell's ice-side edge kept); his toe stays behind
+ * cartridge's painted men are cleared first (their seat's slot 14 kept; the last cell's ice-side edge, the cartridge's last man's skate in front of the pad, goes too); his toe stays behind
  * the bench's end (the last row's back cell is the rink's own line) */
 static const char *const GOALIE[32] = {
-    "................", "................", "....AACCA.......", "....AACCC.......", "CCCBAAAAAAA.....", "CCDA222726......",
-    "BDAA227676......", "CDAAA2777.......", "CBDAAAAA........", "CCBDDAAAA.......", "CCCCBDDDD.......", "CCCBDBCCC22.....",
+    "................", "................", "....AACCA.......", "....AACCC.......", "CCCBAAAAAAA.....", "CC9A222726......",
+    "B9AA227676......", "C9AAA2777.......", "CB9AAAAA........", "CCB99AAAA.......", "CCCCB9999.......", "CCCBDBCCC22.....",
     "CCBDADCCB22.....", "CBDBDADB........", "ABACBDA.........", "AACCCCB.........", "33BCCCCD........", "4338A8CAC.......",
     "AA438CCACC......", "44A49CCCACC.....", "334C49CCCAC8....", "..44489CCC89....", ".....AA9C8C4....", ".....8CA8C49....",
     ".....CA88C48....", ".....8A8C49.....", ".....C88C88.....", ".....2AC48......", ".....228CC8.....", ".....222888.....",
@@ -108,7 +108,7 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
                 char ch = GOALIE[gy][gx];
                 uint32_t c;
                 if (ch != '.') c = colour(v, line << 4 | (ch <= '9' ? ch - '0' : ch - 'A' + 10), want_of);
-                else if (gy >= 12 && !(slot == 14 || (gy >= 24 && gx >= 12 && (slot == 1 || slot == 2 || slot == 3 || slot == 15)))) {
+                else if (gy >= 12 && slot != 14) {
                     uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
                     c = floor ? floor : colour(v, backdrop, want_of);
                 } else continue;
