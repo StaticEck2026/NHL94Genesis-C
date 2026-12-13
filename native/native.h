@@ -169,6 +169,9 @@ uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0);   /* cl
 int rosters_jerseys(uint16_t team);
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]);   /* the roster set's fourth forward line (lines.csv F4: LW C RW, slot + 1), 1 when whole */
 const char *rosters_jersey_name(uint16_t team, int k);
+/* rosters_set_other_seasons: each team's alternates go on with its jerseys from the other roster set folders beside this one (the
+ * Jersey library's "any season"), named with their season; read when a roster set is built (the picture's only) */
+void rosters_set_other_seasons(int on);
 int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
                                                                      * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);

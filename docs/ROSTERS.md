@@ -292,6 +292,13 @@ Alternate 2 ...). They are there for an extension that offers jersey choices on 
 (edge, shade, main), 8 and 9 the stripes (shade, main), 10 the second stripe, 11-13 the jersey (light, main, dark);
 0-2, 6, 7, 14 and 15 are the helmet's edge, skin, stick and shadow, best left as the art team's.
 
+Other seasons' jerseys: with `rosters_set_other_seasons` on (an extension's row: "Alternate jerseys, any season"), a team's
+alternates go on with its jerseys from the other roster set folders beside this one (the rosters folder; newest `order`
+first) that this set does not already have: a jersey with both a `colours.csv` and a `pcjerseys.csv` row, every PC colour
+more than 6 (of 255) from each of the team's own in some channel (or other cartridge colours, where the team has no PC ones),
+up to 8 alternates in all. Each is named with its season, from that set's `rosters.ini` name ("Away 2025-26"), and takes
+that set's crest (`art/logos/dark/ABBR.png`, or `ABBR_altN.png` for its alternate). The picture's only, as alternates are.
+
 ### pcjerseys.csv
 
 The jerseys for the Game page's **PC sprites** (NHL 95 PC's skaters): a row a jersey, `team`, `jersey` (`home`,
