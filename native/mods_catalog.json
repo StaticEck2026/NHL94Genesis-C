@@ -1,5 +1,5 @@
 {
- "about": "Made by NHL94Genesis tools/catalog.js (npm run catalog) from mods/*/mod.json, mods/sections.json and mods/presets.json: do not edit. The one mod list for npm run mods, the NHL9X Studio, the native port and NHL Classic.",
+ "about": "Made by NHL94Genesis tools/catalog.js (npm run catalog) from every mod.json under mods/ (mods/*/ and the families mods/nose4web/*/, mods/segacd/*/), mods/sections.json and mods/presets.json: do not edit. The one mod list for npm run mods, the NHL9X Studio, the native port and NHL Classic.",
  "sections": [
   {
    "id": "rosters",
@@ -2091,7 +2091,7 @@
  "groups": [
   {
    "name": "nose4web",
-   "title": "NOSE4Web fixes",
+   "title": "NOSE4Web recommended fixes",
    "section": "cartbugs",
    "mods": [
     "nose4webaggression",
