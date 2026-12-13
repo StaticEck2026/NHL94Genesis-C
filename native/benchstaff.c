@@ -50,7 +50,7 @@ static const uint8_t LOOK[LOOKS][13] = {
 };
 /* the backup goalie over the cartridge's last bench man (rinkArt.js GOALIE_GEN): bench rows 8-11, 16 x 32, facing the ice of
  * the forward rink (x 0 the bench's back), a jersey palette slot a pixel ('.' the bench as it is). From his row 12 down the
- * cartridge's painted men are cleared first (their seat's slot 14 and the last cell's ice-side edge kept); his toe stays behind
+ * cartridge's painted men are cleared first (their seat's slot 14 kept; the last cell's ice-side edge, the cartridge's last man's skate in front of the pad, goes too); his toe stays behind
  * the bench's end (the last row's back cell is the rink's own line) */
 static const char *const GOALIE[32] = {
     "................", "................", "....AACCA.......", "....AACCC.......", "CCCBAAAAAAA.....", "CCDA222726......",
@@ -108,7 +108,7 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
                 char ch = GOALIE[gy][gx];
                 uint32_t c;
                 if (ch != '.') c = colour(v, line << 4 | (ch <= '9' ? ch - '0' : ch - 'A' + 10), want_of);
-                else if (gy >= 12 && !(slot == 14 || (gy >= 24 && gx >= 12 && (slot == 1 || slot == 2 || slot == 3 || slot == 15)))) {
+                else if (gy >= 12 && slot != 14) {
                     uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
                     c = floor ? floor : colour(v, backdrop, want_of);
                 } else continue;
