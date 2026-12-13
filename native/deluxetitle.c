@@ -36,7 +36,15 @@ static struct { int active; uint16_t v0; long full; int t; } T;
 
 /* with the Deluxe Edition the attract mode's High Score Productions page is gone, as in the ROM's deluxetitle mod (its
  * HiScoreScreen only returns; the Deluxe credits name them): ui.c HiScoreScreen's host hook, as if the page ran to its end */
-void deluxetitle_set(int v) { on = v != 0; hiscore_skip_hook = on ? deluxetitle_on : NULL; title_credits_hook = on ? credits_hook : NULL; }
+static int era_now(void);
+static int strip_on(void) { return on && era_now() == 0; }   /* (the 1993-94 title's credits strip, title.c title_strip_credits) */
+void deluxetitle_set(int v)
+{
+    on = v != 0;
+    hiscore_skip_hook = on ? deluxetitle_on : NULL;
+    title_credits_hook = on ? credits_hook : NULL;
+    title_strip_hook = on ? strip_on : NULL;
+}
 int deluxetitle_on(void) { return on; }
 
 static void layer_free(layer *l) { free(l->px); l->px = NULL; l->w = l->h = 0; }
@@ -258,6 +266,8 @@ int deluxetitle_present(const mdrt_vdp *v, uint32_t *out, int opitch, int w, int
         line_over(&A.top, y, vt, pic + (long)y * W * 3);
         line_over(&A.lock, y, vk, pic + (long)y * W * 3);
     }
+    if (title_strip_y < H)                                /* the strip: the VDP's shadow, half each colour, under the credits */
+        for (long i = (long)(title_strip_y < 0 ? 0 : title_strip_y) * W * 3; i < (long)W * H * 3; i++) pic[i] *= 0.5f;
     if (title) credits(v, pic, W);
     int fade = fade_of(v);
     for (int y = 0; y < H; y++)
