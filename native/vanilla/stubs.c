@@ -33,6 +33,7 @@ void rosters_next(const char *dir) { (void)dir; }
 int rosters_next_is_cartridge(void) { return 1; }
 void rosters_power_on(void) { rom_art = NULL; rom_limit = ROM_SIZE; rosters_retail(); }   /* (the teams' tables read from the cartridge) */
 const char *rosters_sram(const char *base) { return base; }
+const char *rosters_dir(void) { return ""; }                                                 /* (the cartridge's: skintone.c) */
 int rosters_check(const char *dir, int describe) { (void)dir; (void)describe; return -1; }
 int rosters_export(const char *dir) { (void)dir; return -1; }
 int rosters_export_from(const char *from, const char *dir) { (void)from; (void)dir; return -1; }

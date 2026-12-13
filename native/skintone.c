@@ -93,7 +93,7 @@ void skintone_rosters(void)
 {
     int next = !__atomic_load_n(&cur, __ATOMIC_ACQUIRE);
     memset(tone_now[next], 0, sizeof tone_now[next]);
-    struct row *R;
+    struct row *R = NULL;
     int n = read_csv(rosters_dir(), &R);
     for (int t = 0; t < ROSTERS_MAX; t++) {
         const struct RosterTeam *rt = &roster_team[t];
