@@ -1,0 +1,200 @@
+/* The NHL 94 Deluxe Edition title (deluxetitle.h): the Title page row's Deluxe Edition, as the NHL 94 Genesis ROM's deluxetitle mod
+ * shows it on a cartridge, here in full colour at square pixels (299 x 224 in 4:3, 398 x 224 in 16:9) while the cartridge's own
+ * title runs (src/title.c TitleScreen: its song, credits, timing and Start are the game's, untouched; nothing here touches the game).
+ *
+ * The picture is three layers made from Abdul's master art (not in this repo: the deluxe-title folder beside the program, or
+ * DELUXE_TITLE_DIR, with 1993-94/ and current/ in it, each native-<4x3|16x9>-{photo,top,lockup}.png): the photo, the top logos
+ * and the lock-up, each logo layer with its own shadow in its alpha. The logos slide in as the cartridge brings in its shield,
+ * NHLPA logo and title: after $50 frames, 20 game pixels a frame (scaled to the picture), the top logos from the left (each line
+ * starting -640 - (line + 1) / 2 out), the lock-up from the right (256 + 4 a line below its top), at sub-pixel positions. The era
+ * is the roster set's: the cartridge's (and any set of 28 teams or fewer) 1993-94, a set with more teams the current one.
+ *
+ * The credits are the cartridge's, read from plane A (its small font's tiles where the title put them), each character drawn at
+ * its own pixels at its column's place, in white with a black shadow. The game's fades go through it (the colour RAM against
+ * the fade's target). */
+#include "deluxetitle.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <SDL.h>
+#include "mdrt/vdp.h"
+#include "mdrt/png.h"
+#include "game.h"
+#include "native.h"
+#include "symbols_gen.h"
+
+enum { H = 224, MAXW = 398 };
+typedef struct { int w, h; float *px; } layer;          /* premultiplied RGBA, 0-1 */
+static struct { int loaded, era, wide; layer photo, top, lock; int lock_top; } A;
+static int on;
+static struct { int active; uint16_t v0; long full; int t; } T;
+
+void deluxetitle_set(int v) { on = v != 0; }
+int deluxetitle_on(void) { return on; }
+
+static void layer_free(layer *l) { free(l->px); l->px = NULL; l->w = l->h = 0; }
+static int layer_load(const char *dir, const char *name, layer *l)
+{
+    char path[1024];
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    mdrt_png p;
+    if (art_load(path, &p, 0, H) != 1) return -1;
+    l->w = p.width; l->h = p.height;
+    l->px = malloc((size_t)l->w * l->h * 4 * sizeof(float));
+    if (!l->px) { mdrt_png_free(&p); return -1; }
+    for (long i = 0; i < (long)l->w * l->h; i++) {
+        uint32_t c = p.rgba[i];
+        float a = (float)(c >> 24) / 255.0f;
+        l->px[i * 4] = (float)((c >> 16) & 255) / 255.0f * a;
+        l->px[i * 4 + 1] = (float)((c >> 8) & 255) / 255.0f * a;
+        l->px[i * 4 + 2] = (float)(c & 255) / 255.0f * a;
+        l->px[i * 4 + 3] = a;
+    }
+    mdrt_png_free(&p);
+    return 0;
+}
+
+/* the roster set's era: 1 current (a set of more than 28 teams), 0 1993-94 (the cartridge's) */
+static int era_now(void)
+{
+    const char *d = rosters_dir();
+    if (!d || !*d) return 0;
+    char path[1024];
+    snprintf(path, sizeof path, "%s/teams.csv", d);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[512];
+    int rows = 0;
+    while (fgets(line, sizeof line, f)) if (line[0] != '#' && line[0] != '\n' && line[0] != '\r') rows++;
+    fclose(f);
+    return rows - 1 > 28;
+}
+
+static int load(int era, int wide)
+{
+    if (A.loaded && A.era == era && A.wide == wide) return A.loaded > 0;
+    layer_free(&A.photo); layer_free(&A.top); layer_free(&A.lock);
+    A.era = era; A.wide = wide; A.loaded = -1;
+    char dir[1024];
+    const char *env = getenv("DELUXE_TITLE_DIR");
+    char *base = SDL_GetBasePath();
+    if (env && *env) snprintf(dir, sizeof dir, "%s/%s", env, era ? "current" : "1993-94");
+    else snprintf(dir, sizeof dir, "%sdeluxe-title/%s", base ? base : "", era ? "current" : "1993-94");
+    SDL_free(base);
+    const char *asp = wide ? "16x9" : "4x3";
+    char n1[64], n2[64], n3[64];
+    snprintf(n1, sizeof n1, "native-%s-photo.png", asp);
+    snprintf(n2, sizeof n2, "native-%s-top.png", asp);
+    snprintf(n3, sizeof n3, "native-%s-lockup.png", asp);
+    if (layer_load(dir, n1, &A.photo) || layer_load(dir, n2, &A.top) || layer_load(dir, n3, &A.lock)
+        || A.photo.w > MAXW || A.top.w != A.photo.w || A.lock.w != A.photo.w) {
+        static int said;
+        if (!said++) fprintf(stderr, "deluxetitle: no Deluxe Edition title art in %s (the cartridge's title instead)\n", dir);
+        return 0;
+    }
+    A.lock_top = 0;                                         /* (the lock-up's first line: where its rows' steps start) */
+    for (int y = 0; y < H && !A.lock_top; y++)
+        for (int x = 0; x < A.lock.w; x++) if (A.lock.px[((long)y * A.lock.w + x) * 4 + 3] >= 2.0f / 255.0f) { A.lock_top = y ? y : 1; break; }
+    A.loaded = 1;
+    return 1;
+}
+
+int deluxetitle_ready(void) { return on && A.loaded > 0; }
+
+/* a layer's line y moved right by s pixels (fractional: between two pixels), over dst */
+static void line_over(const layer *l, int y, float s, float *dst)
+{
+    int w = l->w;
+    const float *row = l->px + (long)y * w * 4;
+    for (int x = 0; x < w; x++) {
+        float sx = (float)x - s;
+        int i0 = (int)SDL_floorf(sx);
+        float f = sx - (float)i0;
+        float c[4] = { 0, 0, 0, 0 };
+        if (i0 >= 0 && i0 < w) for (int k = 0; k < 4; k++) c[k] += row[i0 * 4 + k] * (1 - f);
+        if (i0 + 1 >= 0 && i0 + 1 < w) for (int k = 0; k < 4; k++) c[k] += row[(i0 + 1) * 4 + k] * f;
+        if (c[3] <= 0) continue;
+        float *d = dst + x * 3;
+        for (int k = 0; k < 3; k++) d[k] = d[k] * (1 - c[3]) + c[k];
+    }
+}
+
+/* the fade, 0-256: the colour RAM against the fade's target (a fade out's target is black: the brightest seen stands for full) */
+static int fade_of(const mdrt_vdp *v)
+{
+    long now = 0, want = 0;
+    for (int i = 0; i < 64; i++) {
+        uint16_t c = v->s.cram[i], t = g.palfadenew[i];
+        now += (c >> 1 & 7) + (c >> 5 & 7) + (c >> 9 & 7);
+        want += (t >> 1 & 7) + (t >> 5 & 7) + (t >> 9 & 7);
+    }
+    if (want > T.full) T.full = want;
+    if (T.full <= 0) return 256;
+    long f = now * 256 / T.full;
+    return f > 256 ? 256 : (int)f;
+}
+
+/* the credits: plane A's cells on the lines under the picture (the window covers lines 0-183), each character's tile at its own
+ * pixels at its column's place: colour 13 (the face) white, 1 (its shadow) black */
+static void credits(const mdrt_vdp *v, float *pic, int W)
+{
+    uint16_t base = 0xC000;                                 /* (title.c screen_layout: plane A at $C000, 128 cells a row) */
+    int vs = (int16_t)g.Vscroll;
+    float kx = A.wide ? (float)W / 320.0f : (float)W / 256.0f;   /* (4:3: the picture's 256 columns across W; 16:9: the middle 256 of 320) */
+    float x0 = A.wide ? (float)W * 32.0f / 320.0f : 0.0f;
+    for (int y = 184; y < H; y++) {
+        int py = (y + vs) & 255, row = py >> 3, ty = py & 7;
+        for (int col = 0; col < 32; col++) {
+            uint32_t a = base + (uint32_t)(row * 128 + col) * 2;
+            uint16_t e = (uint16_t)(v->s.vram[a & 0xFFFF] << 8 | v->s.vram[(a + 1) & 0xFFFF]);
+            int tile = e & 0x7FF;
+            if (!tile || tile == 0x7FF) continue;
+            const uint8_t *t = &v->s.vram[tile * 32 + ty * 4];
+            int cx = (int)(x0 + (float)col * 8.0f * kx + 0.5f);
+            for (int k = 0; k < 8; k++) {
+                int ix = t[k >> 1] >> (k & 1 ? 0 : 4) & 15, ox = cx + k;
+                if ((ix != 13 && ix != 1) || ox < 0 || ox >= W) continue;
+                float *d = pic + ((long)y * W + ox) * 3;
+                d[0] = d[1] = d[2] = ix == 13 ? 1.0f : 0.0f;
+            }
+        }
+    }
+}
+
+int deluxetitle_present(const mdrt_vdp *v, uint32_t *out, int opitch, int w, int h, int wide)
+{
+    if (!on || mdrt_vdp_width(v) != 256 || h != H || (g.VBint != SYM_VBlank_TitleScreen && !T.active)) { T.active = 0; return w; }
+                                                          /* (once up it stays through the cartridge's fade out after Start, until the
+                                                           * next screen's width) */
+    if (!load(era_now(), wide)) return w;
+    int title = g.VBint == SYM_VBlank_TitleScreen;
+    if (!T.active) { T.active = 1; T.v0 = g.Vcount; T.full = 0; T.t = 0; }
+    if (title) T.t = (uint16_t)(g.Vcount - T.v0);
+    int steps = T.t - 0x50;                                 /* (the line scroll's first step after $50 frames, then one a frame) */
+    if (steps < 0) steps = 0;
+    int W = A.photo.w;
+    static float pic[H * MAXW * 3];
+    for (long i = 0; i < (long)W * H; i++) for (int k = 0; k < 3; k++) pic[i * 3 + k] = A.photo.px[i * 4 + k];
+    float kx = (float)W / 256.0f;
+    for (int y = 0; y < H; y++) {
+        float vt = -(640.0f + (float)((y + 1) / 2)) * kx + 20.0f * kx * (float)steps;
+        if (vt > 0) vt = 0;
+        float vk = (256.0f + 4.0f * (float)(y > A.lock_top ? y - A.lock_top : 0)) * kx - 20.0f * kx * (float)steps;
+        if (vk < 0) vk = 0;
+        line_over(&A.top, y, vt, pic + (long)y * W * 3);
+        line_over(&A.lock, y, vk, pic + (long)y * W * 3);
+    }
+    if (title) credits(v, pic, W);
+    int fade = fade_of(v);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            const float *s = pic + ((long)y * W + x) * 3;
+            uint32_t c = 0xFF000000u;
+            for (int k = 0; k < 3; k++) {
+                int b = (int)(s[k] * 255.0f + 0.5f) * fade / 256;
+                c |= (uint32_t)(b < 0 ? 0 : b > 255 ? 255 : b) << (16 - 8 * k);
+            }
+            out[(long)y * opitch + x] = c;
+        }
+    return W;
+}

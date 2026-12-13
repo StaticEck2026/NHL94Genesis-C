@@ -256,6 +256,37 @@
    }
   },
   {
+   "name": "deluxetitle",
+   "title": "NHL 94 Deluxe Edition title",
+   "section": "scoreboard",
+   "source": "Abdul's Deluxe Edition art (not in this repo: DELUXE_TITLE_DIR); the cartridge's swipe-in",
+   "code": "DELUXE",
+   "recommended": true,
+   "settings": [
+    {
+     "env": "DELUXE_ERA",
+     "title": "Era",
+     "choices": [
+      {
+       "value": "",
+       "title": "Auto"
+      },
+      {
+       "value": "1993-94",
+       "title": "1993-94"
+      },
+      {
+       "value": "current",
+       "title": "Current"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "droppass",
    "title": "Drop pass (NHL 95)",
    "section": "moves",
@@ -2139,6 +2170,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "deluxetitle",
     "msu",
     "organ",
     "segacd-ealogo",
@@ -2192,6 +2224,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "deluxetitle",
     "msu",
     "organ",
     "segacd-ealogo",

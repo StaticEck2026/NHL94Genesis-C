@@ -53,6 +53,7 @@
 #include "btnicons.h"
 #include "rom.h"
 #include "cardcolor.h"
+#include "deluxetitle.h"
 #include "wide.h"
 #include "square.h"
 #include "compose.h"
@@ -427,6 +428,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     else if (F.wide) w = wide_frame(vdp, pic, w, h, 320, F.picture, WIDE_MAX_W, cd);   /* (the sides: wide.c) */
     else if (!cd && native_net_on() && (wide_rink_frame(w) || wide_hor_frame(w))) w = wide_crop(mdrt_get_vdp(F.m), pic, h, 320, F.picture, WIDE_MAX_W);   /* (a 16:9 player's wide rink, here 4:3) */
     else for (int y = 0; y < h; y++) memcpy(F.picture + y * WIDE_MAX_W, pic + y * 320, (size_t)w * 4);
+    if (!square && !cd) w = deluxetitle_present(vdp, F.picture, WIDE_MAX_W, w, h, F.wide);   /* (the Title page's Deluxe Edition: deluxetitle.c) */
     w = ext_present(vdp, F.picture, WIDE_MAX_W, w, h, F.wide);   /* (an extension's screens over the whole picture: native/ext.h) */
     {   /* a new picture width (the 320-wide screens and the 256-wide ones, or the wide rink's: the window's shape changes): the old picture
          * fades out first, then black while the game's own picture is still fading out (no flash of it back), then the new one fades in,
@@ -1288,7 +1290,15 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_CROWD || index == CD_CROWD_CARTVOL || index == CD_CROWD_CD || index == CD_CROWD_CDVOL || index == CD_ORGAN) { crowd_apply(); more_changed(index, value); return; }
     if (index == CD_VOICE) { segacd_set_voice(value); return; }
     if (index == CD_SCREENS) { segacd_set_screens(value); return; }
-    if (index == CD_TITLE) { segacd_set_title(value); more_changed(index, value); return; }   /* (the cartridge's or the disc's; an extension's after) */
+    if (index == CD_TITLE) {                              /* (the cartridge's, the disc's or the Deluxe Edition's; an extension's after) */
+        int ext = 0;
+        for (int k = 0; k < more_n; k++) ext |= more_idx[k] == CD_TITLE;
+        segacd_set_title(value == 1 ? 1 : 0);
+        deluxetitle_set(!ext && value == 2);              /* (an extension's own choices in place of ours: its 2 is its own) */
+        if (ext) segacd_set_title(value);
+        more_changed(index, value);
+        return;
+    }
     if (index == CD_INTRO) { segacd_set_intro(value == 1); more_changed(index, value); return; }
     if (index == CD_DEDITHER) { SDL_AtomicSet(&cd_dedither, value); return; }
     if (index == CD_SMOOTH) { SDL_AtomicSet(&cd_smooth, value); return; }
@@ -1563,7 +1573,8 @@ static void game_page_init(void)
     static const char *const voice[3] = { "off", "speech only", "speech and music" };   /* (speech only: Ron Barr alone as on the disc) */
     cd_opts[CD_VOICE] = (ob_game_opt){ "cd_voice", "Ron Barr scouting voice", voice, 3, 0, 0, 3 };
     cd_opts[CD_SCREENS] = (ob_game_opt){ "cd_screens", "Opening screens", music, 2, 0, 0, 3 };
-    cd_opts[CD_TITLE] = (ob_game_opt){ "cd_title", "Title page", music, 2, 0, 0, 3 };   /* (an extension may give more choices: ext_more_rows) */
+    static const char *const title_from[3] = { "Cartridge", "Sega CD", "Deluxe Edition" };   /* (Deluxe Edition: the ROM's deluxetitle mod, native/deluxetitle.c) */
+    cd_opts[CD_TITLE] = (ob_game_opt){ "cd_title", "Title page", title_from, 3, 0, 0, 3 };   /* (an extension may give its own choices: ext_more_rows) */
     cd_opts[CD_INTRO] = (ob_game_opt){ "cd_intro", "Intro movie", cd_intro_from, 2, 0, 0, 3 };   /* (an extension may give more choices: ext_more_rows) */
     cd_opts[CD_DEDITHER] = (ob_game_opt){ "cd_dedither", "Movie de-dither", ob_postfx_names, OB_POSTFX_MODES, 0, 0, 3 };
     static const char *const smooth[2] = { "original", "30 fps" }, *const colour[2] = { "original", "enhanced" };
@@ -1653,7 +1664,7 @@ static void game_page_init(void)
         game_help[CD_ORGAN] = "Which music plays for the rink organ during a game. Genesis: the cartridge's FM songs, even with the Sega CD's music on. Sega CD: the disc's tracks of the same songs (the cartridge's where the disc has none). Genesis, Hammond: the cartridge's songs on a Hammond-style organ with an echo (each note again a third of a second later, softer, where the chip has a voice free), as the NHL 94 Genesis ROM's organ mod plays them.";
         game_help[CD_VOICE] = "Ron Barr's scouting lines from the disc; speech and music plays them over the scouting song.";
         game_help[CD_SCREENS] = "The opening screens: the cartridge's or the disc's.";
-        game_help[CD_TITLE] = "The title page: the cartridge's or the disc's.";
+        game_help[CD_TITLE] = "The title page. Cartridge: NHL Hockey '94's. Sega CD: the disc's (with the disc). Deluxe Edition: NHL 94 Deluxe Edition, its logos and lock-up sliding in with their shadows as the cartridge brings in its own, in full colour: the 1993-94 picture with the cartridge's rosters, today's with a current roster set (its art from the deluxe-title folder beside the program). The cartridge's credits roll under it. As the NHL 94 Genesis ROM's Deluxe Edition title mod. Drawn only: the title's song, timing and Start are the cartridge's.";
         game_help[CD_INTRO] = "The disc's opening movie before the title.";
         game_help[CD_SPLIT] = "A side by side demo of the intro movie: the left half as the disc plays it, the right half de-dithered, colour enhanced and at 30 fps.";
         game_help[CD_SFX] = "Which game's sound effects play. Cartridge: its own. Sega CD: the disc's.";
@@ -1786,6 +1797,7 @@ static void game_page_init(void)
     pv[0][CD_ROSTERMENU] = pv[1][CD_ROSTERMENU] = 0; pv[2][CD_ROSTERMENU] = 1;  /* (Abdul: on in Recommended only; the originals' menus as they were) */
     static const int disc_look[] = { CD_VOICE, CD_SCREENS, CD_TITLE, CD_INTRO, CD_SFX, CD_PHOTOS, CD_CAREER };
     for (size_t k = 0; k < sizeof disc_look / sizeof *disc_look; k++) pv[2][disc_look[k]] = 1;
+    pv[2][CD_TITLE] = 2;                                   /* (the Deluxe Edition title in Recommended, as both ROM Recommendeds: Abdul 2026-12-13) */
     pv[0][CD_CROWD] = pv[2][CD_CROWD] = 1; pv[1][CD_CROWD] = 0;                 /* (the cartridge's bed: on in Cartridge and Recommended, off on the Sega CD) */
     pv[0][CD_CROWD_CD] = 0; pv[1][CD_CROWD_CD] = 1; pv[2][CD_CROWD_CD] = 1;     /* (the disc's: on in Sega CD and Recommended) */
     for (int p = 0; p < 3; p++) pv[p][CD_CROWD_CARTVOL] = pv[p][CD_CROWD_CDVOL] = CROWD_VOL_100;   /* (100%) */
@@ -1856,7 +1868,7 @@ static void game_page_init(void)
         { "cd_password", "segacd-fourway-play-fix" }, { "cd_clear_shots", "segacd-settings-fix" },
         { "cd_colours", "segacd-colours" }, { "cd_sounds", "segacd-sounds" }, { "cd_songs", "segacd-songs" },
         { "cd_period_end", "segacd-periodend" }, { "cd_screens", "segacd-screens" }, { "cd_screens", "segacd-ealogo" },
-        { "cd_title", "segacd-screens" }, { "cd_photos", "segacd-photos" }, { "cd_music", "msu" }, { "rink_organ", "organ" },
+        { "cd_title", "segacd-screens" }, { "cd_title", "deluxetitle" }, { "cd_photos", "segacd-photos" }, { "cd_music", "msu" }, { "rink_organ", "organ" },
         { "fighting", "fight" }, { "fight_ratings", "fight" }, { "fake_shot", "fakeshot" }, { "drop_pass", "droppass" },
         { "ticker_highlights", "ticker" }, { "weight_fix", "nose4webweightfix" }, { "season_mode", "season" },
         { "shot_block", "shotblock" }, { "arena_rinks", "arenas" }, { "lines", "fourlines" }, { "cpu_opponent", "cpu" },

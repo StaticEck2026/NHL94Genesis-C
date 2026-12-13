@@ -54,6 +54,7 @@ static const mt_mod mt_mods[] = {
     { "benchstaff", "Coach and backup goalie on the bench", "rink-players", 1 },
     { "colourcards", "Colour player photos", "rink-players", 1 },
     { "cpu", "Smarter CPU opponent", "computer", 0 },
+    { "deluxetitle", "NHL 94 Deluxe Edition title", "scoreboard", 1 },
     { "droppass", "Drop pass (NHL 95)", "moves", 1 },
     { "expansion", "League from a roster set", "rosters", 0 },
     { "fakeshot", "Fake shot (NHL 95)", "moves", 1 },
