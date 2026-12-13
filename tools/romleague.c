@@ -420,3 +420,7 @@ int main(int argc, char **argv)
            rosters.playoff_teams, n >> 10, ROM_SIZE, here(), argv[3]);
     return 0;
 }
+
+/* rosters.c asks skintone.c for each player's skin tone after loading a set: the league tool draws nothing, so nothing to do */
+#include "skintone.h"
+void skintone_rosters(void) { }
