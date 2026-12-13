@@ -86,7 +86,7 @@ FEATURES = [
             },
      'small': {'penalty': "drawn: the penalty screen's one fallen man, 12 pixels of face with the cartridge's sprites, 28 with PC sprites"}},
     {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
-     'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/icefull.c)
+     'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/expansion/icefull.c)
     {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
      'not': {v: SIDE for v in ('play', 'pause', 'replay', 'reverse')}},
     {'name': 'button icons', 'on': ['--button-icons', '2'], 'keys': ['button_icons'],   # (the instant replay's panel and its options

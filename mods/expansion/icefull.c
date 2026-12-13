@@ -9,7 +9,7 @@
  * every rink map row the scroll code copies afterwards is pointed at that copy and gets the crest's cells of that row again (plane B
  * holds 32 of the rink's rows: writing every patch after every copy would draw the crest over the end zones).
  *
- * The cartridge's own crests (byte 0, 1: the crowd's colours, mods/crowdice.c) are never touched. */
+ * The cartridge's own crests (byte 0, 1: the crowd's colours, mods/expansion/crowdice.c) are never touched. */
 #include "game.h"
 #include "hal.h"
 #include "rom.h"

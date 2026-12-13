@@ -1,4 +1,4 @@
-/* RULE_PCSPRITES's host side (mods/pcsprites.c draws): where its data is, and the bus window it serves to the VDP's DMA.
+/* RULE_PCSPRITES's host side (mods/pcsprites/pcsprites.c draws): where its data is, and the bus window it serves to the VDP's DMA.
  *
  * The data is the NHL 94 Genesis ROM build's output/pcs folder (its mods/pcsprites, made by the jersey-templates scripts from
  * NHL 95 PC's pictures and the cartridge's sprites: never in this repository). It is looked for, in order:

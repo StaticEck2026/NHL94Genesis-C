@@ -293,13 +293,13 @@ int art_ice(const struct romsrc *s, int t, uint8_t *px, int *w, int *h, uint16_t
                                                             : cell_pixel(rink.tiles, rink.count, 0, word, x % 8, y % 8));
         }
     uint32_t b = rs32(s, s->table[RS_TeamList] + 4u * (uint32_t)t);   /* (its line in a game: the home team's colours) */
-    int line = gfx < s->size && s->b[gfx] == ART_ICE_CROWD ? 1 : rink.line;   /* (one in the crowd's colours: mods/crowdice.c) */
+    int line = gfx < s->size && s->b[gfx] == ART_ICE_CROWD ? 1 : rink.line;   /* (one in the crowd's colours: mods/expansion/crowdice.c) */
     for (int k = 0; k < 16; k++) pal[k] = line == 2 ? rs16(s, b + rs16(s, b + 2) + 2u * (uint32_t)k) : rs16(s, rink.pal + 32u * (uint32_t)line + 2u * (uint32_t)k);
     return 0;
 }
 
 /* 1 when p (a centre ice picture) is indexed and its palette is the crowd's line (the rink's line 1): the game draws it in that
- * line, not the home team's (mods/crowdice.c; its TeamGfxList picture's header says so: ART_ICE_CROWD) */
+ * line, not the home team's (mods/expansion/crowdice.c; its TeamGfxList picture's header says so: ART_ICE_CROWD) */
 int art_ice_crowd(const struct romsrc *s, const mdrt_png *p)
 {
     if (!p->index || p->colours < 16 || rink_of(s, &rink) < 0) return 0;

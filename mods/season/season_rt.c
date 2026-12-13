@@ -1,6 +1,6 @@
-/* The season code's machine (mods/season_cpu.h) and the cartridge routines it calls (season_gen.h R_<name>).
+/* The season code's machine (mods/season/season_cpu.h) and the cartridge routines it calls (season_gen.h R_<name>).
  *
- * The season code (mods/season_gen.c) is the SEASON=1 ROM's 68000 code, translated line for line. It reads and writes
+ * The season code (mods/season/season_gen.c) is the SEASON=1 ROM's 68000 code, translated line for line. It reads and writes
  * the machine by address: work RAM is the game's struct g (src/mem.h), save RAM and the VDP are the platform's (hal.h),
  * the cartridge is the port's ROM, the season's own data is season_gen.c's, and NHL 95's pictures come from the
  * player's NHL 95 ROM (native/rom95g.c), all at the addresses the generated code uses (SEASON_DELTA above the season
@@ -29,13 +29,13 @@ season_cpu S;
 static const uint8_t *rom95;                              /* (the NHL 95 ROM, or NULL) */
 static uint32_t rom95_size;
 const uint8_t *(*season_rom95_hook)(uint32_t *size);      /* (the host's: native/rom95g.c rom95g_image) */
-/* The league: the season of the cartridge's teams (26, mods/season_gen.c) or of a roster set's 32 (the LEAGUE=32 build,
- * mods/season32_gen.c, at its own addresses). Hooks name the season's routines by the first's SX_ addresses: with 32
+/* The league: the season of the cartridge's teams (26, mods/season/season_gen.c) or of a roster set's 32 (the LEAGUE=32 build,
+ * mods/season/season32_gen.c, at its own addresses). Hooks name the season's routines by the first's SX_ addresses: with 32
  * teams season_enter takes them to the second's (season32_sx). */
 int season_league = 26;
 uint32_t season_save_bytes(void) { return SQL(SaveMirrorBytes); }
 uint32_t season_linedata(void) { return SQL(SRLineData); }
-/* (a roster set whose format reads (format.ini, divisions.csv: mods/leaguefmt.c) plays the LEAGUE=32 season with its own
+/* (a roster set whose format reads (format.ini, divisions.csv: mods/season/leaguefmt.c) plays the LEAGUE=32 season with its own
  * team count, divisions and playoffs; one of 32 teams without them plays it as today's NHL) */
 void season_league_power_on(void)
 {
@@ -73,7 +73,7 @@ uint32_t season_sx(uint32_t sx)                             /* (a first-translat
 }
 const uint8_t *season_far(uint32_t addr)
 {
-    const uint8_t *t = season_teams_far(addr);          /* (a roster set's teams and schedule: mods/season_teams.c) */
+    const uint8_t *t = season_teams_far(addr);          /* (a roster set's teams and schedule: mods/season/season_teams.c) */
     if (t) return t;
     if (in26(addr) || in32(addr)) {
         const struct season_data *dt = in26(addr) ? season_data : season32_data;
@@ -118,7 +118,7 @@ uint8_t s_r8(uint32_t a)
         if (a >= 0xC00008) return vdp_hv8();
         bad("byte read of the VDP", a);
     }
-    const uint8_t *t = season_teams_far(a);              /* (a roster set's teams: mods/season_teams.c) */
+    const uint8_t *t = season_teams_far(a);              /* (a roster set's teams: mods/season/season_teams.c) */
     if (t) return *t;
     return rom_ptr(a)[0];
 }
@@ -406,7 +406,7 @@ void R_orjoy(void)                                        /* (d1 the presses of 
     f_logic(2, acc);
 }
 void R_nodiag(void) { uint16_t d1 = W(1); nodiag(&d1, W(3)); SETW(1, d1); }
-uint16_t season_press_once;                               /* (mods/season.h) */
+uint16_t season_press_once;                               /* (mods/season/season.h) */
 void R_ProcessInputWithRepeat(void)
 {
     uint16_t d1 = W(1);

@@ -27,7 +27,7 @@
 static char path[1100];                                   /* the file; empty: not kept (headless without --setup-options) */
 static uint16_t last[9];                                  /* what the file holds (written again only when it changes) */
 static int have_last;
-/* the Fighting line's choice (FightOpt: mods/fight.c, 0 On, 1 Off), kept as fighting= when the line is there (fighting on, the Game
+/* the Fighting line's choice (FightOpt: mods/fight/fight.c, 0 On, 1 Off), kept as fighting= when the line is there (fighting on, the Game
  * page's); -1 none in the file (a file from before: On) */
 static int fight_last = -1;
 #include "rules.h"

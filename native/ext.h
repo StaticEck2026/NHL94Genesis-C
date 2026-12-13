@@ -198,14 +198,14 @@ void ext_init(void);
 void ext_rosters_used(void);
 /* the setup options' file (out/setup.ini beside the program, or --setup-options): the extension keeps its own files beside it */
 void ext_setup_options(const char *file);
-/* season mode (src/rules.h RULE_SEASON): a place in the season's code (mods/season_gen.c, tools/season/season_xlat.py EXT_AT names
- * them): routine its SX_ address (mods/season_gen.h), at_return 0 before its first instruction, 1 at its rts (the season's registers as
- * it returns: mods/season_cpu.h S). The game's thread, the game waiting; the extension may run the season's routines (season_enter) or
+/* season mode (src/rules.h RULE_SEASON): a place in the season's code (mods/season/season_gen.c, tools/season/season_xlat.py EXT_AT names
+ * them): routine its SX_ address (mods/season/season_gen.h), at_return 0 before its first instruction, 1 at its rts (the season's registers as
+ * it returns: mods/season/season_cpu.h S). The game's thread, the game waiting; the extension may run the season's routines (season_enter) or
  * frames of its own (native_idle_frame). native_save_path(): the save RAM's file the game uses now (NULL: none, headless) */
 void ext_season_at(uint32_t routine, int at_return);
-/* a season mode chosen on the setup menu, as Start leaves it (mods/season_hooks.c season_setup_start; mode the menu's Play Mode, 5 Game
+/* a season mode chosen on the setup menu, as Start leaves it (mods/season/season_hooks.c season_setup_start; mode the menu's Play Mode, 5 Game
  * With Trades .. 11 Release Players): the extension may show its own screens first (a list of seasons) and put another season in save RAM
- * (then mods/season.h season_save_reread). The mode to go on with (the menu's own: mode), or -1 back to the setup menu. The game's thread */
+ * (then mods/season/season.h season_save_reread). The mode to go on with (the menu's own: mode), or -1 back to the setup menu. The game's thread */
 int ext_season_open(int mode);
 /* a computed call of the season's code (jsr (a0): a menu line's routine, from its jump table) about to be made: *addr the routine's
  * SX_ address (the league's translation). The extension may change *addr to call another routine, or return 1 when it has done the

@@ -60,7 +60,7 @@ uint16_t LoadHomeTeamGfx(uint16_t start)
 {
     uint32_t full;
     const uint8_t *h = ice_full_header(&full);
-    if (h) return ice_full_load(h, full, start);          /* (rules: a whole-circle centre ice, RULE_ICECREST: mods/icefull.c) */
+    if (h) return ice_full_load(h, full, start);          /* (rules: a whole-circle centre ice, RULE_ICECREST: mods/expansion/icefull.c) */
     uint32_t gfx = rosters_team(g.HomeTeam)->ice + 8;
     return pcs_load_home(gfx, (uint16_t)(start - 0x18));   /* (RULE_PCSPRITES: in the home template's slots; else DecompressGraphicsPlain) */
 }

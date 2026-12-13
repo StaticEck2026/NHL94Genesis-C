@@ -1,4 +1,4 @@
-/* Season mode (src/rules.h RULE_SEASON): the SEASON=1 ROM's season code (mods/season_gen.c) run by the port, and the
+/* Season mode (src/rules.h RULE_SEASON): the SEASON=1 ROM's season code (mods/season/season_gen.c) run by the port, and the
  * places the cartridge's code calls it (NHL94Genesis src: the IF SEASON=1 blocks). */
 #pragma once
 #include <stdint.h>
@@ -18,12 +18,12 @@ int season_addr(uint32_t a);                          /* (an address of either t
 uint32_t season_sx(uint32_t sx);
 /* a save RAM place or size of the league's (with season_equ_gen.h and season32_gen.h): SQL(SRLines) */
 #define SQL(n) (season_league == 32 ? SQ32_##n : SQ_##n)                      /* (a first-translation SX_ / SD_ address in the league's translation) */
-const uint8_t *season_teams_far(uint32_t a);          /* (mods/season_teams.c: TeamList and its records from the roster set) */
+const uint8_t *season_teams_far(uint32_t a);          /* (mods/season/season_teams.c: TeamList and its records from the roster set) */
 void season_teams_power_on(void);
-int season_format_ok(void);                           /* (mods/season_teams.c: the roster set's format reads) */
+int season_format_ok(void);                           /* (mods/season/season_teams.c: the roster set's format reads) */
 const char *season_conf_name(int c);                 /* (the league's conference / division names, standings order; NULL none) */
 const char *season_div_name(int g);
-/* (mods/season_calart.c: the calendar's opponents (month_names 0) or month names drawn again for frames texts in the
+/* (mods/season/season_calart.c: the calendar's opponents (month_names 0) or month names drawn again for frames texts in the
  * source art's letters, as a .map.jim in out; its size, 0 if it cannot) */
 uint32_t calart_make(int month_names, const uint8_t *src, uint32_t n, const char *const *text, unsigned frames,
                      uint8_t *out, uint32_t room);

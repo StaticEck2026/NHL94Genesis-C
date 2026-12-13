@@ -1,4 +1,4 @@
-/* The animations of mods/moves.c, built in mods/anims.c: each is SPA MOD_SPA + its number * MA_STRIDE (src/rules.h). The numbers
+/* The animations of mods/moves/moves.c, built in mods/moves/anims.c: each is SPA MOD_SPA + its number * MA_STRIDE (src/rules.h). The numbers
  * the game leaves out are an extension's (anims_ext), kept as they were so that states and replays read the same. */
 #pragma once
 #include "rules.h"

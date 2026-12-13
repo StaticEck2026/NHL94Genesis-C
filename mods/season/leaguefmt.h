@@ -1,6 +1,6 @@
 /* A league's format (its folder's format.ini and divisions.csv, docs/ROSTERS.md "format.ini") as the LEAGUE=32 season's
  * SeasonFormat bytes (the 68000 source's mods/season/src/season/season_work_ram.inc SF*, season_divisions.inc): the teams
- * in the season, its divisions and their standings titles, and the playoff format. Read by the season (mods/season_teams.c)
+ * in the season, its divisions and their standings titles, and the playoff format. Read by the season (mods/season/season_teams.c)
  * and by tools/romleague.c (the expansion build's league.inc LgSeasonFormat). */
 #ifndef LEAGUEFMT_H
 #define LEAGUEFMT_H

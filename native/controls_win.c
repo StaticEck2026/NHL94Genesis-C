@@ -1,6 +1,6 @@
 /* The Controls window (Windows), the NHL 95 PC port's Input bindings window (NHL95PC port/bindings_win.c) adapted to the Genesis pad:
  * a flat dark panel with a title bar to drag it by, one tab for each way to play (the controllers, the keyboard's two players, the
- * mouse), a row for each of the pad's buttons and then the extra buttons (mods/padx.c), and a picker of buttons for the controllers and
+ * mouse), a row for each of the pad's buttons and then the extra buttons (mods/extrabuttons/padx.c), and a picker of buttons for the controllers and
  * the mouse. Everything is painted by hand into one window. It is modal: it runs its own message loop on the window's thread, so the
  * picture stands still until Apply or Cancel. It reads and writes the settings the pads read (controls.h). */
 #ifdef _WIN32

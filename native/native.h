@@ -290,7 +290,7 @@ const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);
 #define ART_ICE_7C0_MAX 32
 #define ART_ICE_VRAM_MAP2 0xC000        /* (setupice VmMAP2 while the rink is up) */
 #define ART_ICE_PLANE_W 64              /* (Map2col 6 → 2^6 cells a row) */
-#define ART_ICE_CROWD 1                 /* (a centre ice picture's first byte: drawn in the crowd's line, mods/crowdice.c; 0 the home team's) */
+#define ART_ICE_CROWD 1                 /* (a centre ice picture's first byte: drawn in the crowd's line, mods/expansion/crowdice.c; 0 the home team's) */
 #define ART_ICE_FULL 2                  /* (split full-circle crest: expansion XLoadHomeTeamGfx) */
 int art_ice_crowd(const struct romsrc *s, const mdrt_png *p);
 #define ART_BANNER_W 88

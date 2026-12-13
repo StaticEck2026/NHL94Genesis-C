@@ -40,14 +40,14 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            the host's log says; the solo run loads it there (--load-at), so every frame after it is
            the state's game, save RAM and all
   ticker   host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_TICKER_HL (the other games' 0-3 periods before the
-           pregame, mods/ticker.c), drawn on the game's own seed on every machine
+           pregame, mods/ticker/ticker.c), drawn on the game's own seed on every machine
   wide     host and join, 25 ms +-15, 5% lost, delay 1: a 4:3 host and a 16:9 guest (--widescreen). The session draws the wide
            picture (RULE_VIEW 1) on both, as a 16:9 solo run does; and the play (--play-hashes: the objects, the teams, the
            clock, the game's camera) of each machine and of that solo run is a 4:3 solo run's, frame for frame
   widehost the same with a 16:9 host and a 4:3 guest
   sounds   host and join, 45 ms +-30, 15% lost, delay 1: the host plays all sounds (the Sound limit row, native/sfxall.c,
            this machine's sound only: rollbacks play frames again, quiet), the guest the cartridge's
-  extras   host and join, 30 ms +-15, 5% lost, delay 1: the host's RULE_PAD_EXTRA (mods/padx.c), pad 2's random play pressing
+  extras   host and join, 30 ms +-15, 5% lost, delay 1: the host's RULE_PAD_EXTRA (mods/extrabuttons/padx.c), pad 2's random play pressing
            the extra buttons too (take the goalie, manual / auto goalie, line A-C: line changes are off, the cartridge's default),
            carried in its word
 

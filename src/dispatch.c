@@ -63,7 +63,7 @@ void call68k(uint32_t addr)
 {
     for (size_t i = 0; i < sizeof routines / sizeof *routines; i++)
         if (routines[i].addr == addr) { routines[i].fn(); return; }
-    if (call68k_far_hook && call68k_far_hook(addr)) return;   /* (a season routine: mods/season_rt.c, RULE_SEASON) */
+    if (call68k_far_hook && call68k_far_hook(addr)) return;   /* (a season routine: mods/season/season_rt.c, RULE_SEASON) */
     call68k_missing(addr);
 }
 

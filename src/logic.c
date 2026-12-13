@@ -574,7 +574,7 @@ void checkwindow(void)
  * carrier, player switch (B) and goalie branches. */
 void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, struct SortObj *o)
 {
-    if (RULE(RULE_PAD_EXTRA)) padx_input(d4, o);          /* (rules: an extra button's press, mods/padx.c) */
+    if (RULE(RULE_PAD_EXTRA)) padx_input(d4, o);          /* (rules: an extra button's press, mods/extrabuttons/padx.c) */
     if ((d1 & BUT_B) && (d1 & BUT_C)) {
         d1 &= (uint16_t)~BUT_B;
         o->pflags3 |= 0x40;
@@ -1003,7 +1003,7 @@ void Holdplayer(struct SortObj *o)
 {
     o->pflags |= 1 << pfalock;
     if (o->impact == 0) {
-        if (moves_block_hold(o)) return;                  /* (mods/moves.c: NHL 95's shot block) */
+        if (moves_block_hold(o)) return;                  /* (mods/moves/moves.c: NHL 95's shot block) */
         SetSPA(o, SPAhook);
         return;
     }
@@ -1058,7 +1058,7 @@ void dopass(struct SortObj *o)
     g.sflags &= (uint16_t)~HI(sfspdir);
     onetimer_off();                                       /* (an extension's: the PC's dopass disarms the one-timer) */
     puck_loose();
-    o->nopuck[0] = moves_dropping() ? 0x18 : 0x10;       /* (RULE_DROPPASS 1: 95G's drop pass, mods/moves.c) */
+    o->nopuck[0] = moves_dropping() ? 0x18 : 0x10;       /* (RULE_DROPPASS 1: 95G's drop pass, mods/moves/moves.c) */
     g.lastplayer = (uint16_t)o->SCnum;
     struct SortObj *to = NULL;                            /* (the receiver: an extension's rule's goalie hand off) */
     if (g.sflags5 & 8) {
@@ -1354,7 +1354,7 @@ void prepshot(struct SortObj *o)
  * luck by his accuracy, else scattered; the height from the distance. */
 void doshot(struct SortObj *o)
 {
-    if (moves_fake_end(o)) return;                        /* (RULE_FAKESHOT 1: 95G's fake ends here, no shot; mods/moves.c) */
+    if (moves_fake_end(o)) return;                        /* (RULE_FAKESHOT 1: 95G's fake ends here, no shot; mods/moves/moves.c) */
     g.gmode2 &= (uint16_t)~HI(4);
     if (o->pflags3 & (1 << pf3break)) g.gmode2 |= HI(4);
     shotdiradj(o);
@@ -2901,7 +2901,7 @@ topuck:
 void check4check(struct SortObj *o)
 {
     if (o->position == 0) return;
-    if (moves_block_cpu(o)) return;                       /* (mods/moves.c: 95G's computer skater blocks the shot) */
+    if (moves_block_cpu(o)) return;                       /* (mods/moves/moves.c: 95G's computer skater blocks the shot) */
     if (CPU_EXT && cpu_ext->check(o) >= 0) return;        /* (an extension's smarter computer: its own look for a check) */
     uint16_t d0 = (uint16_t)((0x28 - o->checking) & 0xFF);
     if (g.OptPen != 0) d0 = (uint16_t)(d0 << 1);
@@ -2921,7 +2921,7 @@ void check4check(struct SortObj *o)
         Acheck(a0, o);
         return;
     }
-    moves_block_try(o);                                   /* (mods/moves.c: 95 PC's TryBlockShot) */
+    moves_block_try(o);                                   /* (mods/moves/moves.c: 95 PC's TryBlockShot) */
 }
 
 /* logic94.asm:asspassrec. Assignment for catching a pass: coast until the puck is loose,
@@ -4225,7 +4225,7 @@ void GetHot(const struct SortObj *o, int16_t *hx, int16_t *hy)
 {
     int16_t x = 0, y = 0;
     if ((int16_t)o->frame > 0) {
-        int f = mod_frame(o->frame), up = 0;               /* (a mod frame: its cartridge frame's, mods/anims.c) */
+        int f = mod_frame(o->frame), up = 0;               /* (a mod frame: its cartridge frame's, mods/moves/anims.c) */
         if (FIX(FIX_GOALIEBLADE)) {                        /* the bottom goalie's facing-up frames take their facing-down partner's spot, y turned */
             static const int16_t fup[9] = { 407, 408, 409, 410, 411, 412, 428, 429, 430 }, fdn[9] = { 419, 421, 420, 416, 418, 417, 422, 424, 423 };
             for (int i = 0; i < 9; i++) if (f == fup[i]) { f = fdn[i]; up = 1; break; }

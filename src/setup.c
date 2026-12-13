@@ -152,7 +152,7 @@ void setupice(void)
     c = DecompressGraphicsWithRemap(ART(BigFontMap) + 8, c, inline_table(SYM_setupice + 1, SYM_setupice + 0x200, big));
     c = setupTeamBlocksMap(c);
     if (view_wide()) DoFill(0x80, g.maps[0].vram, 0x7FF);       /* (its unpacking ran over plane A's first two rows: the wide view shows their other half) */
-    if (RULE(RULE_SCORE92) == 1) c = sb92_load(c);        /* (rules: NHL 92's score box, its two logos' tiles: mods/scorebox92.c; 2 and on an extension's) */
+    if (RULE(RULE_SCORE92) == 1) c = sb92_load(c);        /* (rules: NHL 92's score box, its two logos' tiles: mods/scorebox92/scorebox92.c; 2 and on an extension's) */
     g.ExtraChars = c;
     if (g.gmode & (1 << gmdir))
         for (int i = 0; i < 12; i++) sortobj(i)->pflags ^= 1 << pfgoal;

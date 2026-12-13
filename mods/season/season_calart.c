@@ -1,6 +1,6 @@
-/* The calendar's art for a roster set's season (mods/season_teams.c season_subst): the opponents' abbreviations
+/* The calendar's art for a roster set's season (mods/season/season_teams.c season_subst): the opponents' abbreviations
  * (CalOpponentMap: a row of 3 tiles a team) and the month names (CalMonthMap: 2 rows of 10 tiles a month). The season's
- * own are NHL 95's, read off the player's NHL 95 ROM (mods/season_pics.c): 26 teams of 1994-95 and October through
+ * own are NHL 95's, read off the player's NHL 95 ROM (mods/season/season_pics.c): 26 teams of 1994-95 and October through
  * April. Here they are drawn again in the same letters, for the roster set's teams and September through June: each
  * letter is read off the art itself, where a name shows it on its own (its columns of letter pixels between empty
  * ones); the few that no name shows (K Q X Z; S of the month names) are drawn here in the same style. */

@@ -1,6 +1,6 @@
 /* Season mode (src/rules.h RULE_SEASON): the places the cartridge's code calls the season, NHL94Genesis src's IF SEASON=1
  * blocks outside src/season, each as the season ROM has it. The season's routines run in the season code's machine
- * (mods/season_rt.c season_enter) with the registers the 68000 routine takes. */
+ * (mods/season/season_rt.c season_enter) with the registers the 68000 routine takes. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

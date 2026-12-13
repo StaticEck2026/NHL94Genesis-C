@@ -2,20 +2,20 @@
 """Translate the season code of the SEASON=1 ROM (NHL94Genesis src/season) to C, instruction by instruction.
 
 Inputs: the season build's listing and image (output/obj/'nhl94 .lst', output/nhl94-season.bin) and the retail
-build's listing (the cartridge's addresses, which the port reads its data by). Output: mods/season_gen.c and
-mods/season_gen.h.
+build's listing (the cartridge's addresses, which the port reads its data by). Output: mods/season/season_gen.c and
+mods/season/season_gen.h.
 
 Each 68000 instruction becomes C on a register file (season_cpu S: d0-d7, a0-a7, X N Z V C) and the machine's
 memory (s_r8 ... s_w32: work RAM, save RAM, the VDP, the cartridge, the season's own data). Routines joined by
 falling through or branching are one C function with an entry switch; jsr / bsr call it with a return address
 pushed on the 68000 stack in work RAM, as the cartridge does. A call to a cartridge routine goes to its C
-(mods/season_rt.c R_<name>), with the inline data after the call (String ...) passed by its address.
+(mods/season/season_rt.c R_<name>), with the inline data after the call (String ...) passed by its address.
 
 Addresses: the season's labels move from $100000+ to SEASON_DELTA above (past the roster sets' art), the
 cartridge's labels to the retail cartridge's (the port's ROM), work RAM and save RAM stay.
 
 A 6th argument, 32, translates the LEAGUE=32 build (the season with a roster set's 32 teams) beside the first:
-mods/season32_gen.c/.h, its routines sg32_*, its addresses SEASON32_DELTA above (apart from the first's), the places
+mods/season/season32_gen.c/.h, its routines sg32_*, its addresses SEASON32_DELTA above (apart from the first's), the places
 an extension acts by the first's SA_ names, and season32_sx: each of its routines by the first's SX_ address."""
 import re, sys, struct, bisect, os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -238,7 +238,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
             v = reloc(e.val, ops_text[k] if k < len(ops_text) else '', pc) if sz == 4 else e.val
             m = re.match(r'#\s*(\w+)(?:\+(\$[0-9A-Fa-f]+|\d+))?\s*$', ops_text[k] if k < len(ops_text) else '')
             name = SUBST_ALIAS.get(m.group(1), m.group(1)) if m else None
-            if sz == 4 and name in SUBST:   # (art the port makes for a roster set: mods/season_teams.c season_subst)
+            if sz == 4 and name in SUBST:   # (art the port makes for a roster set: mods/season/season_teams.c season_subst)
                 off = int(m.group(2)[1:], 16) if m.group(2) and m.group(2)[0] == '$' else int(m.group(2) or 0)
                 return 'season_subst(%d, 0x%Xu, %du)' % (SUBST.index(name), (v - off) & 0xFFFFFFFF, off)
             return '0x%Xu' % (v & int(MASK[sz][:-1], 16))
@@ -541,7 +541,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
             H.append('#define SA_%s 0x%Xu' % (n, (lab[n] + DELTA) & 0xFFFFFFFF))
     for n in EXT_DATA:
         if n in lab: H.append('#define SD%s_%s 0x%Xu' % (V, n, (lab[n] + DELTA) & 0xFFFFFFFF))
-    if V:                                     # (its save RAM map and sizes: SQ32_ beside mods/season_equ_gen.h's SQ_)
+    if V:                                     # (its save RAM map and sizes: SQ32_ beside mods/season/season_equ_gen.h's SQ_)
         for n in sorted(equ):
             if re.match(r'(SR[A-Z]\w*|Save\w+|Season\w*Bytes|SeasonSaveEnd|SeasonHeaderSaveClear|League\w+|FreeAgent\w*Team)$', n) \
                     and isinstance(equ[n], int) and 0 <= equ[n] < 0x100000:

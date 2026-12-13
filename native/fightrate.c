@@ -1,4 +1,4 @@
-/* Fighting ratings for every skater (RULE_FIGHT_RATINGS: mods/fight.c's fight_rating, docs/FIGHT_RATINGS.md).
+/* Fighting ratings for every skater (RULE_FIGHT_RATINGS: mods/fight/fight.c's fight_rating, docs/FIGHT_RATINGS.md).
  *
  * The 94 cartridge's fighting values (bits 1-3 of the handed/fighting nibble) are a squeezed copy of NHLPA 93's: only 19 of its 619
  * skaters reach the 10 that NHL 93's SetInst needs to start a fight, against 83 of NHLPA 93's. This puts NHL 93's scale back, for

@@ -128,7 +128,7 @@ void printscores1(void)
     if (g.sflags3 & (1 << sf3llcs)) return;               /* the lower line change box is up */
     printz(str_printscores1_3, sizeof str_printscores1_3);
     Framer(8, 5);
-    if (RULE(RULE_SCORE92) == 1) { sb92_draw(); return; }   /* (rules: NHL 92's score box, the logos and the scores: mods/scorebox92.c; 2 and on an extension's) */
+    if (RULE(RULE_SCORE92) == 1) { sb92_draw(); return; }   /* (rules: NHL 92's score box, the logos and the scores: mods/scorebox92/scorebox92.c; 2 and on an extension's) */
     printz(str_printscores1_4, sizeof str_printscores1_4);
     printscores1_ps(team_struct(0));
     printz(str_printscores1_5, sizeof str_printscores1_5);
@@ -417,9 +417,9 @@ void InitScores(void)
         if ((uint16_t)d1 == g.gamenum) continue;
         if (a0->gsflags & MU_SERIES_OVER) continue;
         a0->gsper = 0;
-        for (int16_t d0 = (int16_t)randomd0(ticker_init_periods()); d0 > 0; d0--) SetScore(a0);   /* (3; RULE_TICKER_HL: mods/ticker.c) */
+        for (int16_t d0 = (int16_t)randomd0(ticker_init_periods()); d0 > 0; d0--) SetScore(a0);   /* (3; RULE_TICKER_HL: mods/ticker/ticker.c) */
     }
-    ticker_after_init();                                  /* (RULE_TICKER_HL: one close third period for the pregame's highlight, mods/ticker.c) */
+    ticker_after_init();                                  /* (RULE_TICKER_HL: one close third period for the pregame's highlight, mods/ticker/ticker.c) */
 }
 
 /* scoreboard94.asm:UpdateScores. Update the ticker score values (PeriodOver). */

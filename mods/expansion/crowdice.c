@@ -27,7 +27,7 @@ void NI crowd_ice_fix(const uint8_t *from, const uint8_t *to)
 {
     if (g.sflags & HI(sfhor)) return;
     const uint8_t *full = ice_full_header(NULL);
-    if (full) { ice_full_rows(full, from, to); return; }  /* (a whole-circle crest: its cells, mods/icefull.c; the ROM's XCrowdIce the same) */
+    if (full) { ice_full_rows(full, from, to); return; }  /* (a whole-circle crest: its cells, mods/expansion/icefull.c; the ROM's XCrowdIce the same) */
     uint32_t gfx = rosters_team(g.HomeTeam)->ice;
     if (!gfx || rom_ptr(gfx)[0] != ICE_CROWD) return;
     uint32_t a[2], e[2];
