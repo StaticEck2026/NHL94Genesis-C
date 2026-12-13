@@ -10,6 +10,7 @@
  *   the sprites       drawn on top past the edges (the Zamboni comes in whole from the side)
  *
  * The right side is the left built from the mirrored backdrop. Made each frame from the VDP. */
+#include "skintone.h"
 #include "frame.h"
 #include <string.h>
 #include "stands.h"
@@ -274,5 +275,6 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
         }
     }
     ext_sides(0, v, out, opitch, M, w, h);                                          /* (an extension's layers past the edges: native/ext.h) */
+    if (skintone_port_draws()) skintone_sides(v, out, opitch, M, mdrt_vdp_width(v) != 320 ? M : 0, w, h);   /* (the men's faces past the edges) */
     return 1;
 }
