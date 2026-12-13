@@ -26,6 +26,7 @@
 #include "mods_tree.h"
 
 static uint32_t credits_hook(int list);
+uint32_t deluxetitle_credits(int list) { return credits_hook(list); }
 
 enum { H = 224, MAXW = 398 };
 typedef struct { int w, h; float *px; } layer;          /* premultiplied RGBA, 0-1 */

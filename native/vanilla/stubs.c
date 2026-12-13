@@ -138,4 +138,5 @@ void pcsprites_start(void) {}
 void deluxetitle_set(int on) { (void)on; }
 int deluxetitle_on(void) { return 0; }
 int deluxetitle_ready(void) { return 0; }
+uint32_t deluxetitle_credits(int list) { (void)list; return 0; }
 int deluxetitle_present(const struct mdrt_vdp *v, uint32_t *out, int opitch, int w, int h, int wide) { (void)v; (void)out; (void)opitch; (void)h; (void)wide; return w; }
