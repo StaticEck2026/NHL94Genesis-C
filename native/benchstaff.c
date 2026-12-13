@@ -109,8 +109,15 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
                 uint32_t c;
                 if (ch != '.') c = colour(v, line << 4 | (ch <= '9' ? ch - '0' : ch - 'A' + 10), want_of);
                 else if (gy >= 12 && slot != 14) {
-                    uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
-                    c = floor ? floor : colour(v, backdrop, want_of);
+                    /* the men behind him where he is clear (man 7's legs and skates, man 6's skates): every man is the same
+                     * picture 8 px apart, so the cartridge's pixel 8 rows lower (its last man, the men behind through him) is
+                     * man 7 over man 6 here (Abdul 2026-12-13: man 7 had lost his skates) */
+                    int bx2, br2, b2 = gy < 24 ? benchfloor_rink(v, x, y + 8, &bx2, &br2) : 0, s2 = b2 & 15;
+                    if ((b2 >> 4) == line && s2 && s2 != 14) c = colour(v, b2, want_of);
+                    else {
+                        uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
+                        c = floor ? floor : colour(v, backdrop, want_of);
+                    }
                 } else continue;
                 pic[(long)y * pitch + x] = put ? put(c) : c;
                 continue;
