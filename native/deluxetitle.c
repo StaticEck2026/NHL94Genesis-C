@@ -29,7 +29,9 @@ static struct { int loaded, era, wide; layer photo, top, lock; int lock_top; } A
 static int on;
 static struct { int active; uint16_t v0; long full; int t; } T;
 
-void deluxetitle_set(int v) { on = v != 0; }
+/* with the Deluxe Edition the attract mode's High Score Productions page is gone, as in the ROM's deluxetitle mod (its
+ * HiScoreScreen only returns; the Deluxe credits name them): ui.c HiScoreScreen's host hook, as if the page ran to its end */
+void deluxetitle_set(int v) { on = v != 0; hiscore_skip_hook = on ? deluxetitle_on : NULL; }
 int deluxetitle_on(void) { return on; }
 
 static void layer_free(layer *l) { free(l->px); l->px = NULL; l->w = l->h = 0; }
