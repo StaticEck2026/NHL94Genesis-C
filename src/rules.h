@@ -186,7 +186,25 @@ enum {
 #define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)
 /* a NOSE4Web number rule's number: the cartridge's (choice 0, and always in the vanilla build) or the choice's */
 int n4w_number(int rule, int choice);
-#define N4W(r, cart) (RULE(r) ? n4w_number((r), RULE(r)) : (cart))
+#define N4W(r, cart) (RULE(r) ? n4w_number((r), RULE(r)) : (cart))   /* (n4w_number: mods/nose4web/values.c) */
+
+/* The mods' code that src/ calls, each at one line under its RULE() or FIX(): the code itself lives in mods/<name>/
+ * (mods/README.md), named as the ROM's mod. MOD_HOOK marks a piece of a game routine taken out to its mod: not a routine of
+ * its own, so lockstep and the Original speed clock see the routine that calls it (native/lockstep.c). */
+#define MOD_HOOK __attribute__((no_instrument_function))
+int n4w_interference(void);                                   /* mods/nose4web/referees: goalie interference's threshold */
+void n4w_lose_energy(struct SortObj *o, int cost);            /* mods/nose4web/hitenergy: a skater's energy less cost */
+void n4w_choppy(struct SortObj *o, int d2);                   /* mods/nose4web/choppyice: the puck slowed as the period goes on */
+int16_t pass_time64(int16_t r, int16_t j, int16_t div);       /* mods/nose4web/rocketpass: passtoa0's time in 1/64 s */
+void hybrid_icing(void);                                      /* mods/nose4web/hybridicing: called or waved off at the goal line */
+void n4w_stick_shot(void);                                    /* mods/nose4web/stickshots: a shot off the goalie's stick counted */
+struct SortObj *n4w_shorthanded_open(struct SortObj *o);      /* mods/nose4web/shorthanded: setpersonel's open object */
+int n4w_clutch(int d3);                                       /* mods/nose4web/clutch: AttributeCalc's +3 in clutch time */
+uint16_t n4w_rested_line(struct Team *a2);                    /* mods/nose4web/restedlines: the most rested of lines 0-2 */
+int n4w_goalie_blade(int f, int *up);                         /* mods/nose4web/goalieblade: GetHot's frame for the stick spot */
+void n4w_fo_dot(uint8_t pen, uint32_t a0, int16_t dot, int16_t *d0, int16_t *d1);   /* mods/nose4web/fodots: the faceoff dot */
+int16_t n4w_shootout_healthy(const uint8_t *a1, const uint8_t *list, int i, int16_t d1);   /* mods/nose4web/shootoutinj */
+void cd_ps_box(uint16_t *d0, uint16_t *d1, uint16_t *d2, uint16_t *d3, struct SortObj *o);   /* mods/segacd/psbox: the pad in the box */
 
 /* the original's values */
 #define RULES_CLASSIC { 0 }
@@ -523,7 +541,7 @@ extern const struct anims_ext *const anims_ext;
 
 /* RULE_CD_COLOURS: a uniform's 16 colours (c) as the Sega CD has them, for the cartridge team art
  * (rosters_art) on the side away (0 home, 1 away); a colour changed only where it is the cartridge's */
-void cd_colours(uint16_t art, int away, uint16_t c[16]);
+void cd_colours(uint16_t art, int away, uint16_t c[16]);   /* (mods/segacd/colours) */
 
 /* another way to run the lines, an extension's (native/ext.h; NULL here: the cartridge's lines). While on() is 1 the game asks it:
  * line: SetPlList's line set (the players on the ice); energy: getlinee of its own lines (tmline 8 and over); choice: getlchoice2

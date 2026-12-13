@@ -9,20 +9,6 @@
 #include "collide_tables_gen.h"
 #include <string.h>
 
-/* NOSE4Web's referees (RULE_N4W_REFEREES): goalie interference's threshold moves with the penalty roll's range */
-static int n4w_interference(void)
-{
-    static const uint8_t t[5] = { 4, 2, 3, 6, 10 };
-    unsigned c = RULE(RULE_N4W_REFEREES);
-    return t[c < 5 ? c : 0];
-}
-/* NOSE4Web's energy lost to hits (RULE_N4W_HIT_ENERGY / _HOLD_ENERGY): a skater's energy less the cost, none below 0 */
-static void n4w_lose_energy(struct SortObj *o, int cost)
-{
-    if (!cost || o->position == 0) return;
-    setpde(team_struct(o->pflags & (1 << pfteam)), (int16_t)((int8_t)o->pnum * 2), (int16_t)(getpde(o) - cost));
-}
-
 /* collide94.asm:checkcoll. d2/d3 = new x/y, a3 = object. Wall collision around the object and
  * around the end of the stick, then player collisions; then the object's slot in the on-screen
  * order (OOlist, kept sorted by y) is moved. On a player collision the old position is
@@ -208,7 +194,7 @@ static void ci(struct SortObj *a2, struct SortObj *a3)
         return;
     if (a2->Xpos > 0x14 || a2->Xpos < -0x14)
         return;
-    if (randomd0((uint8_t)(0x28 - a3->aggress)) > n4w_interference())   /* (rules: NOSE4Web's referees) */
+    if (randomd0((uint8_t)(0x28 - a3->aggress)) > (RULE(RULE_N4W_REFEREES) ? n4w_interference() : 4))   /* (rules: NOSE4Web's referees) */
         return;
     if (g.gmode & (1 << gmhl))
         return;
@@ -347,7 +333,7 @@ void holdcheck(struct SortObj *a2, struct SortObj *a3)
     a3->Xvel = v; a2->Xvel = v;
     v = (int16_t)((int16_t)(a3->Yvel + a2->Yvel) >> 1);
     a3->Yvel = v; a2->Yvel = v;
-    n4w_lose_energy(a3, N4W(RULE_N4W_HOLD_ENERGY, 0));   /* (rules: NOSE4Web's energy lost to a hold) */
+    if (RULE(RULE_N4W_HOLD_ENERGY)) n4w_lose_energy(a3, N4W(RULE_N4W_HOLD_ENERGY, 0));   /* (rules: NOSE4Web's energy lost to a hold) */
     a3->pflags |= 1 << pfalock;
     SetSPA(a3, SPAflail);
     a2->pflags |= 1 << pfalock;
@@ -426,7 +412,7 @@ void FallDown(struct SortObj *a2, struct SortObj *a3)
         if (a3->fighting == 0)
             g.ChkCnt += 2;
     }
-    n4w_lose_energy(a2, N4W(RULE_N4W_HIT_ENERGY, 0));    /* (rules: NOSE4Web's energy lost to a knockdown) */
+    if (RULE(RULE_N4W_HIT_ENERGY)) n4w_lose_energy(a2, N4W(RULE_N4W_HIT_ENERGY, 0));   /* (rules: NOSE4Web's energy lost to a knockdown) */
     a2->nopuck[0] = 0x78;
     dir = vtoa((int16_t)(a3->Xpos - a2->Xpos), (int16_t)(a3->Ypos - a2->Ypos));
     if (a2->position != 0) {
@@ -1125,15 +1111,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
         g.lastplayer = (uint16_t)car->SCnum;
         g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
         { PCS(PCS_STDEF, 6, 0, 0, 0); sfx(6); }                                            /* SFXstdef */
-        if (FIX(FIX_STICKSHOTS) && p->position == 0 && (g.sflags2 & HI(sf2shot))) {   /* (FIX_STICKSHOTS: a shot off the goalie's stick is a shot; */
-            uint16_t level = g.Crowdlevel, excite = g.CwdExciteLvl;                    /* the crowd left as it was: stats only) */
-            void (*hook)(int, int) = pccrowd_hook;
-            pccrowd_hook = NULL;                                                         /* (nor an extension's crowd) */
-            ChkShotStat();
-            pccrowd_hook = hook;
-            g.Crowdlevel = level;
-            g.CwdExciteLvl = excite;
-        }
+        if (FIX(FIX_STICKSHOTS) && p->position == 0 && (g.sflags2 & HI(sf2shot))) n4w_stick_shot();   /* (FIX_STICKSHOTS: a shot off the goalie's stick is a shot) */
         a2touchpuck(p, puck);
         deflect(puck);
         return;
@@ -1410,15 +1388,8 @@ void setpersonel(struct Team *team)
         d5--;
         int d3 = 5;
         struct SortObj *a3 = o - 1, *a0 = NULL;
-        if (FIX(FIX_SHORTHANDED)) {                         /* (FIX_SHORTHANDED: the first object with no requested player and a position; the count can't wrap) */
-            for (int k = 0; k < 6; k++) {
-                if ((int8_t)o[k].newpnum >= 0)
-                    continue;
-                a0 = &o[k];
-                if (o[k].position >= 0)
-                    break;
-            }
-        } else
+        if (FIX(FIX_SHORTHANDED)) a0 = n4w_shorthanded_open(o);   /* (FIX_SHORTHANDED: the count can't wrap) */
+        else
         for (int guard = 0; guard < 16; guard++) {
             a3++;
             int mi = (int8_t)a3->newpnum < 0;
