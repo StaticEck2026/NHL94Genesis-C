@@ -159,6 +159,9 @@ int rosters_next_is_cartridge(void);
 void rosters_power_on(void);             /* (a roster set that will not build: the cartridge's, and why on stderr) */
 uint64_t rosters_hash(void);             /* this game's roster set: its checksum (0 the cartridge's) */
 const char *rosters_dir(void);           /* its folder ("" the cartridge's) */
+struct mdrt_vdp;
+int pcs_fo_crest_on(void);                  /* RULE_FACEOFF_PC 2: the close-up's crest in full colour (mods/pcsprites/host/pcsprites.c) */
+void pcs_fo_crest_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
 void pcsprites_start(void);                  /* RULE_PCSPRITES: its data folders and bus window (mods/pcsprites/host/pcsprites.c) */
 const char *rosters_name(void);
 int rosters_use(const char *dir, uint64_t hash);   /* a state's roster set (dir's, when its checksum is hash): 0, -1 */

@@ -79,7 +79,7 @@ FEATURES = [
     {'name': 'bench goalie', 'on': ['--rule', 'bench_staff=1'], 'keys': ['bench_staff'],   # (the last bench man
      'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames',
              'reverse fades': "the widened bench's dark stairs at the screen's foot: black on the cartridge too mid-fade"}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
-    {'name': 'face-off close-up', 'on': ['--rule', 'faceoff_pc=1'], 'keys': ['faceoff_pc'],   # (the big
+    {'name': 'face-off close-up', 'on': ['--rule', 'faceoff_pc=2'], 'keys': ['faceoff_pc'],   # (the big (2: with the full-colour crest)
      'not': {v: 'no face-off close-up there (only in play, at a face off)' for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  players in their jerseys: needs the pcs data)
     {'name': 'skin tones', 'on': ['--skin-tones-test', '3'], 'keys': ['skin_tones'],   # (every man's face in tone 3: native/skintone.c)
      'not': {'pause': "a face is a few pixels and this check's pause screen has no man on its side-on rink (the Zamboni)",

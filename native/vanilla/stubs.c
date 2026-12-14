@@ -132,6 +132,8 @@ void menuopts_link_line(int want, const char *(*word)(void), void (*change)(int)
 
 /* mods/pcsprites/host/pcsprites.c (RULE_PCSPRITES): not in this build */
 void pcsprites_start(void) {}
+int pcs_fo_crest_on(void) { return 0; }
+void pcs_fo_crest_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { (void)v; (void)pic; (void)w; (void)h; (void)pitch; }
 
 /* mods/deluxetitle/host/deluxetitle.c (the Title page's Deluxe Edition): not in this build */
 #include "deluxetitle.h"

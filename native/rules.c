@@ -21,7 +21,7 @@ static const char *const lines_names[2] = { "3 lines", "4 lines" };   /* (RULE_L
 static const char *const score92_names[2] = { "cartridge", "NHL 92" };   /* (RULE_SCORE92: mods/scorebox92/scorebox92.c) */
 static const char *const icecrest_names[4] = { "Upright", "Turned as arena", "Realistic", "Realistic + text" };   /* (RULE_ICECREST: mods/expansion/icefull.c) */
 static const char *const pcsprites_names[2] = { "off", "on" };   /* (RULE_PCSPRITES: mods/pcsprites/pcsprites.c) */
-static const char *const faceoff_pc_names[2] = { "cartridge", "PC jerseys" };   /* (RULE_FACEOFF_PC: mods/pcsprites/pcsprites.c pcs_load_fo) */
+static const char *const faceoff_pc_names[3] = { "cartridge", "PC jerseys", "PC jerseys, full-colour crest" };   /* (RULE_FACEOFF_PC: mods/pcsprites/pcsprites.c pcs_load_fo) */
 static const char *const cpu_names[3] = { "Original", "Sharp", "Human-like" };   /* (RULE_CPU: mods/cpu/cpu.c; an extension may add a choice) */
 /* NOSE4Web's number settings (src/rules.h RULE_N4W_*, src/rules.c n4w_number): choice 0 the cartridge's */
 static const char *const n4w_hold[4] = { "2.3 s", "1.5 s", "3 s", "5 s" }, *const n4w_dive[3] = { "at once", "1 s", "2 s" };
@@ -70,7 +70,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_SCORE92] = { "rules.score_box", "Score box", 2, score92_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCSPRITES] = { "rules.pc_sprites", "PC player sprites", 2, pcsprites_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_BENCHSTAFF] = { "rules.bench_staff", "Coach and backup goalie", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
-    [RULE_FACEOFF_PC] = { "rules.faceoff_pc", "Face-off close-up", 2, faceoff_pc_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_FACEOFF_PC] = { "rules.faceoff_pc", "Face-off close-up", 3, faceoff_pc_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_ICECREST] = { "rules.ice_crest", "Centre ice crest", 4, icecrest_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the NOSE4Web fixes (src/rules.h FIX_x): one bit a fix, a number 0-255 a byte in settings.ini */

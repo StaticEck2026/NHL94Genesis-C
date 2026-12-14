@@ -144,7 +144,8 @@ enum {
                                  * LgRuleOT). No row of its own: set from the roster set as the arenas and lines rules are (native/frontend.c) */
     RULE_FACEOFF_PC,            /* 1: with RULE_PCSPRITES, the face off's close-up players in NHL 95 PC's jersey parts, each in his own jersey's
                                  * template and colours, the front player with his jersey's crest (the NHL 94 Genesis ROM's pcsfaceoff mod,
-                                 * mods/pcsprites/pcsprites.c pcs_load_fo); 0 both through the pair's joint table */
+                                 * mods/pcsprites/pcsprites.c pcs_load_fo); 2 the same, the crest drawn in the logo's own colours over the picture
+                                 * (pcs_fo_crest, a picture only: the game is 1's); 0 both through the pair's joint table */
     RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites/pcsprites.c): with
                                  * RULE_PCSPRITES the last seated man is the team's backup goalie; 0 nine skaters. A new number at the
                                  * end: the free spares stay free for an extension (spare 29 is one an extension uses) */
@@ -612,6 +613,7 @@ uint16_t pcs_load_home(uint32_t gfx, uint16_t start);
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
 uint16_t pcs_fo_tile(int man, uint16_t tile);       /* (checkfo: man's piece tile, moved to his own copy of the close-up's tiles) */
 struct Vid;
+const uint32_t *pcs_fo_crest(uint16_t *start);       /* (RULE_FACEOFF_PC 2: [179][64] the close-up's chars' full-colour crest pixels, NULL off) */
 void pcs_fo_men(struct Vid *v);                     /* (checkfo, before drawing: each taker's tiles in his own jersey, RULE_FACEOFF_PC) */
 uint32_t pcs_home_nib(void);                     /* (mods/expansion/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);

@@ -109,6 +109,7 @@ void pcs_colours(void) {}
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start) { return DecompressGraphicsPlain(gfx, start); }
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start) { return DecompressGraphicsPlain(tiles, start); }
 uint16_t pcs_fo_tile(int man, uint16_t tile) { (void)man; return tile; }
+const uint32_t *pcs_fo_crest(uint16_t *start) { (void)start; return NULL; }
 void pcs_fo_men(struct Vid *v) { (void)v; }
 void pcs_crowd_reloaded(void) {}
 const uint8_t *pcs_crowd_frames(int16_t fr) { (void)fr; return NULL; }
