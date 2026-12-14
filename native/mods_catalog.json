@@ -450,6 +450,17 @@
    }
   },
   {
+   "name": "loadmusic",
+   "title": "Music keeps time while screens load",
+   "section": "sound-music",
+   "source": "Our own",
+   "code": "LOADMUS",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "msu",
    "title": "CD music (MSU-MD or MD+)",
    "section": "sound-music",
@@ -2942,6 +2953,7 @@
     "deluxetitle",
     "msu",
     "organ",
+    "loadmusic",
     "segacd-ealogo",
     "segacd-screens",
     "segacd-colours",
@@ -2996,6 +3008,7 @@
     "deluxetitle",
     "msu",
     "organ",
+    "loadmusic",
     "segacd-ealogo",
     "segacd-corners",
     "segacd-psbox",
@@ -3035,6 +3048,7 @@
     "season",
     "msu",
     "organ",
+    "loadmusic",
     "fight",
     "teamblock",
     "scorebox92"
