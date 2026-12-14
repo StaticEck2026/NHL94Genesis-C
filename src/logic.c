@@ -3650,7 +3650,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
             d0 = 0x10E;                                   /* long enough for the arena animation */
     }
     o->temp1 = d0;
-    g.palcount = 0x18;
+    if (RULE(RULE_FADEHOLD)) fadehold_start(); else g.palcount = 0x18;   /* (RULE_FADEHOLD: black until drawn, mods/fadehold) */
     struct FoMan *fof = g.fomen;                          /* the two faceoff men and the ref: frame, attribute */
     fof[0].frame = 1;
     fof[0].attribute = 0x8000;
@@ -3673,7 +3673,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
         if (pccrowd_hook) pccrowd_hook(PCC_SONG, g.SongIndex);   /* (an extension's in-game music timing) */
         song((int16_t)g.SongNum);
     }
-    g.palcount = 0x18;
+    if (RULE(RULE_FADEHOLD)) fadehold_start(); else g.palcount = 0x18;   /* (RULE_FADEHOLD: black until drawn, mods/fadehold) */
     cpu_set_sr(sr);
 }
 

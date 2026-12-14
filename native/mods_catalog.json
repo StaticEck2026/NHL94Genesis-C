@@ -373,6 +373,17 @@
    }
   },
   {
+   "name": "fadehold",
+   "title": "Black until the face-off is drawn",
+   "section": "fixes",
+   "source": "Our own",
+   "code": "FADEHOLD",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "fakeshot",
    "title": "Fake shot (NHL 95)",
    "section": "moves",
@@ -400,7 +411,7 @@
    "settings": [
     {
      "env": "FIGHT_STYLE",
-     "title": "Style",
+     "title": "Style (the Fighting line starts at)",
      "choices": [
       {
        "value": "",
@@ -2954,6 +2965,7 @@
     "msu",
     "organ",
     "loadmusic",
+    "fadehold",
     "segacd-ealogo",
     "segacd-screens",
     "segacd-colours",
@@ -3009,6 +3021,7 @@
     "msu",
     "organ",
     "loadmusic",
+    "fadehold",
     "segacd-ealogo",
     "segacd-corners",
     "segacd-psbox",
@@ -3049,6 +3062,7 @@
     "msu",
     "organ",
     "loadmusic",
+    "fadehold",
     "fight",
     "teamblock",
     "scorebox92"
