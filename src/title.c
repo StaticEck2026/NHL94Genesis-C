@@ -42,6 +42,8 @@ static void screen_layout(void)
     g.VSCRLPM = 0xFC00;
 }
 
+static void title_strip_credits(void);
+
 /* title94.asm:TitleScreen. The title screen (TitleScreenImg, the NHL shield, the NHLPA logo,
  * the title) with its own vblank (VBlank_TitleScreen: a line scroll), the title song, then the
  * credits (Credits, then CreditsList) scrolling up a row at a time until they end or Start. */
@@ -103,8 +105,10 @@ void TitleScreen(void)
     g.smallfontchars = c;
     DecompressGraphicsWithRemap(ART(SmallFontMap) + 8, c, rom_find(SYM_TitleScreen, SYM_CreditsPrintRow, font, 8));
     printz(str_TitleScreen_8, sizeof str_TitleScreen_8);
-    CreditsPrintRow(SYM_Credits);
-    g.Vscroll += 0x20;
+    CreditsPrintRow(title_credits_hook ? title_credits_hook(0) : SYM_Credits);   /* (the host's: its own credits, deluxetitle.c) */
+    int strip = title_strip_hook && title_strip_hook();
+    title_strip_y = 224;
+    g.Vscroll += strip ? -8 : 0x20;                       /* (the strip: the first page waits below the screen) */
     g.clampcounter = 0x104;
     g.playoffspritex = 0x120;
     g.playoffspritey = 0xD0;
@@ -119,11 +123,12 @@ void TitleScreen(void)
         cd_license();
         return;
     }
+    if (strip) { title_strip_credits(); return; }
     do if (CreditsWait()) return; while (g.clampcounter != 0);
     for (int i = 0; i <= 0x3C; i++) if (CreditsWait()) return;
     if (cd_event_hook) cd_event_hook(CD_EV_SCREEN, 3);
     printz(str_TitleScreen_9, sizeof str_TitleScreen_9);
-    uint32_t a1 = SYM_CreditsList;
+    uint32_t a1 = title_credits_hook ? title_credits_hook(1) : SYM_CreditsList;
     do {
         a1 = CreditsPrintRow(a1);
         a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1));       /* past the row's end */
@@ -134,6 +139,41 @@ void TitleScreen(void)
         for (int i = 0; i <= 0x78; i++) if (CreditsWait()) return;
     } while ((int16_t)rd16(rom_ptr(a1 + 2)) >= 0);
 }
+
+/* The host's credits strip (deluxetitle.c, the 1993-94 Deluxe title; the cartridge's is mods/deluxetitle DxCredits): the
+ * lines from title_strip_y down are darkened (the VDP's shadow on the cartridge) and the credits stay bright over them.
+ * No strip at first; once the logos are in, the strip comes up $28 lines with the first page on it, a line every 2 frames;
+ * then each page comes in $28 lines under the last (8 lines under the strip's top, as the first) and both roll up $28
+ * lines, a line every 2 frames, held $78 frames. */
+int (*title_strip_hook)(void);
+int title_strip_y = 224;
+static void title_strip_credits(void)
+{
+    for (int i = 0; i <= 0x50 + 0x27; i++) if (CreditsWait()) return;
+    for (int i = 0; i <= 0x27; i++) {
+        if (CreditsWait() || CreditsWait()) return;
+        title_strip_y--;
+        g.Vscroll++;
+    }
+    printz(str_TitleScreen_9, sizeof str_TitleScreen_9);
+    uint32_t a1 = title_credits_hook ? title_credits_hook(1) : SYM_CreditsList;
+    for (;;) {
+        for (int i = 0; i <= 0x77; i++) if (CreditsWait()) return;
+        if ((int16_t)rd16(rom_ptr(a1 + 2)) < 0) return;
+        g.Vscroll += 8;                                   /* (printed a row lower than CreditsPrintRow's, then back) */
+        a1 = CreditsPrintRow(a1);
+        g.Vscroll -= 8;
+        a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1));
+        for (int i = 0; i <= 0x27; i++) {
+            if (CreditsWait() || CreditsWait()) return;
+            g.Vscroll++;
+        }
+    }
+}
+
+/* the host's credits in place of the cartridge's: the first page (0) or the rest (1), at 68k addresses rom_ptr reads
+ * (rom_far's TITLE_CREDITS_FAR); NULL: the cartridge's */
+uint32_t (*title_credits_hook)(int list);
 
 /* title94.asm:CreditsPrintRow. Clear the six rows below the screen (Vscroll / 8 + $1C) and print
  * the Strings from a1 there, one a row, each centred, until one that starts with a control

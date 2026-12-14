@@ -365,6 +365,10 @@ extern void (*cd_career_hook)(uint16_t team, uint16_t player);
 extern void (*picture_drawn_hook)(uint32_t tiles, uint32_t map, uint16_t start, uint16_t attr);
 /* the host's: nonzero skips the attract mode's second screen (ui.c HiScoreScreen; its developer's page) as if it had run to its end */
 extern int (*hiscore_skip_hook)(void);
+/* the host's: the title's credits from its own Strings (0 the first page, 1 the rest: title.c), NULL the cartridge's */
+extern uint32_t (*title_credits_hook)(int list);
+extern int (*title_strip_hook)(void);
+extern int title_strip_y;
 extern uint32_t picture_unpacked;          /* (the host's: the tile data UnpackPicture last read, 0 once drawn) */
 extern uint32_t picture_who;               /* (the host's: team << 16 | roster slot + 1 of the last DrawPlayerPicture, 0 none) */
 void ReadJoyData(void);

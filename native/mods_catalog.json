@@ -256,6 +256,37 @@
    }
   },
   {
+   "name": "deluxetitle",
+   "title": "NHL 94 Deluxe Edition title",
+   "section": "scoreboard",
+   "source": "Abdul's Deluxe Edition art (not in this repo: DELUXE_TITLE_DIR); the cartridge's swipe-in",
+   "code": "DELUXE",
+   "recommended": true,
+   "settings": [
+    {
+     "env": "DELUXE_ERA",
+     "title": "Era",
+     "choices": [
+      {
+       "value": "",
+       "title": "Auto"
+      },
+      {
+       "value": "1993-94",
+       "title": "1993-94"
+      },
+      {
+       "value": "current",
+       "title": "Current"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "droppass",
    "title": "Drop pass (NHL 95)",
    "section": "moves",
@@ -361,6 +392,7 @@
    "section": "fighting",
    "source": "From NHLPA Hockey '93 and NHL Hockey (1991), EA; needs your NHLPA 93 cartridge",
    "code": "FIGHT93",
+   "credits": "Fights from NHLPA Hockey '93 (EA) and NHL Hockey (1991)'s start test. chaos (Chaos81) first brought 93's fights to NHL 94 as a ROM patch. Our own code on NHL 94's RAM: it shares only the NHLPA 93 code both are built from.",
    "recommended": true,
    "needs": [
     "setuplines"
@@ -1731,9 +1763,6 @@
    "source": "Our own, with EA's own tile packing (the cartridge already unpacks it)",
    "code": "PACKPICS",
    "recommended": true,
-   "conflicts": [
-    "expansion"
-   ],
    "runs": {
     "rom": true
    }
@@ -2111,6 +2140,777 @@
   "setuplines",
   "ssffs"
  ],
+ "credits": [
+  {
+   "lines": [
+    "$ 1993 Electronic Arts",
+    "Licensed by",
+    "Sega Enterprises Ltd."
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "NHL 94 Deluxe Edition",
+    "by",
+    "Abdul Ahmad"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Design, art, disassembly",
+    "and direction by",
+    "Abdul Ahmad"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Disassembly support",
+    "chaos   StaticEck",
+    "McMarkis   Drezz"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Native C port",
+    "powered by",
+    "Overbar"
+   ],
+   "when": "native"
+  },
+  {
+   "lines": [
+    "Overbar by",
+    "Abdul Ahmad"
+   ],
+   "when": "native"
+  },
+  {
+   "lines": [
+    "Original native C port",
+    "and PulseMan by",
+    "1nputs"
+   ],
+   "when": "native"
+  },
+  {
+   "head": "Original fixes and mods by",
+   "names": [
+    {
+     "name": "NOSE4Web (Tickenest)",
+     "anyOf": [
+      "nose4web",
+      "nose4webaggression",
+      "nose4webassist",
+      "nose4webawareness",
+      "nose4webbaseweight",
+      "nose4webbcheck",
+      "nose4webbenchhop",
+      "nose4webblindring",
+      "nose4webcentredefence",
+      "nose4webchoppyice",
+      "nose4webclutch",
+      "nose4webcomeback",
+      "nose4webcrowd",
+      "nose4webenergy",
+      "nose4webfightrules",
+      "nose4webfodots",
+      "nose4webgoalie",
+      "nose4webgoalieblade",
+      "nose4webgoalieturn",
+      "nose4webgreenfan",
+      "nose4webhitenergy",
+      "nose4webhotcold",
+      "nose4webhybridicing",
+      "nose4webinjuries",
+      "nose4webinjurynames",
+      "nose4webinstigator",
+      "nose4weblinebox",
+      "nose4webnoicing",
+      "nose4webofflinesc1",
+      "nose4webonetimerassist",
+      "nose4weborgan",
+      "nose4webovertime",
+      "nose4webpenaltyshot",
+      "nose4webpenaltytime",
+      "nose4webpowerplay",
+      "nose4webpstable",
+      "nose4webpuckfriction",
+      "nose4webrealtime",
+      "nose4webreferees",
+      "nose4webregainassist",
+      "nose4webrepeatcheck",
+      "nose4webrestedlines",
+      "nose4webrocketpass",
+      "nose4webrunaway",
+      "nose4webshootoutinj",
+      "nose4webshootoutsc1",
+      "nose4webshorthanded",
+      "nose4webshotscatter",
+      "nose4websniping",
+      "nose4webstickshots",
+      "nose4webtouch",
+      "nose4webweightfix"
+     ]
+    }
+   ]
+  },
+  {
+   "head": "",
+   "names": [
+    {
+     "name": "CoachMac",
+     "anyOf": [
+      "nose4web",
+      "nose4webbcheck"
+     ]
+    },
+    {
+     "name": "smozoma",
+     "anyOf": [
+      "nose4web",
+      "nose4webweightfix"
+     ]
+    },
+    {
+     "name": "chaos",
+     "anyOf": [
+      "fight",
+      "nose4webcentredefence",
+      "nose4webinjuries",
+      "nose4webpuckfriction"
+     ]
+    },
+    {
+     "name": "AdamCatalyst",
+     "anyOf": [
+      "benchstaff"
+     ]
+    },
+    {
+     "name": "slapshot67",
+     "anyOf": [
+      "benchstaff"
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    "Fixes re-coded for this edition",
+    "from their descriptions, not",
+    "copied from their patches"
+   ],
+   "anyOf": [
+    "fight",
+    "nose4webaggression",
+    "nose4webassist",
+    "nose4webawareness",
+    "nose4webbaseweight",
+    "nose4webbcheck",
+    "nose4webbenchhop",
+    "nose4webblindring",
+    "nose4webcentredefence",
+    "nose4webchoppyice",
+    "nose4webclutch",
+    "nose4webcomeback",
+    "nose4webcrowd",
+    "nose4webenergy",
+    "nose4webfightrules",
+    "nose4webfodots",
+    "nose4webgoalie",
+    "nose4webgoalieblade",
+    "nose4webgoalieturn",
+    "nose4webgreenfan",
+    "nose4webhitenergy",
+    "nose4webhotcold",
+    "nose4webhybridicing",
+    "nose4webinjuries",
+    "nose4webinjurynames",
+    "nose4webinstigator",
+    "nose4weblinebox",
+    "nose4webnoicing",
+    "nose4webofflinesc1",
+    "nose4webonetimerassist",
+    "nose4weborgan",
+    "nose4webovertime",
+    "nose4webpenaltyshot",
+    "nose4webpenaltytime",
+    "nose4webpowerplay",
+    "nose4webpstable",
+    "nose4webpuckfriction",
+    "nose4webrealtime",
+    "nose4webreferees",
+    "nose4webregainassist",
+    "nose4webrepeatcheck",
+    "nose4webrestedlines",
+    "nose4webrocketpass",
+    "nose4webrunaway",
+    "nose4webshootoutinj",
+    "nose4webshootoutsc1",
+    "nose4webshorthanded",
+    "nose4webshotscatter",
+    "nose4websniping",
+    "nose4webstickshots",
+    "nose4webtouch",
+    "nose4webweightfix"
+   ]
+  },
+  {
+   "lines": [
+    "SD card banks",
+    "ssf-fs by krikzz"
+   ],
+   "when": "ssffs"
+  },
+  {
+   "lines": [
+    "Uniform and rink references",
+    "nhluniforms.com",
+    "thefaceoff.net"
+   ],
+   "when": "current"
+  },
+  {
+   "lines": [
+    "Special Thanks to",
+    "kingraph",
+    "INDIO (iDNi Studios)",
+    "Halifax (NHL94.com)"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Special Thanks to",
+    "the NHL94.com community",
+    "and everyone still playing"
+   ],
+   "when": "always"
+  },
+  {
+   "head": "Features from",
+   "names": [
+    {
+     "name": "NHL 95",
+     "anyOf": [
+      "droppass",
+      "fakeshot",
+      "season"
+     ]
+    },
+    {
+     "name": "NHL 95 PC",
+     "anyOf": [
+      "fourlines",
+      "pcsfaceoff",
+      "pcsprites",
+      "shotblock"
+     ]
+    },
+    {
+     "name": "NHLPA 93",
+     "anyOf": [
+      "fight"
+     ]
+    },
+    {
+     "name": "NHL Hockey",
+     "anyOf": [
+      "fight",
+      "scorebox92"
+     ]
+    }
+   ]
+  },
+  {
+   "lines": [
+    "Built with the help of",
+    "Claude (Anthropic)",
+    "Grok (xAI)"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "NHL, team names and logos",
+    "are trademarks of the NHL",
+    "and its teams"
+   ],
+   "when": "current"
+  },
+  {
+   "lines": [
+    "The original NHL 94",
+    "was made by"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Developed by",
+    "High Score Productions",
+    "and Mark Lesser"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Design adapted by",
+    "Michael Brook"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Programmed by",
+    "Mark Lesser"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Graphics by",
+    "Doug Wike"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Based on NHLPA 93 by",
+    "Jim Simmons"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Music and Sound by",
+    "Rob Hubbard"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Organ Music by",
+    "Dieter Ruehle"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Executive Producer",
+    "Scott Orr"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Produced by",
+    "Michael Brook"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Assistant Producer",
+    "Kevin Hogan"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Technical Directors",
+    "Rob Harris",
+    "Lon Meinecke"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Testing by",
+    "Yun Shin",
+    "Ken Rogers",
+    "Craig Wike"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Testing by",
+    "John Boerio",
+    "Jed Garvey",
+    "Gabe Boys"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Player Ratings by",
+    "Igor Kuperman"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Player Card Photos by",
+    "Steve Babineau"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Special Thanks to",
+    "Bob Borgen",
+    "Dan Brook",
+    "Julie Cressa"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Special Thanks to",
+    "Randy Delucchi",
+    "Jeff Fennel",
+    "Chip Lange"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Special Thanks to",
+    "Barry Melrose",
+    "Scott Probin",
+    "Ian Pulver"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Special Thanks to",
+    "Mike Rubinelli",
+    "Kyra Woody"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "EA Hockey League Champion",
+    "Kevin Hogan"
+   ],
+   "when": "always"
+  },
+  {
+   "lines": [
+    "Also on the",
+    "Sega CD edition"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "SEGA CD Programming:",
+    "Paul Halmshaw",
+    "Pete Veys",
+    "Jim Sproul"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Graphics By:",
+    "Mike Swanson"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Music and Sound by:",
+    "Mike Sokyrka"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Announcer:",
+    "Ron Barr"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Assistant Producer:",
+    "Scott Probin"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Technical Directors:",
+    "Scott Cronce"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Development Manager:",
+    "Nana Chambers"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Testing:",
+    "Jeff Hasson",
+    "Harvey Bush"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Post Production Video by:",
+    "Mike Swanson"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "NHL Database Transcription:",
+    "Liz Breiz",
+    "Jane Balenbin",
+    "Nina Breiz"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Special Thanks:",
+    "Gary Roberts",
+    "Walt Stein",
+    "EA Media Lab"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  },
+  {
+   "lines": [
+    "Special Thanks:",
+    "Bill Lee",
+    "Richard Hilleman",
+    "Yun Shin"
+   ],
+   "anyOf": [
+    "msu",
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-periodend",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating",
+    "segacd-songs",
+    "segacd-sounds"
+   ]
+  }
+ ],
  "presets": [
   {
    "name": "cartridge",
@@ -2139,6 +2939,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "deluxetitle",
     "msu",
     "organ",
     "segacd-ealogo",
@@ -2192,6 +2993,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "deluxetitle",
     "msu",
     "organ",
     "segacd-ealogo",
@@ -2199,6 +3001,7 @@
     "segacd-psbox",
     "segacd-fourway-play-fix",
     "segacd-settings-fix",
+    "packpics",
     "speed",
     "nose4webaggression",
     "nose4webassist",

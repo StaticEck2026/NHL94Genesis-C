@@ -6,7 +6,7 @@
  *
  * Done on the finished picture, as the bench floors and the rink lines are, so nothing in the game changes: frame hashes,
  * saved states, replays and online play are the same with it on or off. In the map rows of the benches' boxes (216-495,
- * the red line at 368) the strip behind each bench is redrawn as the ROM's widened rink: the 24 pixels of stands and back
+ * the red line in map row 367, benchfloor.c's r 0; Abdul 2026-12-13: a row off put the floor over the bench's top line) the strip behind each bench is redrawn as the ROM's widened rink: the 24 pixels of stands and back
  * wall beside it show what the cartridge has 8 pixels nearer the ice (the stands' outermost 8 pixels go), and the 8 pixels
  * next to the bench (plane x 24-31) are the bench's floor with the coach on it, the tunnel's floor, or beside the caps, the
  * block between the benches and the railing a copy of the next 8 pixels. Only pixels where the picture shows plane B (no
@@ -60,7 +60,7 @@ static const char *const GOALIE[32] = {
     ".....CA88C48....", ".....8A8C49.....", ".....C88C88.....", ".....2AC48......", ".....228CC8.....", ".....222888.....",
     ".....FFFFFF.....", "................" };
 static const int GOALIE_R[2] = { -64, 72 };           /* his first row from the red line: upper bench (map y 304), lower (440) */
-static const int COACH_R[2] = { -96, 40 };            /* the coach's first row from the red line: upper bench (map y 272), lower (408) */
+static const int COACH_R[2] = { -95, 41 };            /* the coach's first row from the red line: upper bench (map y 272), lower (408) */
 
 static int look[2];                                    /* the upper bench's look, the lower's (forward rink) */
 static int armed = 1, teams = -1;
@@ -109,16 +109,23 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
                 uint32_t c;
                 if (ch != '.') c = colour(v, line << 4 | (ch <= '9' ? ch - '0' : ch - 'A' + 10), want_of);
                 else if (gy >= 12 && slot != 14) {
-                    uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
-                    c = floor ? floor : colour(v, backdrop, want_of);
+                    /* the men behind him where he is clear (man 7's legs and skates, man 6's skates): every man is the same
+                     * picture 8 px apart, so the cartridge's pixel 8 rows lower (its last man, the men behind through him) is
+                     * man 7 over man 6 here (Abdul 2026-12-13: man 7 had lost his skates) */
+                    int bx2, br2, b2 = gy < 24 ? benchfloor_rink(v, x, y + 8, &bx2, &br2) : 0, s2 = b2 & 15;
+                    if ((b2 >> 4) == line && s2 && s2 != 14) c = colour(v, b2, want_of);
+                    else {
+                        uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
+                        c = floor ? floor : colour(v, backdrop, want_of);
+                    }
                 } else continue;
                 pic[(long)y * pitch + x] = put ? put(c) : c;
                 continue;
             }
-            if (fx < 0 || fx >= 32 || rr < -152 || rr > 127 || (rr >= 120 && fx < 16)) continue;
+            if (fx < 0 || fx >= 32 || rr < -151 || rr > 128 || (rr >= 121 && fx < 16)) continue;
             if ((fr && benchfloor_front(v, x, y)) || benchfloor_sprite(v, x, y)) continue;   /* (covered: the HUD, a sprite) */
             uint32_t c;
-            int bench = (rr >= -128 && rr <= -33) || (rr >= 24 && rr <= 103), tunnel = (rr >= -32 && rr <= -17) || (rr >= 8 && rr <= 23);
+            int bench = (rr >= -127 && rr <= -32) || (rr >= 25 && rr <= 104), tunnel = (rr >= -31 && rr <= -16) || (rr >= 9 && rr <= 24);
             if (fx >= 24 && (bench || tunnel)) {
                 uint32_t floor = benchfloor_on() ? benchfloor_floor(32, rr) : 0;   /* (the bench floor option's grey, else clear as the benches) */
                 if (!floor) floor = colour(v, backdrop, want_of);
