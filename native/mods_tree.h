@@ -120,7 +120,7 @@ static const mt_mod mt_mods[] = {
     { "packpics", "Packed menu pictures", "fixes", 1 },
     { "pcsfaceoff", "Face-off close-up in PC jerseys", "rink-players", 1 },
     { "pcsprites", "PC player sprites (experimental)", "rink-players", 1 },
-    { "penname", "Long names fit the penalty line", "scoreboard", 1 },
+    { "penname", "Long names fit the penalty line and goal box", "scoreboard", 1 },
     { "perf", "Performance overlay", "developer", 0 },
     { "perfprobe", "Frame timing probe (for tools)", "developer", 0 },
     { "rink-modern", "Today's rink markings", "rosterpack", 0 },
