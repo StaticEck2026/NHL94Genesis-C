@@ -258,6 +258,7 @@ static void put_trap(int x, int y, double cov, const double *p)
     if (cov >= 0.5) set(x, y, RED);
     else if (cov >= 0.18 && !refl) set(x, y, LRED);
 }
+static int undither_streaks = 1;   /* 0: a streak's grey on the line's soft edge goes too */
 /* undither: where two colours alternate across a line, every pixel of the pair takes the one named */
 static void undither(int y, uint16_t from1, uint16_t to1, uint16_t from2, uint16_t to2)
 {
@@ -268,7 +269,7 @@ static void undither(int y, uint16_t from1, uint16_t to1, uint16_t from2, uint16
         if (!to) continue;
         if (i - 1 < 0 || i + 1 >= (long)D.W * D.H) continue;
         if (!is_linecol(D.src[i - 1]) || !is_linecol(D.src[i + 1])) continue;
-        if (c == LGREY && (D.src[i - 1] == LGREY || D.src[i + 1] == LGREY)) continue;   /* (a streak crossing the line) */
+        if (undither_streaks && c == LGREY && (D.src[i - 1] == LGREY || D.src[i + 1] == LGREY)) continue;   /* (a streak crossing the line) */
         set(x, y, to);
     }
 }
@@ -316,8 +317,14 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
         int mir = m ? 735 : 0;                                   /* (mirror: y to 2 MID - y) */
 #define MY(y) (m ? mir - (y) : (y))
         undither(MY(105), LRED, RED, 0, 0);                      /* goal line: red / light red */
-        undither(MY(104), LGREY, PINK, LRED, PINK);              /* its soft edges */
+        undither_streaks = 0;                                    /* its soft edges: solid pink (Abdul 12-14) */
+        undither(MY(104), LGREY, PINK, LRED, PINK);
         undither(MY(106), LGREY, PINK, LRED, PINK);
+        undither_streaks = 1;
+        for (int x = 1; x < D.W - 1; x++) {                      /* a lone 1 px streak crossing on the red row goes red */
+            long i = (long)MY(105) * D.W + x;
+            if ((D.src[i] == PINK || D.src[i] == LGREY) && D.src[i - 1] == RED && D.src[i + 1] == RED) set(x, MY(105), RED);
+        }
         undither(MY(281), CB1, BLUE, 0, 0);                      /* blue line: blue / light blue */
         undither(MY(282), CB1, BLUE, 0, 0);
         undither(MY(283), CB1, BLUE, 0, 0);
