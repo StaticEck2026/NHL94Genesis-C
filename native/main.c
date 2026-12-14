@@ -107,6 +107,7 @@
 #include "frame.h"
 #include "fight93.h"
 #include "cardcolor.h"
+#include "deluxetitle.h"
 #include "layerorder.h"
 #include "wide.h"
 #include "square.h"
@@ -1006,6 +1007,7 @@ static void write_ppm(const char *path)
         for (int y = 0; y < h; y++) memcpy(wide + (long)y * WIDE_MAX_W, pic + (long)y * 320, (size_t)w * 4);
         src = wide; pitch = WIDE_MAX_W;
     }
+    if (!screen_frame) w = deluxetitle_present(v, wide, WIDE_MAX_W, w, h, shots_wide);   /* (the Title page's Deluxe Edition: deluxetitle.c) */
     w = ext_present(v, wide, WIDE_MAX_W, w, h, shots_wide);
     if (path && getenv("NHL94_SHOTS_SRC") && !screen_frame && h <= 240) {   /* (a test's: where each pixel came from, f*.src beside it: 0 the backdrop,
                                                          * 1 plane A or the window, 2 plane B, 3 a sprite; tools/rendercheck.py) */
@@ -1244,6 +1246,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--segacd-screens")) { segacd_on = segacd_screens = 1; segacd_set_screens(1); }
         else if (!strcmp(argv[i], "--segacd-title")) { segacd_on = segacd_screens = 1; segacd_set_title(1); }
         else if (!strcmp(argv[i], "--segacd-photos")) { segacd_on = 1; segacd_set_photos(1); }
+        else if (!strcmp(argv[i], "--deluxe-title")) deluxetitle_set(1);   /* (the Title page's Deluxe Edition: deluxetitle.c) */
         else if (!strcmp(argv[i], "--pc-photos")) { pc_photos = 1; cardcolor_set(1); }
         else if (!strcmp(argv[i], "--full-photos")) { pc_photos = 1; cardcolor_set(2); }   /* (the full-colour ones: art/photos/full) */
         else if (!strcmp(argv[i], "--cart-photos")) { pc_photos = 1; cardcolor_set(3); }   /* (the cartridge-colour ones: art/photos/cart) */
