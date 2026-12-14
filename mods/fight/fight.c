@@ -478,6 +478,12 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 hybrid: either one */
     if ((a3->pflags2 & (1 << pf2pen)) || (a2->pflags2 & (1 << pf2pen))) return;
     if (g.gmode & (1 << gmhl)) return;
+    if ((a3->pflags2 | a2->pflags2) & (1 << pf2unav)) return;   /* (no fight with a player out of play: one injured, those kept off a
+                                                         * penalty shot; NHL 92's roll let an injured man on the ice get up and fight,
+                                                         * Abdul 2026-12-14) */
+    if ((g.BA_PS_flags & (HI(2) | HI(3))) || (g.gmode2 & HI(0))) return;   /* (no fight from a penalty shot's call to its end, nor in a
+                                                         * shootout: a fight took the puck off its penalty shot job, so play never came
+                                                         * back, Abdul 2026-12-14) */
     if (hold_skating() || hold_skate_pending() || hold_anthem_pending()) return;   /* (an extension's: the skate to the face off spots, the anthem
                                                          * before it: no play, so no fight from who bumps whom; "almost always at the start
                                                          * of the 2nd period a fight", Abdul 2026-11-30) */

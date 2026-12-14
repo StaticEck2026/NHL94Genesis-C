@@ -713,14 +713,28 @@ static void holdtest_frame(void)
             fprintf(stderr, "holdtest: frame %d the third period's last 2 seconds\n", now);
         }
     }
-    if (holdtest_fight >= 0 && holdtest_fight_fired < 0 && now >= holdtest_fight && g.gmode == 0) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
+    const char *ht = getenv("HOLDTEST");
+    int fight_ps = ht && strstr(ht, "fightps") != NULL;   /* (",fightps": the forced fight instead in a penalty shot's attempt, the
+                                                         * defenders' skater against the shooter, once BA_PS_flags bit 2 is set) */
+    int fight_inj = ht && strstr(ht, "fightinj") != NULL; /* (",fightinj": the home skater is first checked down injured
+                                                         * (setInjuryType, as FallDown does), then the fight is tried with that skater) */
+    if (holdtest_fight >= 0 && holdtest_fight_fired < 0 && now >= holdtest_fight
+        && (fight_ps ? (g.BA_PS_flags & HI(2)) != 0 : g.gmode == 0)) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
+        if (fight_ps) b = sortobj(g.BA_Sktr_SCnum);
         holdtest_fight_fired = console;
         if (getenv("HOLDFIGHTAT")) { int fx, fy; if (sscanf(getenv("HOLDFIGHTAT"), "%d,%d", &fx, &fy) == 2) { a->Xpos = (int16_t)fx; a->Ypos = (int16_t)fy; } }   /* (HOLDFIGHTAT=X,Y: the fight there) */
-        b->Xpos = (int16_t)(a->Xpos + 12); b->Ypos = a->Ypos;
+        if (fight_ps) { a->Xpos = (int16_t)(b->Xpos - 12); a->Ypos = b->Ypos; }
+        else { b->Xpos = (int16_t)(a->Xpos + 12); b->Ypos = a->Ypos; }
+        if (fight_inj) {
+            SetSPA(a, SPAinjuryfall);
+            setInjuryType(a, b, 0);
+            fprintf(stderr, "holdtest: frame %d skater %d injured\n", now, a->SCnum);
+        }
         a->impact = b->impact = 0x7FFF;
         fprintf(stderr, "holdtest: frame %d fight forced (%d against %d)\n", now, a->SCnum, b->SCnum);
         checkfight(a, b);
+        fprintf(stderr, "holdtest: frame %d fight %s\n", now, (sortobj(puckscnum)->pflags2 & (1 << pf2fight)) ? "started" : "not started");
     }
     if (holdtest_ps >= 0 && holdtest_ps_fired < 0 && now >= holdtest_ps && g.gmode == 0) {   /* (ps:FRAME: a visitor on a breakaway hooked by a home skater: a penalty shot, PenShotChk) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
