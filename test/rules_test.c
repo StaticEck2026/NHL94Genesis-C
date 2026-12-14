@@ -245,7 +245,32 @@ static void fight_ratings(void)
 }
 
 
-
+/* mods/fight/fight.c checkfight: no fight with a player out of play (pf2unav: injured, or kept off a penalty shot), nor from a
+ * penalty shot's call (BA_PS_flags bit 3) through its attempt (bit 2), nor in a shootout (gmode2 bit 0): a fight there took the
+ * puck off its penalty shot job and play never came back (Abdul 2026-12-14). NHL 92's roll, two hard hits: always a fight */
+static void fight_stops(void)
+{
+    classic_rules();
+    rules[RULE_FIGHT] = 1;
+    fight_opt_set(3);                                      /* (NHL 92's) */
+    struct SortObj *a2 = sortobj(2), *a3 = sortobj(8), *pk = sortobj(puckscnum);
+    for (int c = 0; c < 5; c++) {
+        memset(a2, 0, sizeof *a2); memset(a3, 0, sizeof *a3);
+        a2->SCnum = 2; a3->SCnum = 8; a2->position = a3->position = 3;
+        a2->Xpos = 0x60; a3->Xpos = 0x6C; a2->Ypos = a3->Ypos = 0x200;
+        a2->impact = a3->impact = 0x7FFF;
+        pk->pflags2 = 0; g.gmode = 0; g.gmode2 = 0; g.BA_PS_flags = 0;
+        if (c == 0) a2->pflags2 = 1 << 2;                 /* (pf2unav: injured, or kept off a penalty shot) */
+        if (c == 1) g.BA_PS_flags = HI(3);                 /* (a penalty shot called) */
+        if (c == 2) g.BA_PS_flags = HI(2);                 /* (its attempt) */
+        if (c == 3) g.gmode2 = HI(0);                      /* (a shootout) */
+        checkfight(a2, a3);
+        CHECK(((a3->pflags2 & (1 << pf2fight)) != 0) == (c == 4));
+    }
+    g.BA_PS_flags = 0; g.gmode2 = 0;
+    fight_opt_set(0);
+    classic_rules();
+}
 
 /* RULE_TICKER_HL (mods/ticker/ticker.c): the cartridge's InitScores leaves the other games at periods 0-2, so the pregame's UpdateScores
  * never asks for a highlight; with the rule a game can be at period 3 then, and a close one goes to overtime with gsfhl */
@@ -659,6 +684,7 @@ int main(void)
     column_ratings();
     sega_cd();
     fight_ratings();
+    fight_stops();
     moves();
     ticker();
     defaults();
