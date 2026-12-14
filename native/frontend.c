@@ -992,8 +992,48 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_FIGHT_SECONDS, "n4w_fight_seconds", 1 }, { RULE_N4W_FIGHTS_FOUR, "n4w_fights_four", 1 }, { RULE_N4W_FIGHT_MOMENTUM, "n4w_fight_momentum", 1 },
     { RULE_N4W_INJURY_NAMES, "n4w_injury_names", 1 }, { RULE_N4W_SHOOTOUT_INJ, "n4w_shootout_injured", 1 },
     { RULE_N4W_OT_SKATERS, "n4w_ot_skaters", 1 }, { RULE_N4W_OT_LENGTH, "n4w_ot_length", 1 },
-    { RULE_PENNAME, "pen_name", 4 },                     /* (the penalty line's long names shortened: mods/penname/penname.c, the ROM's penname) */
+    /* the difficulty ladder (mods/difficulty/difficulty.c, the ROM's difficulty): Difficulty, its add-ons, then the Custom rows */
+    { RULE_DIFFICULTY, "difficulty", 4 },
+    { RULE_DF_CATCHUP, "df_catchup", 4 },
+    { RULE_DF_AUTO, "df_auto", 4 },
+    { RULE_DF_REF, "df_ref", 4 },
+    { RULE_DF_CUSTOM0 + 0, "df_custom_cpu_offence", 4 },
+    { RULE_DF_CUSTOM0 + 1, "df_custom_cpu_defence", 4 },
+    { RULE_DF_CUSTOM0 + 2, "df_custom_cpu_goalie", 4 },
+    { RULE_DF_CUSTOM0 + 3, "df_custom_cpu_speed", 4 },
+    { RULE_DF_CUSTOM0 + 4, "df_custom_your_offence", 4 },
+    { RULE_DF_CUSTOM0 + 5, "df_custom_your_defence", 4 },
+    { RULE_DF_CUSTOM0 + 6, "df_custom_your_goalie", 4 },
+    { RULE_DF_CUSTOM0 + 7, "df_custom_your_speed", 4 },
+    { RULE_DF_CUSTOM0 + 8, "df_custom_cpu_shoots", 4 },
+    { RULE_DF_CUSTOM0 + 9, "df_custom_cpu_hits", 4 },
+    { RULE_DF_CUSTOM0 + 10, "df_custom_cpu_reacts", 4 },
+    { RULE_DF_CUSTOM0 + 11, "df_custom_cpu_stars", 4 },
+    { RULE_DF_RATE0 + 0, "df_rate_cpu_agility", 4 },
+    { RULE_DF_RATE0 + 1, "df_rate_cpu_speed", 4 },
+    { RULE_DF_RATE0 + 2, "df_rate_cpu_off_aware", 4 },
+    { RULE_DF_RATE0 + 3, "df_rate_cpu_def_aware", 4 },
+    { RULE_DF_RATE0 + 4, "df_rate_cpu_shot_power", 4 },
+    { RULE_DF_RATE0 + 5, "df_rate_cpu_checking", 4 },
+    { RULE_DF_RATE0 + 6, "df_rate_cpu_stickhandling", 4 },
+    { RULE_DF_RATE0 + 7, "df_rate_cpu_shot_accuracy", 4 },
+    { RULE_DF_RATE0 + 8, "df_rate_cpu_endurance", 4 },
+    { RULE_DF_RATE0 + 9, "df_rate_cpu_shoot_pass", 4 },
+    { RULE_DF_RATE0 + 10, "df_rate_cpu_passing", 4 },
+    { RULE_DF_RATE0 + 11, "df_rate_your_agility", 4 },
+    { RULE_DF_RATE0 + 12, "df_rate_your_speed", 4 },
+    { RULE_DF_RATE0 + 13, "df_rate_your_off_aware", 4 },
+    { RULE_DF_RATE0 + 14, "df_rate_your_def_aware", 4 },
+    { RULE_DF_RATE0 + 15, "df_rate_your_shot_power", 4 },
+    { RULE_DF_RATE0 + 16, "df_rate_your_checking", 4 },
+    { RULE_DF_RATE0 + 17, "df_rate_your_stickhandling", 4 },
+    { RULE_DF_RATE0 + 18, "df_rate_your_shot_accuracy", 4 },
+    { RULE_DF_RATE0 + 19, "df_rate_your_endurance", 4 },
+    { RULE_DF_RATE0 + 20, "df_rate_your_shoot_pass", 4 },
+    { RULE_DF_RATE0 + 21, "df_rate_your_passing", 4 },
     { RULE_FADEHOLD, "fade_hold", 4 },                   /* (a face-off black until drawn: mods/fadehold/fadehold.c, the ROM's fadehold) */
+    { RULE_MATCHUPSYNC, "matchup_sync", 4 },             /* (matchup pictures with their own colours at once: mods/matchupsync, the ROM's matchupsync) */
+    { RULE_PENNAME, "pen_name", 4 },                     /* (the penalty line's long names shortened: mods/penname/penname.c, the ROM's penname) */
     { RULE_FACEOFF_PC, "faceoff_pc", 3 },                /* (the face off's close-up in the PC's jersey parts: mods/pcsprites/pcsprites.c, the ROM's pcsfaceoff) */
     { RULE_BENCHSTAFF, "bench_staff", 3 },               /* (the backup goalie on the benches: mods/pcsprites/pcsprites.c, the ROM's benchstaff) */
     { RULE_ICECREST, "ice_crest", 3 },                  /* (a roster set's centre ice: the ROM's expansion LEAGUE_CREST, mods/expansion/icefull.c) */
@@ -1016,8 +1056,14 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ICECREST (CD_ROWS - 1)                          /* (RULE_ICECREST: cd_rows' last) */
 #define CD_BENCHSTAFF (CD_ROWS - 2)                        /* (RULE_BENCHSTAFF: just before it) */
 #define CD_FACEOFFPC (CD_ROWS - 3)                         /* (RULE_FACEOFF_PC: just before that) */
-#define CD_FADEHOLD (CD_ROWS - 4)                          /* (RULE_FADEHOLD: and before that) */
-#define CD_PENNAME (CD_ROWS - 5)                           /* (RULE_PENNAME: and before that) */
+#define CD_PENNAME (CD_ROWS - 4)                           /* (RULE_PENNAME: and before that) */
+#define CD_MATCHUPSYNC (CD_ROWS - 5)                       /* (RULE_MATCHUPSYNC: and before that) */
+#define CD_FADEHOLD (CD_ROWS - 6)                          /* (RULE_FADEHOLD: and before that) */
+#define CD_DF_ROWS 38                                      /* (the difficulty ladder's rows, just before RULE_FADEHOLD's) */
+#define CD_DIFFICULTY (CD_FADEHOLD - CD_DF_ROWS)           /* (RULE_DIFFICULTY, then RULE_DF_CATCHUP, _AUTO, _REF) */
+#define CD_DF_AUTO (CD_DIFFICULTY + 2)
+#define CD_DF_CUSTOM0 (CD_DIFFICULTY + 4)                  /* (the Custom rows: RULE_DF_CUSTOM0 ..., then RULE_DF_RATE0 ...) */
+#define CD_DF_RATE0 (CD_DF_CUSTOM0 + 12)
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1080,7 +1126,13 @@ static const struct row_mod *rm_tab;
 static int rm_n;
 static const signed char *rm_cart;
 /* a row greyed out (Overbar's ob_game_set_dimmed): an extension's say, by the row's key */
-static const char *row_dimmed(int index) { return index >= 0 && index < CD_OPTS + EXT_ROWS_MAX && cd_opts[index].key ? ext_row_dimmed(cd_opts[index].key) : NULL; }
+static const char *row_dimmed(int index)
+{
+    if (index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22 && ob_game_get(&host, CD_DIFFICULTY) != 11)   /* (the difficulty ladder's Custom rows) */
+        return "Counts only while Difficulty is Custom.";
+    if (index == CD_DF_AUTO && ob_game_get(&host, CD_DIFFICULTY) == 11) return "Custom takes no Auto level.";
+    return index >= 0 && index < CD_OPTS + EXT_ROWS_MAX && cd_opts[index].key ? ext_row_dimmed(cd_opts[index].key) : NULL;
+}
 static ext_row *ext_r;                                    /* (the extension's rows, cd_opts[CD_OPTS + k]) */
 static int ext_n;
 static int page_setting_up;                               /* (1 while ob_game_set_ops tells cd_changed each row's first value) */
@@ -1571,7 +1623,9 @@ static void game_page_init(void)
                                                   "Computer's most rested line", "Clutch time", "Choppy ice", "Real-time clock",
                                                   "Instigator minor", "Fights a game", "Fight loser hurt", "Fighters sit", "Fights 4 on 4",
                                                   "Fight momentum", "Injury penalty names", "Injured sit out the shootout",
-                                                  "Overtime skaters", "Regular season overtime", "Long names fit the penalty line", "Black until the face-off is drawn", "Face-off close-up", "Coach and backup goalie",
+                                                  "Overtime skaters", "Regular season overtime",
+                                                  "Difficulty", "Catch-up", "Auto level", "Referee leans", "CPU offence", "CPU defence", "CPU goalie", "CPU speed", "Your offence", "Your defence", "Your goalie", "Your speed", "CPU shoots more", "CPU hits more", "CPU reacts quicker", "CPU rides its stars", "CPU agility", "CPU speed", "CPU offensive awareness", "CPU defensive awareness", "CPU shot power", "CPU checking", "CPU stickhandling", "CPU shot accuracy", "CPU endurance", "CPU shoot / pass", "CPU passing", "Your agility", "Your speed", "Your offensive awareness", "Your defensive awareness", "Your shot power", "Your checking", "Your stickhandling", "Your shot accuracy", "Your endurance", "Your shoot / pass", "Your passing", 
+                                                  "Black until the face-off is drawn", "Matchup pictures without colour flashes", "Long names fit the penalty line", "Face-off close-up", "Coach and backup goalie",
                                                   "Centre ice crest" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
@@ -1680,8 +1734,47 @@ static void game_page_init(void)
             "A skater out injured is not one of his team's shootout shooters: the same place on the next line takes his turn.",
             "Overtime with fewer skaters: 4 on 4 or 3 on 3, in every overtime. A penalty takes one more off, never below 3 skaters (so in 3 on 3 it gives no power play). At 5 on 5 the roster set's format.ini overtime_skaters plays instead, in the regular season and exhibitions only (playoffs 5 on 5).",
             "How long a regular season overtime lasts (the cartridge's 10:00). Playoff overtime stays a full period.",
-            "When a penalty is called, a player's name too long for the scoreboard's message line is shortened as NHL 95 PC does: First Last, else F. Last, else Last, else Last cut, so it stays inside the line and leaves no letters behind. Off: as on the cartridge, a roster set's long name runs past the frame. The cartridge's own names all fit. As the NHL 94 Genesis ROM's Long names fit the penalty line mod.",
+            "How strong the computer is: each step raises the computer team's ratings and lowers yours a little as players come on the ice, and from 3 it shoots, hits and reacts more. 1 Human-like and up play the Human-like computer (with CPU opponent Original); 9 and 10 pull the goalie 30 seconds earlier. 6 Pro, 10 All-Star. Custom: the Custom pages' values. Only a pad against the computer. Original: the cartridge's.",
+            "While the computer is two goals or more behind, +2 to its ratings (from the next line change). Off: the cartridge's.",
+            "Each play mode (exhibition and shootout, playoffs, season) keeps its own step in the game's save RAM, starting at the Difficulty row: a win by 3 goals or more moves it up one, a loss by 3 or more down one. Changing the Difficulty row starts every mode at it again. Not with Custom. Off: the cartridge's (nothing saved).",
+            "The referee leans to you: fewer penalties called on the computer's checks, more on yours. Off: the cartridge's.",
+            "The computer team's offence ratings (shot power and accuracy, stickhandling, passing, offensive awareness), -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "The computer team's defence ratings (agility, checking, defensive awareness), -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "Every rating of the computer's goalie, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "The computer team's speed and endurance, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "Your team's offence ratings (shot power and accuracy, stickhandling, passing, offensive awareness), -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "Your team's defence ratings (agility, checking, defensive awareness), -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "Every rating of your goalie, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "Your team's speed and endurance, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "The computer's shoot or pass odds: more shots, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "The computer's checking, on top of its defence value, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "The computer's offensive and defensive awareness, on top of its group values, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "The computer's endurance, so its best lines stay on longer, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' agility rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' speed rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' offensive awareness rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' defensive awareness rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' shot power rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' checking rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' stickhandling rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' shot accuracy rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' endurance rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' shoot / pass rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to the computer's skaters' passing rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' agility rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' speed rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' offensive awareness rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' defensive awareness rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' shot power rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' checking rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' stickhandling rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' shot accuracy rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' endurance rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' shoot / pass rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
+            "Added to your skaters' passing rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
             "At a face-off the screen stays black until the rink and its players are drawn, then fades in. Off: as on the cartridge, the fade starts a few frames early and shows the last of the old picture, then the rink without its players (longer with the cartridge's slowdown). As the NHL 94 Genesis ROM's Black until the face-off is drawn mod.",
+            "On the scouting report's matchups, a new pair of pictures (the team logos to the first players, one pair to the next) appears in its own colours from its first frame. Off: as on the cartridge, the new pictures show for a frame in the colours of the pictures before them. As the NHL 94 Genesis ROM's Matchup pictures without colour flashes mod.",
+            "When a penalty is called, a player's name too long for the scoreboard's message line is shortened as NHL 95 PC does: First Last, else F. Last, else Last, else Last cut, so it stays inside the line and leaves no letters behind. Off: as on the cartridge, a roster set's long name runs past the frame. The cartridge's own names all fit. As the NHL 94 Genesis ROM's Long names fit the penalty line mod.",
             "With PC player sprites on: the two centres in the face off's close-up wear their own jerseys as NHL 95 PC's players do: jersey, yoke, arm and waist stripes, pants, socks and helmet each in the team's own colours, and the front player wears his jersey's crest. PC jerseys, full-colour crest: the crest drawn in the logo's own colours (the picture only; the game plays as PC jerseys). Cartridge: both through one table of the two teams' colours. As the NHL 94 Genesis ROM's Face-off close-up in PC jerseys mod.",
             "With PC player sprites on: the last man on each bench is the team's backup goalie, cap and pads on, legs out in front, in the team's jersey template like the other bench men (AdamCatalyst's goalie, after slapshot67's). He still takes a drink. Off: nine skaters. As the NHL 94 Genesis ROM's Coach and backup goalie mod.",
             "A roster set's centre ice, as the NHL 94 Genesis ROM's league mod (Centre ice crest) draws it on a real cartridge. Upright: the set's crest (art/ice) in the game's 24 tiles. Turned as arena: the crest turned as the arena paints it (art/ice/turned). Realistic: the team's real logo in the game's own circle, red line and dot (art/ice/realistic). Realistic + text: the whole circle with the arena's lettering (art/ice/full). A team with no picture of that kind keeps its upright crest; the cartridge's rosters: theirs. The game restarts to change it. A game rule: online, the host's." };
@@ -1820,8 +1913,10 @@ static void game_page_init(void)
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
     pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;
     pv[0][CD_BENCHSTAFF] = pv[1][CD_BENCHSTAFF] = 0; pv[2][CD_BENCHSTAFF] = 1;   /* (the ROM's benchstaff: on in Recommended only) */
-    pv[0][CD_FADEHOLD] = pv[1][CD_FADEHOLD] = 0; pv[2][CD_FADEHOLD] = 1;
-    pv[0][CD_PENNAME] = pv[1][CD_PENNAME] = 0; pv[2][CD_PENNAME] = 1;   /* (the ROM's penname: on in Recommended only) */   /* (the ROM's fadehold: on in Recommended only) */
+    pv[0][CD_FADEHOLD] = pv[1][CD_FADEHOLD] = 0; pv[2][CD_FADEHOLD] = 1;   /* (the ROM's fadehold: on in Recommended only) */
+    pv[0][CD_MATCHUPSYNC] = pv[1][CD_MATCHUPSYNC] = 0; pv[2][CD_MATCHUPSYNC] = 1;   /* (the ROM's matchupsync: on in Recommended only) */
+    pv[0][CD_PENNAME] = pv[1][CD_PENNAME] = 0; pv[2][CD_PENNAME] = 1;   /* (the ROM's penname: on in Recommended only) */
+    for (int k = 0; k < CD_DF_ROWS; k++) pv[0][CD_DIFFICULTY + k] = pv[1][CD_DIFFICULTY + k] = pv[2][CD_DIFFICULTY + k] = 0;   /* (the difficulty ladder: Original in every preset) */
     pv[0][CD_FACEOFFPC] = pv[1][CD_FACEOFFPC] = 0; pv[2][CD_FACEOFFPC] = 2;   /* (the close-up in the PC's jerseys: on in Recommended, Abdul 2026-12-12; full-colour crest 12-13) */
     pv[0][CD_ICECREST] = pv[1][CD_ICECREST] = pv[2][CD_ICECREST] = 0;   /* (the set's upright crest in every preset, as the ROM's presets) */   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
     pv[0][CD_CPU] = pv[1][CD_CPU] = 0; pv[2][CD_CPU] = 2;            /* (the cartridge's computer player in the originals, Human-like in Recommended, as the ROM's cpu mod) */
@@ -1882,6 +1977,9 @@ static void game_page_init(void)
      * rows' order and the section of the port's own rows. The rows keep their places in cd_opts (the ini keys, the presets,
      * online play); a row's group is its section */
     static const struct { const char *id, *title, *parent, *after; } own_secs[] = {   /* (the port's own: after the section named) */
+        { "df-custom", "Custom: teams and leans", "computer", "computer" },   /* (the difficulty ladder's Custom rows: moved into its own page below) */
+        { "df-rates-cpu", "Custom: CPU ratings", "computer", "computer" },
+        { "df-rates-your", "Custom: your ratings", "computer", "computer" },
         { "referee", "Referee", "gameplay", "computer" },
     };
     static const struct { const char *id, *help; } sec_help[] = {
@@ -1892,6 +1990,9 @@ static void game_page_init(void)
         { "lines", "Line set-ups, the extra buttons of a six-button pad and the button icons." },
         { "fighting", "Fights, their ratings and the instigator's penalty." },
         { "computer", "How the computer opponent plays." },
+        { "df-custom", "The Difficulty row's Custom: each group's value for the computer and for you, and the computer's leans." },
+        { "df-rates-cpu", "The Difficulty row's Custom: each rating of the computer's skaters, on top of the group values." },
+        { "df-rates-your", "The Difficulty row's Custom: each rating of your skaters, on top of the group values." },
         { "referee", "The referee's calls." },
         { "fixes", "Bugs in the cartridge, fixed: each its own row." },
         { "cartbugs", "Bugs found in the cartridge's code." },
@@ -1913,7 +2014,8 @@ static void game_page_init(void)
         { "fighting", "fight" }, { "fight_ratings", "fight" }, { "fake_shot", "fakeshot" }, { "drop_pass", "droppass" },
         { "ticker_highlights", "ticker" }, { "weight_fix", "nose4webweightfix" }, { "season_mode", "season" },
         { "shot_block", "shotblock" }, { "arena_rinks", "arenas" }, { "lines", "fourlines" }, { "cpu_opponent", "cpu" },
-        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "bench_staff", "benchstaff" }, { "fade_hold", "fadehold" }, { "pen_name", "penname" }, { "faceoff_pc", "pcsfaceoff" }, { "ice_crest", "expansion" }, { "pc_photos", "colourcards" },
+        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "bench_staff", "benchstaff" }, { "fade_hold", "fadehold" }, { "matchup_sync", "matchupsync" }, { "pen_name", "penname" },
+        { "difficulty", "difficulty" }, { "df_catchup", "difficulty" }, { "df_auto", "difficulty" }, { "df_ref", "difficulty" }, { "faceoff_pc", "pcsfaceoff" }, { "ice_crest", "expansion" }, { "pc_photos", "colourcards" },
         { "white_ice", "ice-white" }, { "bench_floor", "bench-floor" }, { "rink_lines", "rink-modern" },
         { "rink_lines", "rink-solid" }, { "n4w_goalie_hold", "nose4webgoalie" }, { "n4w_goalie_dive", "nose4webgoalie" },
         { "n4w_goalie_width", "nose4webgoalie" }, { "n4w_goalie_out", "nose4webgoalie" }, { "n4w_goalie_line", "nose4webgoalie" },
@@ -1991,7 +2093,42 @@ static void game_page_init(void)
         { CD_LINES, 1, "lines" }, { CD_EXTRABTN, 1, "lines" }, { CD_BTNICONS, 1, "lines" },
         { CD_FIGHT, 1, "fighting" }, { CD_FIGHTRATE, 1, "fighting" }, { CD_FIX0 + FIX_INSTIGATOR, 1, "fighting" },
         { CD_CPU, 1, "computer" },
-        { CD_WEIGHT, 1, "cartbugs" }, { CD_FADEHOLD, 1, "fixes" },
+        { CD_DIFFICULTY, 1, "computer" }, { CD_DIFFICULTY + 1, 1, "computer" }, { CD_DF_AUTO, 1, "computer" }, { CD_DIFFICULTY + 3, 1, "computer" },
+        { CD_DF_CUSTOM0 + 0, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 1, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 2, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 3, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 4, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 5, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 6, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 7, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 8, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 9, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 10, 1, "df-custom" },
+        { CD_DF_CUSTOM0 + 11, 1, "df-custom" },
+        { CD_DF_RATE0 + 0, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 1, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 2, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 3, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 4, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 5, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 6, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 7, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 8, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 9, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 10, 1, "df-rates-cpu" },
+        { CD_DF_RATE0 + 11, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 12, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 13, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 14, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 15, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 16, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 17, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 18, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 19, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 20, 1, "df-rates-your" },
+        { CD_DF_RATE0 + 21, 1, "df-rates-your" },
+        { CD_WEIGHT, 1, "cartbugs" }, { CD_FADEHOLD, 1, "fixes" }, { CD_MATCHUPSYNC, 1, "fixes" },
         { CD_NOSE, 1, "nose4web" },
         { CD_FIX0 + FIX_COMEBACK, 1, "n4w-scoring" }, { CD_FIX0 + FIX_ASSIST2, 1, "n4w-scoring" }, { CD_FIX0 + FIX_REGAINASSIST, 1, "n4w-scoring" },
         { CD_FIX0 + FIX_ONETIMERASSIST, 1, "n4w-scoring" }, { CD_FIX0 + FIX_STICKSHOTS, 1, "n4w-scoring" },
@@ -2084,6 +2221,9 @@ static void game_page_init(void)
                 for (int rr = 0; rr < CD_OPTS; rr++) if (cd_opts[rr].key && !strcmp(cd_opts[rr].key, row_mods[q].key)) cd_opts[rr].group = nsecs;
         secs[nsecs] = (ob_game_section){ mt_mods[t].title, sec, NULL };
         ids[nsecs++] = mt_mods[t].name;
+    }
+    {   int dl = SEC_FIND("difficulty");                  /* (the difficulty ladder's Custom pages: inside its own page) */
+        for (int t = 0; dl >= 0 && t < nsecs; t++) if (!strncmp(ids[t], "df-", 3)) secs[t].parent = dl;
     }
     #undef SEC_FIND
     #undef SEC_ADD

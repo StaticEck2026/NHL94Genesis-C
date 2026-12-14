@@ -15,8 +15,10 @@ is the cartridge's: `make VANILLA=1` leaves these folders out and `native/vanill
 | [benchstaff/](benchstaff/) | benchstaff | Bench staff |
 | [colourcards/](colourcards/) | colourcards | Player photos: colour |
 | [cpu/](cpu/) | cpu | CPU opponent |
+| [difficulty/](difficulty/) | difficulty | Difficulty, Catch-up, Auto level, Referee leans, the Custom pages |
 | [expansion/](expansion/) | expansion (centre ice) | Centre ice crest |
 | [fadehold/](fadehold/) | fadehold | Black until the face-off is drawn |
+| [matchupsync/](matchupsync/) | matchupsync | Matchup pictures without colour flashes |
 | [penname/](penname/) | penname | Long names fit the penalty line |
 | [extrabuttons/](extrabuttons/) | none (native port only) | Extra buttons |
 | [fight/](fight/) | fight | Fighting |

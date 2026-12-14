@@ -10,6 +10,7 @@
 #include "season_equ_gen.h"
 #include "season32_gen.h"
 #include "season.h"
+#include "difficulty.h"
 
 static uint8_t rb(uint32_t a) { return r8(ram_at(a), 0); }
 static void wb(uint32_t a, uint8_t v) { w8(ram_at(a), 0, v); }
@@ -22,7 +23,11 @@ static void run(uint32_t addr) { season_enter(addr, NULL, NULL); }
 /* sram94.asm ClearSRAM (SEASON=1): the default rosters, lines and no created players in the cleared copy */
 /* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT) */
 void (*season_ext_hook)(uint32_t routine, int at_return);
-void season_ext_at(uint32_t routine, int at_return) { if (season_ext_hook) season_ext_hook(routine, at_return); }
+void season_ext_at(uint32_t routine, int at_return)
+{
+    if (DF_ON() && !at_return) df_season_at(routine);   /* (the difficulty mod's season parts: a new season's step, the standings' line) */
+    if (season_ext_hook) season_ext_hook(routine, at_return);
+}
 /* a season mode chosen on the setup menu (native/ext.h ext_season_open): the mode to go on with, or -1 back to the menu */
 int (*season_open_hook)(int mode);
 /* a human season game's result about to go into save RAM (phase 0, SeasonGameOver next) and in it (phase 1) (native/ext.h

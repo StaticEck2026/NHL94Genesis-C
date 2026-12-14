@@ -46,7 +46,8 @@
  * (headless) starts the game again at that frame on a new console, as the menu's reset does
  * (tools/golden.py checks that it goes as a fresh run), --frames then counting the new game's. --four-way puts EA's 4 Way Play in the
  * ports (the game finds it at power on: four players); --input2 to --input4 script pads 2-4. --watch prints work RAM words (hex addresses,
- * e.g. FFC472) at frame 1 and whenever they change. --rule and --rosters (headless; the window
+ * e.g. FFC472) at frame 1 and whenever they change. --cpu-bench T [--cpu-bench-seed N] (headless): the cpu mod's bench, both teams the
+ * computer's, team T (1 home, 2 visitors) the one the CPU opponent and Difficulty rows play for, a line of each period's numbers. --rule and --rosters (headless; the window
  * takes them from its menu's Game rules and Rosters pages) set the game's rules (rules.c) and its
  * roster set, a folder of teams (rosters.c: DIR, or a folder of rosters/), whose save RAM is its own
  * (out/nhl94-NAME.srm, in the window). --export-rosters DIR [--from WHAT] writes the cartridge's roster set into DIR, to change
@@ -713,14 +714,28 @@ static void holdtest_frame(void)
             fprintf(stderr, "holdtest: frame %d the third period's last 2 seconds\n", now);
         }
     }
-    if (holdtest_fight >= 0 && holdtest_fight_fired < 0 && now >= holdtest_fight && g.gmode == 0) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
+    const char *ht = getenv("HOLDTEST");
+    int fight_ps = ht && strstr(ht, "fightps") != NULL;   /* (",fightps": the forced fight instead in a penalty shot's attempt, the
+                                                         * defenders' skater against the shooter, once BA_PS_flags bit 2 is set) */
+    int fight_inj = ht && strstr(ht, "fightinj") != NULL; /* (",fightinj": the home skater is first checked down injured
+                                                         * (setInjuryType, as FallDown does), then the fight is tried with that skater) */
+    if (holdtest_fight >= 0 && holdtest_fight_fired < 0 && now >= holdtest_fight
+        && (fight_ps ? (g.BA_PS_flags & HI(2)) != 0 : g.gmode == 0)) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
+        if (fight_ps) b = sortobj(g.BA_Sktr_SCnum);
         holdtest_fight_fired = console;
         if (getenv("HOLDFIGHTAT")) { int fx, fy; if (sscanf(getenv("HOLDFIGHTAT"), "%d,%d", &fx, &fy) == 2) { a->Xpos = (int16_t)fx; a->Ypos = (int16_t)fy; } }   /* (HOLDFIGHTAT=X,Y: the fight there) */
-        b->Xpos = (int16_t)(a->Xpos + 12); b->Ypos = a->Ypos;
+        if (fight_ps) { a->Xpos = (int16_t)(b->Xpos - 12); a->Ypos = b->Ypos; }
+        else { b->Xpos = (int16_t)(a->Xpos + 12); b->Ypos = a->Ypos; }
+        if (fight_inj) {
+            SetSPA(a, SPAinjuryfall);
+            setInjuryType(a, b, 0);
+            fprintf(stderr, "holdtest: frame %d skater %d injured\n", now, a->SCnum);
+        }
         a->impact = b->impact = 0x7FFF;
         fprintf(stderr, "holdtest: frame %d fight forced (%d against %d)\n", now, a->SCnum, b->SCnum);
         checkfight(a, b);
+        fprintf(stderr, "holdtest: frame %d fight %s\n", now, (sortobj(puckscnum)->pflags2 & (1 << pf2fight)) ? "started" : "not started");
     }
     if (holdtest_ps >= 0 && holdtest_ps_fired < 0 && now >= holdtest_ps && g.gmode == 0) {   /* (ps:FRAME: a visitor on a breakaway hooked by a home skater: a penalty shot, PenShotChk) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
@@ -1262,6 +1277,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--input") && i + 1 < argc) input_path[0] = argv[++i];
         else if (!strncmp(argv[i], "--input", 7) && argv[i][7] >= '2' && argv[i][7] <= '4' && !argv[i][8] && i + 1 < argc) { int pad = argv[i][7] - '1'; input_path[pad] = argv[++i]; }
         else if (!strcmp(argv[i], "--four-way")) four_way = 1;
+        else if (!strcmp(argv[i], "--cpu-bench") && i + 1 < argc) cpu_bench_team = atoi(argv[++i]) & 3;   /* (mods/cpu/cpu.c's bench: both teams the computer's, team T (1 home, 2 visitors, 3 both) the CPU opponent / Difficulty rows') */
+        else if (!strcmp(argv[i], "--cpu-bench-seed") && i + 1 < argc) cpu_bench_seed = atoi(argv[++i]);   /* (its dice) */
         else if (!strcmp(argv[i], "--rule") && i + 1 < argc) {
             const char *why = rules_arg(argv[++i]);
             if (why) { fprintf(stderr, "--rule %s: %s\n", argv[i], why); return 2; }
@@ -1310,6 +1327,7 @@ int main(int argc, char **argv)
                             "       [--state FILE] [--load-state FILE] [--save-state FRAME:FILE] [--load-at FRAME:FILE]\n"
                             "       [--net-load FRAME:FILE] [--lockstep FILE | --golden FILE]\n"
                             "       [--record DIR] [--fm-core nuked|ymfm] [--fm-model ym2612|ym3438] [--watch ADDR,...]\n"
+                            "       [--cpu-bench T] [--cpu-bench-seed N]\n"
                             "       [--all-sounds] (the Sound limit row's all sounds: sfxall.c)\n"
                             "       [--restart-at FRAME] [--four-way] [--input2 FILE] [--input3 FILE] [--input4 FILE]\n"
                             "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c)\n"

@@ -245,7 +245,32 @@ static void fight_ratings(void)
 }
 
 
-
+/* mods/fight/fight.c checkfight: no fight with a player out of play (pf2unav: injured, or kept off a penalty shot), nor from a
+ * penalty shot's call (BA_PS_flags bit 3) through its attempt (bit 2), nor in a shootout (gmode2 bit 0): a fight there took the
+ * puck off its penalty shot job and play never came back (Abdul 2026-12-14). NHL 92's roll, two hard hits: always a fight */
+static void fight_stops(void)
+{
+    classic_rules();
+    rules[RULE_FIGHT] = 1;
+    fight_opt_set(3);                                      /* (NHL 92's) */
+    struct SortObj *a2 = sortobj(2), *a3 = sortobj(8), *pk = sortobj(puckscnum);
+    for (int c = 0; c < 5; c++) {
+        memset(a2, 0, sizeof *a2); memset(a3, 0, sizeof *a3);
+        a2->SCnum = 2; a3->SCnum = 8; a2->position = a3->position = 3;
+        a2->Xpos = 0x60; a3->Xpos = 0x6C; a2->Ypos = a3->Ypos = 0x200;
+        a2->impact = a3->impact = 0x7FFF;
+        pk->pflags2 = 0; g.gmode = 0; g.gmode2 = 0; g.BA_PS_flags = 0;
+        if (c == 0) a2->pflags2 = 1 << 2;                 /* (pf2unav: injured, or kept off a penalty shot) */
+        if (c == 1) g.BA_PS_flags = HI(3);                 /* (a penalty shot called) */
+        if (c == 2) g.BA_PS_flags = HI(2);                 /* (its attempt) */
+        if (c == 3) g.gmode2 = HI(0);                      /* (a shootout) */
+        checkfight(a2, a3);
+        CHECK(((a3->pflags2 & (1 << pf2fight)) != 0) == (c == 4));
+    }
+    g.BA_PS_flags = 0; g.gmode2 = 0;
+    fight_opt_set(0);
+    classic_rules();
+}
 
 /* RULE_TICKER_HL (mods/ticker/ticker.c): the cartridge's InitScores leaves the other games at periods 0-2, so the pregame's UpdateScores
  * never asks for a highlight; with the rule a game can be at period 3 then, and a close one goes to overtime with gsfhl */
@@ -557,6 +582,98 @@ static void extra_buttons(void)
     g.joypuckcarrier = 0xFFFF;
 }
 
+/* the difficulty ladder (mods/difficulty): Original changes nothing; a step adds its values to the computer team's ratings and
+ * takes from the pad team's; Catch-up, the referee's lean, Custom; Auto level's steps in the save RAM (the cartridge's layout) */
+extern uint8_t test_sram[0x2000];
+static void difficulty(void)
+{
+    struct SortObj home, away;
+    memset(&home, 0, sizeof home);
+    memset(&away, 0, sizeof away);
+    home.position = away.position = 4;
+    away.pflags = 1 << pfteam;
+    home.aggress = away.aggress = 5;
+    classic_rules();
+    memset(test_sram, 0, sizeof test_sram);
+    g.cont1team = 1, g.cont2team = g.cont3team = g.cont4team = 0;   /* (the home team a pad's, the visitors the computer's) */
+    g.teams[0].tmscore = g.teams[1].tmscore = 0;
+    g.OptPlayMode = 0;
+    CHECK(!DF_ON() && df_step() == 0);
+    rules[RULE_DIFFICULTY] = 1;                           /* (1 Human-like: the ratings the cartridge's) */
+    g.TempWord2 = 7;
+    CHECK(df_add(50, &away) == 50 && df_add(50, &home) == 50);
+    rules[RULE_DIFFICULTY] = 6;                           /* (6 Pro: the computer's groups +10, yours -4; leans Shoots 2, Hits 3, Reacts 2) */
+    g.TempWord2 = 7;                                      /* (shot power: Offence) */
+    CHECK(df_add(50, &away) == 60 && df_add(50, &home) == 46);
+    g.TempWord2 = 8;                                      /* (checking: Defence, Hits) */
+    CHECK(df_add(50, &away) == 63 && df_add(50, &home) == 46);
+    g.TempWord2 = 5;                                      /* (offensive awareness: Offence, Reacts) */
+    CHECK(df_add(50, &away) == 62);
+    g.TempWord2 = 0xD;                                    /* (shoot / pass odds: no group, Shoots) */
+    CHECK(df_add(50, &away) == 52 && df_add(50, &home) == 50);
+    g.TempWord2 = 0xF;                                    /* (aggression, and a number past the table: none) */
+    CHECK(df_add(50, &away) == 50);
+    g.TempWord2 = 0x10;
+    CHECK(df_add(50, &away) == 50);
+    away.position = 0, g.TempWord2 = 0xD;                 /* (a goalie: every rating the Goalie group's) */
+    CHECK(df_add(50, &away) == 60);
+    away.position = 4;
+    g.TempWord2 = 7;
+    g.cont2team = 2;                                      /* (two pad teams: nothing changes) */
+    CHECK(df_add(50, &away) == 50 && df_add(50, &home) == 50);
+    g.cont1team = g.cont2team = 0;                        /* (no pad: nothing either) */
+    CHECK(df_add(50, &away) == 50);
+    g.cont1team = 1;
+    rules[RULE_DF_CATCHUP] = 1;                           /* (Catch-up: the computer two down, +2 to its group ratings) */
+    g.teams[0].tmscore = 2;
+    CHECK(df_add(50, &away) == 62 && df_add(50, &home) == 46);
+    g.teams[0].tmscore = 1;
+    CHECK(df_add(50, &away) == 60);
+    g.teams[0].tmscore = 0;
+    rules[RULE_DF_CATCHUP] = 0;
+    CHECK(df_ref_base(&away) == 0x23 + 8 && df_ref_base(&home) == 0x23 - 4);   /* (the referee's lean: $28 - Agr, +8 the computer's checker) */
+    rules[RULE_DIFFICULTY] = 11;                          /* (Custom: CPU offence +3, your offence -6, the computer's shot power +2) */
+    rules[RULE_DF_CUSTOM0 + 0] = 3, rules[RULE_DF_CUSTOM0 + 4] = 15, rules[RULE_DF_RATE0 + 4] = 2;
+    rules[RULE_DF_CUSTOM0 + 9] = 20;                      /* (CPU hits more -1) */
+    g.TempWord2 = 7;
+    CHECK(df_step() == 11 && df_add(50, &away) == 55 && df_add(50, &home) == 44);
+    g.TempWord2 = 8;
+    CHECK(df_add(50, &away) == 49);
+    classic_rules();
+    /* Auto level: each play mode's step in the save RAM (LineDataBase + $100), a 3 goal win up one, a 3 goal loss down one */
+    rules[RULE_DIFFICULTY] = 4, rules[RULE_DF_AUTO] = 1;
+    df_game_start();
+    const uint8_t *at = test_sram + SYM_LineDataBase + 0x100;
+    CHECK(at[0] == 4 && at[1] == 4 && at[2] == 2 && at[3] == 4 && df_step() == 4);
+    g.gsp = 4, g.teams[0].tmscore = 5, g.teams[1].tmscore = 2;
+    df_game_end();
+    CHECK(at[0] == 5 && at[1] == 4 && df_step() == 5);
+    g.OptPlayMode = 1;                                    /* (the playoffs: their own step) */
+    CHECK(df_step() == 4);
+    g.teams[0].tmscore = 0, g.teams[1].tmscore = 3;
+    df_game_end();
+    CHECK(at[0] == 5 && at[1] == 3);
+    g.OptPlayMode = 4;                                    /* (a Shootout: no change) */
+    df_game_end();
+    CHECK(at[0] == 5 && at[1] == 3);
+    g.OptPlayMode = 0, g.teams[1].tmscore = 4;            /* (a 1 goal win: no change) */
+    g.teams[0].tmscore = 5;
+    df_game_end();
+    CHECK(at[0] == 5);
+    rules[RULE_DIFFICULTY] = 7;                           /* (the row changed: every mode starts again at it) */
+    CHECK(df_step() == 7);
+    df_game_start();
+    CHECK(at[0] == 7 && at[1] == 7 && at[3] == 7);
+    uint8_t rec[16] = { 0 };
+    df_rec_step(rec, 0);
+    rules[RULE_DIFFICULTY] = 11;
+    df_rec_step(rec, 1);
+    CHECK(rec[0xE] == 0x7B);                              /* (the goals record's step high, the saves record's low) */
+    classic_rules();
+    memset(test_sram, 0, sizeof test_sram);
+    g.gsp = 0, g.teams[0].tmscore = g.teams[1].tmscore = 0, g.cont1team = 0;
+}
+
 int main(void)
 {
     const char *rom = getenv("NHL94_ROM");
@@ -567,12 +684,14 @@ int main(void)
     column_ratings();
     sega_cd();
     fight_ratings();
+    fight_stops();
     moves();
     ticker();
     defaults();
     wide_view();
     extra_buttons();
     nose4web();
+    difficulty();
     printf("rulestest: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

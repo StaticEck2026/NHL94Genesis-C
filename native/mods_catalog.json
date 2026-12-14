@@ -287,6 +287,20 @@
    }
   },
   {
+   "name": "difficulty",
+   "title": "Difficulty ladder",
+   "section": "computer",
+   "source": "Our own",
+   "code": "DIFFCLTY",
+   "needs": [
+    "cpu",
+    "setuplines"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "droppass",
    "title": "Drop pass (NHL 95)",
    "section": "moves",
@@ -466,6 +480,17 @@
    "section": "sound-music",
    "source": "Our own",
    "code": "LOADMUS",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "matchupsync",
+   "title": "Matchup pictures without colour flashes",
+   "section": "fixes",
+   "source": "Our own",
+   "code": "MATCHSYN",
    "recommended": true,
    "runs": {
     "rom": true
@@ -2989,12 +3014,12 @@
     "benchstaff",
     "scorebox92",
     "ticker",
-    "penname",
     "deluxetitle",
     "msu",
     "organ",
     "loadmusic",
     "fadehold",
+    "matchupsync",
     "segacd-ealogo",
     "segacd-screens",
     "segacd-colours",
@@ -3046,12 +3071,12 @@
     "benchstaff",
     "scorebox92",
     "ticker",
-    "penname",
     "deluxetitle",
     "msu",
     "organ",
     "loadmusic",
     "fadehold",
+    "matchupsync",
     "segacd-ealogo",
     "segacd-corners",
     "segacd-psbox",
@@ -3093,6 +3118,7 @@
     "organ",
     "loadmusic",
     "fadehold",
+    "matchupsync",
     "fight",
     "teamblock",
     "scorebox92"
