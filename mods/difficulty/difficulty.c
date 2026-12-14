@@ -20,7 +20,7 @@
  *
  * Save RAM, the cartridge's ReadSRAM / WriteSRAM layout (a byte on each odd address), its checksum made again after a write:
  *   DfSave = LineDataBase + $100 (SRLineData + $100 with the season mode): +0 the exhibition step (Regular Season, Shootout),
- *   +1 the playoffs' (Play Mode 1 ... 3), +2 the add-ons' bits (Catch-up 1, Auto level 2, Ref leans 4), as the ROM keeps them;
+ *   +1 the playoffs' (Play Mode 1 ... 3), +2 the add-ons' bits (Catch-up 1, Auto level 2, Ref leans 4, Custom scaling Flat 8), as the ROM keeps them;
  *   +3 (a byte the ROM leaves free) the Difficulty row's value the steps were last set from: when the row differs from it as a
  *   game starts, every play mode's step starts again at the row.
  *   DfSeaSave = SRSeasonMark + 2 (the season mode): +0 the season's step, +1 the lowest step a human season game was played on
@@ -59,6 +59,20 @@ static const int8_t df_table[DF_TOP + 1][16] = {
     { 45, 51,  7, 12,   4, 3, 3, 0,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 8 */
     { 48, 54,  8, 14,   4, 4, 3, 2,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 9 pulls its goalie earlier (df_pull_time) */
     { 51, 58, 10, 16,   8, 5, 6, 4,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 10 All-Star: a gunner, instant reactions, rides its stars */
+};
+/* the Custom page's Blended values 1 ... 10 (the ROM's DfCusCurve), as df_table rows (df_curve reads g, c and k): +v lifts a
+ * rating as row v, -v cuts it as row v. Rows 2 ... 10 are the steps' own, 1 half of 2 */
+static const int8_t df_cus_curve[10][16] = {
+    {  7,  9,  0,  1,   0, 0, 0, 0,   1, 0, 0, 0,   0, 0, 0, 0 },
+    { 14, 17,  1,  3,   0, 0, 0, 0,   3, 0, 0, 0,   0, 0, 0, 0 },
+    { 21, 25,  2,  4,   0, 0, 0, 0,   5, 0, 0, 0,   0, 0, 0, 0 },
+    { 28, 33,  3,  5,   0, 0, 0, 0,   6, 0, 0, 0,   0, 0, 0, 0 },
+    { 35, 42,  3,  6,   0, 0, 0, 0,   8, 0, 0, 0,   0, 0, 0, 0 },
+    { 38, 45,  4,  8,   0, 0, 0, 0,   8, 0, 0, 0,   0, 0, 0, 0 },
+    { 42, 48,  6, 10,   0, 0, 0, 0,   8, 0, 0, 0,   0, 0, 0, 0 },
+    { 45, 51,  7, 12,   0, 0, 0, 0,   8, 0, 0, 0,   0, 0, 0, 0 },
+    { 48, 54,  8, 14,   0, 0, 0, 0,   8, 0, 0, 0,   0, 0, 0, 0 },
+    { 51, 58, 10, 16,   0, 0, 0, 0,   8, 0, 0, 0,   0, 0, 0, 0 },
 };
 /* each rating's group, by TempWord2 3 ... $F (the ROM's DfGroup): low nibble its group + 1 (1 Offence, 2 Defence, 3 Goalie,
  * 4 Speed, 0 none), high nibble the computer's lean + 1 (1 Shoots, 2 Hits, 3 Reacts, 4 Stars). A goalie's every rating: $03 */
@@ -138,7 +152,7 @@ static void df_write(const struct dfs *s)
     uint32_t a = df_save();
     sw(a, s->exh);
     sw(a + 1, s->po);
-    sw(a + 2, (uint8_t)((RULE(RULE_DF_CATCHUP) ? 1 : 0) | (RULE(RULE_DF_AUTO) ? 2 : 0) | (RULE(RULE_DF_REF) ? 4 : 0)));
+    sw(a + 2, (uint8_t)((RULE(RULE_DF_CATCHUP) ? 1 : 0) | (RULE(RULE_DF_AUTO) ? 2 : 0) | (RULE(RULE_DF_REF) ? 4 : 0) | (RULE(RULE_DF_SCALE) ? 8 : 0)));
     sw(a + 3, s->row);
     if (RULE(RULE_SEASON)) {
         uint32_t b = df_sea_save();
@@ -185,9 +199,8 @@ int df_step(void)
 /* step s's change of rating d3 (the ROM's DfCurve): the computer's lift, d3 + (($1E - d3) * g + 32) / 64 (at the top or over:
  * as it is); yours d3 - (k * ($96 - 3 * d3) + $50) / $A0 (68000 divs: rounds toward 0), then (not below 0) minus
  * (d3 * c + 32) / 64. g and c: the forwards' (position 3 ... 5) or the defencemen's and goalies' (0 ... 2) */
-static int16_t df_curve(int16_t d3, int s, int side, const struct SortObj *o)
+static int16_t df_curve(int16_t d3, const int8_t *row, int side, const struct SortObj *o)
 {
-    const int8_t *row = df_table[s];
     int dg = o->position <= 2;
     if (!side) {
         int up = 0x1E - d3;
@@ -221,7 +234,12 @@ MOD_HOOK int16_t df_add(int16_t d3, const struct SortObj *o)
     }
     int grp = gb & 0xF, lean = gb >> 4;
     if (grp) {
-        d3 = step == DF_CUSTOM ? (int16_t)(d3 + df_col(step, side ? 8 + grp - 1 : grp - 1)) : df_curve(d3, step, side, o);
+        if (step != DF_CUSTOM) d3 = df_curve(d3, df_table[step], side, o);
+        else {
+            int v = df_col(step, side ? 8 + grp - 1 : grp - 1);
+            if (RULE(RULE_DF_SCALE)) d3 = (int16_t)(d3 + v);                       /* (Flat: as it is) */
+            else if (v) d3 = df_curve(d3, df_cus_curve[(v > 0 ? v : -v) - 1], v < 0, o);   /* (Blended: +v lifts, -v cuts, as row v) */
+        }
         if (side) return d3;                              /* (yours: no leans, no Catch-up) */
         if (RULE(RULE_DF_CATCHUP)) {
             int16_t behind = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);   /* (the home lead: the visitors behind by) */

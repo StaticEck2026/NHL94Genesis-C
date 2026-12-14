@@ -17,7 +17,7 @@ each player comes on the ice AttributeCalc makes each rating rating * 5 + his ho
 every grouped rating (Offence, Defence, Goalie, Speed) before the 0 to 30 limit, by the blended curve (`df_curve`): the
 computer's rating goes part of the way up to 30 (low ratings rise most, stars stay the best), yours takes a curve cut (more off
 low ratings) and then a share off what is left; defencemen and goalies change more than forwards. The computer's leans (Shoots,
-Hits, Reacts, Stars) go on top for its team. The Custom step's values are plain adds by group. The computer's team is the one without a pad against one
+Hits, Reacts, Stars) go on top for its team. The Custom step's group values follow Custom scaling (RULE_DF_SCALE, the Custom difficulty page's first row, as the ROM's Difficulty page's Scaling line): Blended (default) lifts +v / cuts -v as the steps' curve at strength v (`df_cus_curve`, the ROM's DfCusCurve), Flat adds them as they are; the leans and the every-rating rows are plain adds. The computer's team is the one without a pad against one
 with a pad; two pad teams, or none, nothing changes.
 
 ## Files

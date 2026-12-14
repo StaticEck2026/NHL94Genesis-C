@@ -163,6 +163,7 @@ enum {
     RULE_DF_CATCHUP,            /* 1: the computer's team two goals or more behind: +2 to its ratings */
     RULE_DF_AUTO,               /* 1: each play mode keeps its own step in save RAM; a pad's win by 3 or more moves it up, a loss down */
     RULE_DF_REF,                /* 1: checkagr's penalty range base +8 for the computer's checker, -4 for yours (fewer calls on it) */
+    RULE_DF_SCALE,              /* Custom's group values: 0 Blended (+v / -v lift / cut as the steps' curve at strength v), 1 Flat (plain adds) */
     RULE_DF_CUSTOM0,            /* Custom: the computer's Offence, Defence, Goalie, Speed group values, yours (4 ... 7), then the */
 #define RULE_DF_CUSTOM_LAST (RULE_DF_CUSTOM0 + 11)   /* computer's leans (8 Shoots, 9 Hits, 10 Reacts, 11 Stars): each -10 ... +10 */
     RULE_DF_RATE0 = RULE_DF_CUSTOM_LAST + 1,   /* Custom: each rating's own value, the computer's (DF_RATES) then yours, -10 ... +10, in the */
