@@ -50,6 +50,7 @@
 #include "rosters.h"
 #include "rules.h"
 #include "symbols_gen.h"
+#include "pcsprites.h"
 #include "anim_gen.h"
 
 #define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
