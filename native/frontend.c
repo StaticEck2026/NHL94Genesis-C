@@ -2276,6 +2276,24 @@ static void jerseys_picked(int side, int team, int k)
 }
 static uint32_t gpgx_rgb(uint16_t c) { return mdrt_vdp_rgb(c, MDRT_RGB_GPGX); }
 
+/* The playoffs: the screen seats the devices as they were last game, by side. When they all sat on one side, they move to the side of the
+ * user's playoff team in this game (Abdul 2026-12-14: Pittsburgh away, the next series it was home and the pad stayed away), as NHL 96
+ * Genesis's SetContTeams starts pad 1 on it; two players on both sides stay where they were. side: 0 away (column 0), 1 home, -1 none */
+static volatile int sides_user_side = -1;
+static void sides_follow_playoff_team(ob_sides *s, int side)
+{
+    int col = -1;
+    if (side < 0 || !s) return;
+    for (int i = 0; i < s->n; i++) {
+        if (s->d[i].team < 0) continue;
+        if (col >= 0 && col != s->d[i].team) return;
+        col = s->d[i].team;
+    }
+    if (col < 0 || col == side) return;
+    for (int i = 0; i < s->n; i++) if (s->d[i].team == col) s->d[i].team = (int8_t)side;
+    s->changes++;
+}
+
 static volatile int seat_n, seat_pad[4];              /* the select-sides screen's seating: game pad j reads player seat_pad[j] (seat_n: none, no remap) */
 
 /* (the game's thread, as a new game begins: lockstep.c) the select-sides screen first; the game waits for it. Not in a session, where the room
@@ -2286,6 +2304,7 @@ static void game_starting(void)
     if (native_net_on() || !F.o || SDL_AtomicGet(&F.quit) || !atoi(pads_get("sides.at_start", "1"))) return;
     sides_team[0] = native_game_teams[0];
     sides_team[1] = native_game_teams[1];
+    sides_user_side = native_game_user_side;
     SDL_AtomicSet(&sides_teams_new, 1);
     jerseys_picked(0, -1, 0);                             /* (a new screen: none picked yet) */
     jerseys_picked(1, -1, 0);
@@ -2510,6 +2529,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         }   /* (the lines a mode does not use left out, as NHL 95 Genesis: always in the window, Abdul 2026-12-06; never in a session, whose menus are the host's) */
         if (SDL_AtomicGet(&sides_state) == 1) {
             ob_pads_sides_open();
+            sides_follow_playoff_team(ob_pads_sides(), sides_user_side);
             for (int t = 0; t < 2; t++) {                     /* (each column's team: the visitors on the left, setplayercolors' away) */
                 int n = jerseys_of(sides_team[t], !t);
                 if (n > 1) ob_sides_set_jerseys(ob_pads_sides(), t, jersey_names[!t], n);
