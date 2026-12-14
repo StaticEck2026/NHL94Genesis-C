@@ -1799,6 +1799,22 @@
    "needs": [
     "pcsprites"
    ],
+   "settings": [
+    {
+     "env": "PCSFO_RINK",
+     "title": "Crest colours",
+     "choices": [
+      {
+       "value": "",
+       "title": "Jersey and rink"
+      },
+      {
+       "value": "off",
+       "title": "Jersey only"
+      }
+     ]
+    }
+   ],
    "runs": {
     "rom": true
    }
@@ -1813,6 +1829,17 @@
    "needs": [
     "rink-art"
    ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "penname",
+   "title": "Long names fit the penalty line",
+   "section": "scoreboard",
+   "source": "Our own, as NHL 95 PC's name formatting",
+   "code": "PENNAME",
+   "recommended": true,
    "runs": {
     "rom": true
    }
@@ -2430,6 +2457,7 @@
       "fourlines",
       "pcsfaceoff",
       "pcsprites",
+      "penname",
       "shotblock"
      ]
     },
@@ -2961,6 +2989,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "penname",
     "deluxetitle",
     "msu",
     "organ",
@@ -3017,6 +3046,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "penname",
     "deluxetitle",
     "msu",
     "organ",

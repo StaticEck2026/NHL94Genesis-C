@@ -276,6 +276,12 @@ keeps its game's rules. Off, the game is the original exactly.
   picture, then the rink without its players (longer with the cartridge's slowdown, `--original`). *On*, the screen stays
   black until two whole frames have been drawn, then fades in as before: the NHL 94 Genesis ROM's `fadehold` mod
   (`mods/fadehold/fadehold.c`). Headless: `--rule fade_hold=1`.
+- **Long names fit the penalty line** (Game page row, Scoreboard and presentation; off in Cartridge and Sega CD, on in
+  Recommended): when a penalty is called, the scoreboard's message line prints the player's number and name, and the
+  original clears only 22 columns of it, so a roster set's long name runs past the frame and leaves letters behind.
+  *On*, a name too long for the line is shortened as NHL 95 PC does: *First Last*, else *F. Last*, else *Last*, else the
+  last name cut. The cartridge's own names all fit, so they print as before: the NHL 94 Genesis ROM's `penname` mod
+  (`mods/penname/penname.c`). Headless: `--rule pen_name=1`.
 - **NOSE4Web fixes** (Game page, Fixes > NOSE4Web, its *Tick on these pages* row; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the

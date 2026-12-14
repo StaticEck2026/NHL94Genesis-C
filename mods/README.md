@@ -17,6 +17,7 @@ is the cartridge's: `make VANILLA=1` leaves these folders out and `native/vanill
 | [cpu/](cpu/) | cpu | CPU opponent |
 | [expansion/](expansion/) | expansion (centre ice) | Centre ice crest |
 | [fadehold/](fadehold/) | fadehold | Black until the face-off is drawn |
+| [penname/](penname/) | penname | Long names fit the penalty line |
 | [extrabuttons/](extrabuttons/) | none (native port only) | Extra buttons |
 | [fight/](fight/) | fight | Fighting |
 | [fourlines/](fourlines/) | fourlines | Lines |

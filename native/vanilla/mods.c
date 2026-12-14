@@ -43,6 +43,8 @@ uint16_t ticker_init_periods(void) { return 3; }
 /* mods/fadehold/fadehold.c: a face-off's fade held black until drawn. The cartridge starts it at once (palcount $18). */
 void fadehold_start(void) { g.palcount = 0x18; }
 void fadehold_vblank(void) {}
+/* mods/penname/penname.c: the penalty line's name. The cartridge prints GetPlayerName's whole. */
+uint32_t penname_fit(void) { return GetPlayerName(); }
 void ticker_after_init(void) {}
 /* mods/ticker/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
 void season_ticker_score(struct Matchup *a0) { (void)a0; }

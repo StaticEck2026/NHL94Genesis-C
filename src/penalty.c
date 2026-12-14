@@ -406,7 +406,7 @@ void UpdatePA(void)
     g.penmsgtimer = 0x7FFF;
     ClearPenaltyMessage();
     printz(str_UpdatePA_1, sizeof str_UpdatePA_1);
-    uint32_t a1 = GetPlayerName();
+    uint32_t a1 = RULE(RULE_PENNAME) ? penname_fit() : GetPlayerName();   /* (RULE_PENNAME: a long name shortened to fit, mods/penname) */
     g.printx -= m16(a1) >> 1;                             /* center it */
     print(a1);
 }

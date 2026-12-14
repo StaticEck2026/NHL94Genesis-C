@@ -118,6 +118,7 @@ static const mt_mod mt_mods[] = {
     { "packpics", "Packed menu pictures", "fixes", 1 },
     { "pcsfaceoff", "Face-off close-up in PC jerseys", "rink-players", 1 },
     { "pcsprites", "PC player sprites (experimental)", "rink-players", 1 },
+    { "penname", "Long names fit the penalty line", "scoreboard", 1 },
     { "perf", "Performance overlay", "developer", 0 },
     { "perfprobe", "Frame timing probe (for tools)", "developer", 0 },
     { "rink-modern", "Today's rink markings", "rosterpack", 0 },
@@ -154,7 +155,7 @@ static const char *const mt_credit_any4[] = { "benchstaff", NULL };
 static const char *const mt_credit_any5[] = { "benchstaff", NULL };
 static const char *const mt_credit_any6[] = { "fight", "nose4webaggression", "nose4webassist", "nose4webawareness", "nose4webbaseweight", "nose4webbcheck", "nose4webbenchhop", "nose4webblindring", "nose4webcentredefence", "nose4webchoppyice", "nose4webclutch", "nose4webcomeback", "nose4webcrowd", "nose4webenergy", "nose4webfightrules", "nose4webfodots", "nose4webgoalie", "nose4webgoalieblade", "nose4webgoalieturn", "nose4webgreenfan", "nose4webhitenergy", "nose4webhotcold", "nose4webhybridicing", "nose4webinjuries", "nose4webinjurynames", "nose4webinstigator", "nose4weblinebox", "nose4webnoicing", "nose4webofflinesc1", "nose4webonetimerassist", "nose4weborgan", "nose4webovertime", "nose4webpenaltyshot", "nose4webpenaltytime", "nose4webpowerplay", "nose4webpstable", "nose4webpuckfriction", "nose4webrealtime", "nose4webreferees", "nose4webregainassist", "nose4webrepeatcheck", "nose4webrestedlines", "nose4webrocketpass", "nose4webrunaway", "nose4webshootoutinj", "nose4webshootoutsc1", "nose4webshorthanded", "nose4webshotscatter", "nose4websniping", "nose4webstickshots", "nose4webtouch", "nose4webweightfix", NULL };
 static const char *const mt_credit_any7[] = { "droppass", "fakeshot", "season", NULL };
-static const char *const mt_credit_any8[] = { "fourlines", "pcsfaceoff", "pcsprites", "shotblock", NULL };
+static const char *const mt_credit_any8[] = { "fourlines", "pcsfaceoff", "pcsprites", "penname", "shotblock", NULL };
 static const char *const mt_credit_any9[] = { "fight", NULL };
 static const char *const mt_credit_any10[] = { "fight", "scorebox92", NULL };
 static const char *const mt_credit_any11[] = { "msu", "segacd-colours", "segacd-corners", "segacd-ealogo", "segacd-fourway-play-fix", "segacd-periodend", "segacd-photos", "segacd-psbox", "segacd-rosters", "segacd-screens", "segacd-script", "segacd-settings-fix", "segacd-skating", "segacd-songs", "segacd-sounds", NULL };
