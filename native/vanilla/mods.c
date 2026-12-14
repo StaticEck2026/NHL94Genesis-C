@@ -45,6 +45,8 @@ void fadehold_start(void) { g.palcount = 0x18; }
 void fadehold_vblank(void) {}
 /* mods/penname/penname.c: the penalty line's name. The cartridge prints GetPlayerName's whole. */
 uint32_t penname_fit(void) { return GetPlayerName(); }
+/* the goal box's names: the cartridge prints FormatPlayerName's whole. */
+uint32_t goalname_fit(uint16_t player, struct Team *tm, const uint8_t *count) { (void)count; return FormatPlayerName(player, tm); }
 /* mods/matchupsync/matchupsync.c: the matchups' colours at once. The cartridge copies them in the next vblank (palcount $64). */
 void matchupsync_now(void) { g.palcount = 0x64; }
 void ticker_after_init(void) {}
