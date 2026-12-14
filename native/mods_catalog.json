@@ -400,7 +400,7 @@
    "settings": [
     {
      "env": "FIGHT_STYLE",
-     "title": "Style",
+     "title": "Style (the Fighting line starts at)",
      "choices": [
       {
        "value": "",

@@ -489,7 +489,9 @@ void setffo(struct Vid *v)
     for (int i = 0; i < 7; i++) {
         struct RinkObj *a3 = &g.pads[i];
         uint8_t *before = v->sat;
+        spr_sc = i == 6 ? PCS_SC_GLOVES : -1;            /* (the gloves: RULE_PCSPRITES draws them from the home template, pcs_frames) */
         addframe(a3, v);
+        spr_sc = -1;
         if (before == v->sat) continue;
         int16_t d1 = (int16_t)a3->Xfrac;                  /* (padxoff: the label's x offset) */
         wr16(before + 6, (uint16_t)(rd16(before + 6) + d1));
@@ -609,9 +611,11 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
         a2 += rd16(a2 + idx);
     }
     uint16_t d3 = 0, prev_tile = 0, prev_count = 0;
+    uint32_t prev_src = 0xFFFFFFFFu;
     for (; d5 >= 0; d5--, a2 += 8) {
         if (fr != o->oldframe) {
             if (d5 == 0) o->oldframe = fr;
+            uint32_t src = pcs ? pcs_piece_src(spr_sc, a2) : 0;
             uint16_t tile = rd16(a2 + 4);
             uint16_t count = rom_ptr(SYM_sizetab)[a2[7]];
             int dup = 0;
@@ -619,12 +623,14 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
                 int16_t d0 = (int16_t)(prev_tile + prev_count - tile - count);
                 if (d0 >= 0) dup = 1;                     /* inside the tiles already sent */
             }
+            if (pcs && !dup) dup = src == prev_src && count <= prev_count;   /* (RULE_PCSPRITES base templates: the same tiles of the template as the piece before, sent once as on the ROM: the gloves) */
             if (!dup) {
                 d3 = (uint16_t)(d3 + prev_count);
-                uint32_t src = pcs ? pcs_piece_src(spr_sc, a2) : tiles + ((int32_t)(int16_t)tile << 5);
+                if (!pcs) src = tiles + ((int32_t)(int16_t)tile << 5);
                 dma_entry(v, src, (uint16_t)(count << 4), (uint16_t)((d3 + o->VRchar) << 5));
             }
             prev_tile = tile;
+            prev_src = src;
             prev_count = count;
             o->VRoffs[d5] = (uint8_t)d3;
         }
