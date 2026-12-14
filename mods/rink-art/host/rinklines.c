@@ -217,6 +217,49 @@ static void crease(int sgn, double hw, uint16_t col)
     cover(b0, b1, b2, b3, crease_ring, c, aa, pr);
     if (hw) crease_sides(sgn, hw);
 }
+static int is_glim(uint16_t c) { return c == GL1 || c == GL2 || c == LGREY; }
+static int is_xgrey(uint16_t c) { return c == LGREY || c == AAA || c == GL1 || c == GL2; }
+static int is_linec(uint16_t c) { return c == RED || c == LRED || c == PINK; }
+static int is_next(uint16_t c) { return is_linec(c) || c == BLUE || c == CB1 || c == CB2; }
+static void xput(int x, int y, uint16_t c)                        /* (set() would turn a mark on glimmer grey) */
+{
+    if (!open_px(x, y) || D.img[y * D.W + x] == c) return;
+    D.img[y * D.W + x] = c;
+    D.changed[cell_of(x, y)] = 1;
+}
+/* rinkArt.js lineCross: the streak crossings of a red line (rows y0-y1) */
+static void line_cross(int y0, int y1)
+{
+    for (int y = y0; y <= y1; y++)
+        for (int x = 8; x < D.W - 8; x++) {
+            uint16_t c = at(x, y);
+            int l = x - 1; while (l > x - 8 && is_xgrey(at(l, y))) l--;
+            int r = x + 1; while (r < x + 8 && is_xgrey(at(r, y))) r++;
+            int edge = y == y0 || y == y1;
+            int in_line = edge ? is_next(at(l, y)) && is_next(at(r, y)) && (is_linec(at(l, y)) || is_linec(at(r, y)))
+                               : is_linec(at(l, y)) || is_linec(at(r, y));
+            if (!in_line) continue;
+            int streak = is_glim(D.src[(y0 - 1) * D.W + x + (y - y0 + 1)]) && is_glim(D.src[(y1 + 1) * D.W + x - (y1 + 1 - y)]);
+            if (streak) { if (is_linec(c)) xput(x, y, LGREY); }
+            else if (is_xgrey(c)) xput(x, y, edge ? PINK : (is_linec(at(l, y)) ? RED : ICE));
+            else if (!edge && c == PINK) xput(x, y, RED);
+        }
+}
+/* rinkArt.js: the centre circle's diagonals, where two ring pixels only touch at a corner the inner pixel between goes blue */
+static void ring_diagonals(void)
+{
+    static int fx[512], fy[512];
+    int n = 0;
+    for (int y = (int)floor(MID - OB - 2); y <= (int)ceil(MID + OB + 2); y++)
+        for (int x = (int)floor(CX - OA - 2); x <= (int)ceil(CX + OA + 2); x++)
+            for (int dx = -1; dx <= 1; dx += 2)
+                if (at(x, y) == BLUE && at(x + dx, y + 1) == BLUE && at(x + dx, y) != BLUE && at(x, y + 1) != BLUE && n < 512) {
+                    double a = sq((x + dx - CX) / OA) + sq((y - MID) / OB), b = sq((x - CX) / OA) + sq((y + 1 - MID) / OB);
+                    if (a < b) { fx[n] = x + dx; fy[n] = y; } else { fx[n] = x; fy[n] = y + 1; }
+                    n++;
+                }
+    for (int i = 0; i < n; i++) if (fabs(fy[i] - MID) > 2.6) set(fx[i], fy[i], BLUE);
+}
 /* the same cut on the cartridge's own (dotted) crease: what lies outside the cut goes, the rest stays the cartridge's */
 static void crease_cut(int sgn, double hw)
 {
@@ -226,6 +269,22 @@ static void crease_cut(int sgn, double hw)
             if (sgn * (gy - y) > 1 && fabs(x - CX) > hw + 0.5 && sq((x - CX) / (OA + 2)) + sq((y - gy) / (OB + 2)) <= 1
                 && (is_blue(D.src[y * D.W + x]) || is_red(D.src[y * D.W + x]))) set(x, y, rubbed(x, y));
     crease_sides(sgn, hw);
+    /* the corner where each post meets the cartridge's arc: the solid crease's step (the arc's red ran flat into the post with
+     * its soft edge outside it: a right angle, then the arc) */
+    double gy2 = MID + sgn * 262;
+    for (int sx = -1; sx <= 1; sx += 2) {
+        double x = CX + sx * hw;
+        int d = jsround(KB * sqrt(1 - sq(hw / KA)));
+        double yb = gy2 - sgn * (d - 0.5);
+        int ix = -sx;
+#define FILLAT(xx) D.src[(int)(yb + sgn * 2) * D.W + (int)(xx)]
+        set(x + ix, yb, RED); set(x + 2 * ix, yb, FILLAT(x + 2 * ix)); set(x + 3 * ix, yb, FILLAT(x + 3 * ix));
+#undef FILLAT
+        set(x, yb - sgn, ICE);
+        for (int i = 1; i <= 3; i++) set(x + i * ix, yb - sgn, RED);
+        set(x + 4 * ix, yb - sgn, LRED);
+        for (int i = 0; i <= 2; i++) set(x + i * ix, yb - 2 * sgn, ICE);
+    }
 }
 /* where the cartridge's crease met the goal line, its reds run into the line's soft edge (a 2 x 1 dark red stub either side once
  * the crease is cut): that edge row takes the line's own pattern there (from 2 px further out; solid: the edge's pink) */
@@ -334,6 +393,10 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
         undither(367, LRED, RED, 0, 0); undither(368, LRED, RED, 0, 0);   /* the bars between its windows */
         undither(365, LGREY, PINK, 0, 0); undither(370, LGREY, PINK, 0, 0);   /* its soft edges */
     }
+    /* a glimmer streak goes straight through a red line: on the line's rows it keeps the streak's own width (where the streak
+     * above the line and the one below meet; '/' streaks); the other greys on the line take the line's colour */
+    static const int XROWS[3][2] = { { 104, 106 }, { 629, 631 }, { 365, 370 } };
+    for (int k = 0; solid && k < 3; k++) line_cross(XROWS[k][0], XROWS[k][1]);
     for (int m = 0, mir = 735; solid && m < 2; m++)              /* crease and net floor: one blue */
         for (int y = 90; y <= 141; y++)
             for (int x = 140; x < 244; x++) { int yy = MY(y); if (at(x, yy) == CB1 || at(x, yy) == CB2) set(x, yy, CREASE); }
@@ -350,6 +413,7 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
         if (!modern) { crease(-1, 0, CREASE); crease(1, 0, CREASE); }
         rub(140, (int)(MID - 36), 243, (int)(MID + 36), is_blue, 2, 0, 0);      /* the centre circle */
         circle(CX, MID, OA, OB, BLUE, CB1, OK_NOTMID, 0, 0);
+        ring_diagonals();
         int side = 0;                                            /* the referee's crease at the penalty boxes */
         for (int x = 280; x < 330; x++) if (D.src[345 * D.W + x] == RED) side = 1;
         for (int x = 54; x < 104; x++) if (D.src[345 * D.W + x] == RED) side = -1;
