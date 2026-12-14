@@ -7,8 +7,9 @@
  * The animations are not in the 94 ROM's SPAlist, so they are built here (fight_spa_table) and a SPA of
  * FIGHT_SPA or above is looked up in them (spa_table, used by updateanim).
  *
- * Not put back: the gloves on the ice (93 drew them with its glovestruct object, which 94 gave to the 4 Way
- * Play pad arrow), and the fight banner of the fighters' names (print only). */
+ * Not put back: the fight banner of the fighters' names (print only). The gloves on the ice: the 94 cartridge kept 93's
+ * glovestruct (video.c, g.pads[6]) drawn at glovecords, but its picture SPFgloves is a blank tile like the fight frames:
+ * mods/fight/host/fight93.c draws NHLPA 93's. */
 #include "game.h"
 #include "hal.h"
 #include "rom.h"
@@ -437,7 +438,7 @@ static void inst92(struct SortObj *a3)
 
 int (*fight_cheat_hook)(void);
 
-int fight_mode(void) { return rules[RULE_FIGHT] && !fight_opt() ? rules[RULE_FIGHT] : 0; }
+int fight_mode(void) { return rules[RULE_FIGHT] ? fight_style_of(fight_opt()) : 0; }   /* (the Fighting line: Hybrid, Off, NHL 93, NHL 92) */
 
 /* RULE_N4W_FIGHT_LIMIT (the ROM's nose4webfightrules N4WFights): the fighting majors the penalty log has for player p */
 static int fights_had(const struct SortObj *p)

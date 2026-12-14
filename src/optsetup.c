@@ -42,6 +42,7 @@ void (*setup_rosters_hook)(int16_t d2);
  * or Off for the game (FightOpt, the words the NHL94Genesis fight mod and its season keep: game.h). In the menu it sits under
  * Penalties, before Line Changes (Abdul 2026-12-08: "move fighting below penalties"): see pos(). 0: the cartridge's nine lines */
 uint8_t setup_fight_line;
+uint8_t fight_opt_kept;                                  /* (native/menuopts.c: FightOpt came from the player's last setup) */
 /* The host's Link line ($14, the menu's last: an extension's, native/ext.h ext_link_*), there while setup_link_want and its hooks are
  * set, taken at the screen's start: its value setup_link_text's, Left / Right setup_link_hook (the host's screen to link computers).
  * With it and no Fighting line, $12 is a line not there. 0: none */
@@ -120,6 +121,7 @@ void GameSetUpMenu(void)
     setup_rosters_line = setup_rosters_want && setup_rosters_text && setup_rosters_hook;
     setup_fight_line = (uint8_t)(RULE(RULE_FIGHT) != 0);
     setup_link_line = setup_link_want && setup_link_text && setup_link_hook;
+    if (RULE(RULE_FIGHT) && !fight_avail() && !fight_opt_kept) fight_opt_set(fight_opt_of(RULE(RULE_FIGHT)));   /* (first time, none kept: the Game page's style) */
     if (RULE(RULE_FIGHT) || fight_avail()) fight_avail_set(RULE(RULE_FIGHT) != 0);   /* (the season's SEASON SETUP shows its line by it) */
     int fast = setup_fast && setup_rosters_line;
     setup_fast = 0;
@@ -359,8 +361,8 @@ void FixModeOptions(uint16_t d7)
  * play mode starts its playoffs (ContinuePlayoffs, or past it when nothing is saved; NewPO). */
 void ChangeOption(uint16_t line, int16_t d2)
 {
-    if (line == 0x12) {                                   /* (the Fighting line: On, Off) */
-        if (setup_fight_line) fight_opt_set(WrapOption(fight_opt(), d2, 2, 0));
+    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHL 93, NHL 92) */
+        if (setup_fight_line) fight_opt_set(WrapOption(fight_opt(), d2, 4, 0));
         return;
     }
     if (line == 0x14) {                                   /* (the host's Link line) */
@@ -491,8 +493,16 @@ void PrintOptionValue(uint16_t line)
         return;
     }
     if (line == 4 || line == 6) { PrintOptTeamName(line); return; }
-    uint16_t n = line == 0x12 ? fight_opt() : option(line);
-    uint32_t a0 = line == 0x12 ? SYM_UserRecValues : SYM_OptionValueOffsets + (int16_t)rd16(rom_ptr(SYM_OptionValueOffsets + line)), a1;   /* (Fighting: User Records' On, Off) */
+    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHL 93, NHL 92: the fight mod's FightValues) */
+        static const uint8_t v[4][22] = { { 0, 22, 'H', 'y', 'b', 'r', 'i', 'd', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+                                          { 0, 22, 'O', 'f', 'f', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+                                          { 0, 22, 'N', 'H', 'L', ' ', '9', '3', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+                                          { 0, 22, 'N', 'H', 'L', ' ', '9', '2', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' } };
+        print_p((struct Text){ v[fight_opt()], 0 });
+        return;
+    }
+    uint16_t n = option(line);
+    uint32_t a0 = SYM_OptionValueOffsets + (int16_t)rd16(rom_ptr(SYM_OptionValueOffsets + line)), a1;
     if (a0 == SYM_PerLengthValues && g.OptPlayMode == 4) { print(SYM_NATxt); return; }
     if (a0 == SYM_PerLengthValues && n == 4) {            /* (a host's 5 Seconds: perlen_extra_hook) */
         static const uint8_t five[] = { 0, 22, '5', ' ', 'S', 'e', 'c', 'o', 'n', 'd', 's', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' };
