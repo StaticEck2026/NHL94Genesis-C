@@ -105,6 +105,7 @@ NOT_PICTURE = {
     'nose4web': 'game rules (the NOSE4Web fixes, RULE_FIXES_1-3): play only, none draws; its fix rows are hidden rows of it',
     'smooth_fades': 'no layer: how a fade shows the whole picture (native/layers.c, every layer scaled with the colours as the cartridge\'s fade has them)',
     'fade_hold': 'no layer: when a face-off\'s fade in starts (RULE_FADEHOLD, mods/fadehold); every layer fades with the palette as it is',
+    'matchup_sync': 'no layer: when the scouting matchups\' colours reach colour RAM (RULE_MATCHUPSYNC, mods/matchupsync); no rink view',
     'difficulty': 'game rules (the difficulty ladder, RULE_DIFFICULTY, mods/difficulty): the players\' ratings, none draws',
     'df_catchup': 'game rules (RULE_DF_CATCHUP, mods/difficulty): ratings only', 'df_auto': 'game rules (RULE_DF_AUTO, mods/difficulty): the save RAM\'s steps',
     'df_ref': 'game rules (RULE_DF_REF, mods/difficulty): penalty calls only',
