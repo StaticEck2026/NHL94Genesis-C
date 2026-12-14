@@ -20,4 +20,5 @@ NHL 95's season mode: the season ROM's 68000 code translated (season_gen.c, seas
 - `season_hooks.c`: Season mode (src/rules.h RULE_SEASON): the places the cartridge's code calls the season, NHL94Genesis src's IF SEASON=1
 - `season_pics.c`: Season mode's pictures from NHL 95 (src/rules.h RULE_SEASON): the season ROM includes them from the player's NHL 95
 - `season_rt.c`: The season code's machine (mods/season/season_cpu.h) and the cartridge routines it calls (season_gen.h R_<name>).
+- `season_sram.c`: the season's save RAM: ClearSRAM's and MakeSRAMChecksum's season parts, called at one line from src/sram.c.
 - `season_teams.c`: The season's teams from the roster set (src/rules.h RULE_SEASON). The season's code (mods/season/season_gen.c, season32_gen.c)

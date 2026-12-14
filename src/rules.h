@@ -207,6 +207,8 @@ int n4w_goalie_blade(int f, int *up);                         /* mods/nose4web/g
 void n4w_fo_dot(uint8_t pen, uint32_t a0, int16_t dot, int16_t *d0, int16_t *d1);   /* mods/nose4web/fodots: the faceoff dot */
 int16_t n4w_shootout_healthy(const uint8_t *a1, const uint8_t *list, int i, int16_t d1);   /* mods/nose4web/shootoutinj */
 void cd_ps_box(uint16_t *d0, uint16_t *d1, uint16_t *d2, uint16_t *d3, struct SortObj *o);   /* mods/segacd/psbox: the pad in the box */
+void season_clear_sram(void);                                 /* mods/season/season_sram.c: ClearSRAM's season save */
+void season_sram_checksum(void);                              /* mods/season/season_sram.c: MakeSRAMChecksum's season save */
 
 /* the original's values */
 #define RULES_CLASSIC { 0 }

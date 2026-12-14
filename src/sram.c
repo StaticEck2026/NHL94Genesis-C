@@ -96,14 +96,7 @@ void ValidateSRAM(void)
 void ClearSRAM(void)
 {
     rp ram = ram_at(RAM_BASE);
-    if (RULE(RULE_SEASON)) {                              /* (season: all $8000 zero, the default rosters, lines and no created players) */
-        for (uint32_t o = SEASON_MIRROR; o < SEASON_SAVE; o++) sram_write16(o * 2, 0);   /* (a 64 KB save: past the copy, zero) */
-        ram_fill(ram, 0, SEASON_MIRROR);
-        season_clear_save();
-        WriteSRAM(0, SEASON_MIRROR, RAM_BASE);
-        MakeSRAMChecksum();
-        return;
-    }
+    if (RULE(RULE_SEASON)) { season_clear_sram(); return; }   /* (season: all $8000 zero, the default rosters: mods/season/season_sram.c) */
     ram_fill(ram, 0, 0x2000);
     w8(ram, RAM_OFF_sramcleared, 0xFF);
     WriteSRAM(0, 0x2000, RAM_BASE);
@@ -130,21 +123,7 @@ void WriteSRAM(uint32_t at, uint32_t count, uint32_t src)
  * 0-$1FFD in byte $1FFF and its complement in $1FFE, and write those two back. */
 void MakeSRAMChecksum(void)
 {
-    if (RULE(RULE_SEASON)) {                              /* (season: summed in the save RAM itself, not read to work RAM; none in a batch) */
-        if (season_batch_sum()) return;
-        uint8_t sum = 0;
-        for (uint32_t o = 0; o < SEASON_SAVE - 2; o++) sum = (uint8_t)(sum + sram_read8(o * 2 + 1));
-        if (SEASON_SAVE > SEASON_MIRROR) {                /* (a 64 KB save: its last bytes are past work RAM's copy) */
-            sram_write16((SEASON_SAVE - 1) * 2, sum);
-            sram_write16((SEASON_SAVE - 2) * 2, (uint8_t)~sum);
-            return;
-        }
-        rp ram = ram_at(RAM_BASE);
-        w8(ram, SEASON_SAVE - 1, sum);
-        w8(ram, SEASON_SAVE - 2, (uint8_t)~sum);
-        WriteSRAM(SEASON_SAVE - 2, 2, RAM_BASE + SEASON_SAVE - 2);
-        return;
-    }
+    if (RULE(RULE_SEASON)) { season_sram_checksum(); return; }   /* (season: summed in the save RAM itself: mods/season/season_sram.c) */
     ReadSRAM(0, 0x2000, RAM_BASE);
     rp ram = ram_at(RAM_BASE);
     uint8_t sum = 0;
