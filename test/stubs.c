@@ -14,6 +14,7 @@
 #include "game.h"
 #include "replay.h"
 #include "symbols_gen.h"
+#include "score92color.h"
 
 #define STUB(name) __attribute__((weak))
 #define TAKE(name) const Call *c = replay_next(SYM_##name); if (!c) { replay_fail("no recorded call of " #name); return; }
@@ -34,3 +35,4 @@ void call68k_missing(uint32_t addr)
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]);
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (mods/scorebox92/host/scorebox92.c: mods/scorebox92/scorebox92.c asks; none here) */
+void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uint8_t tiles[128], const uint16_t attrs[4], const uint8_t shown[16 * 16 * 3]) { (void)side; (void)first; (void)rgb; (void)tiles; (void)attrs; (void)shown; }   /* (score92color.h: no host here) */

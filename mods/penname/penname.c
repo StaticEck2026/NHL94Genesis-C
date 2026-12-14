@@ -34,3 +34,25 @@ MOD_HOOK uint32_t penname_fit(void)
     for (unsigned i = 0; i < n; i++) *out++ = last[i];
     return FinalizeTextBuffer(out);
 }
+
+/* ShowGoalBox: the goal box is $13 columns from column $B, its text from column $C to the frame at $1D: 17 columns. Each line is
+ * FormatPlayerName's "NN Last" and then " (N)", the player's goals or assists this game (PrintPlayerGoals / PrintPlayerAssists;
+ * a goalie who scores gets no count). A roster set's long last name ran over the frame ("97 Nugent-Hopkins (1)", Abdul
+ * 2026-12-14). With the rule "NN Last" is kept to what the line has room for after its count, the last name cut and ended with a
+ * '.' ("97 Nugent-H. (1)"), as the ROM's GoalNameFit. A name that fits is FormatPlayerName's, byte for byte (the cartridge's
+ * longest, "28 Samuelsson (1)", is 17). */
+#define GN_COLUMNS 17u
+
+MOD_HOOK uint32_t penname_goal(uint16_t player, struct Team *tm, int assists)
+{
+    uint32_t a1 = FormatPlayerName(player, tm);
+    unsigned room = GN_COLUMNS;
+    if (assists || player >= g.scorergoalies) {           /* (" (N)" after it: PrintParenNumber's 1 to 3 digits) */
+        int n = (int8_t)(assists ? tm->tmassists : tm->tmgoals)[player];
+        room -= n > 99 ? 6u : n > 9 ? 5u : 4u;
+    }
+    if (rd16(g.mesarea) <= room + 2u) return a1;          /* fits: the cartridge's line */
+    uint8_t *end = g.mesarea + 2 + room - 1;
+    *end++ = '.';
+    return FinalizeTextBuffer(end);
+}

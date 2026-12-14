@@ -506,6 +506,7 @@ void fadehold_start(void);                                    /* mods/fadehold: 
 void fadehold_vblank(void);                                   /* mods/fadehold: VBlank's count of the frames handed over */
 void matchupsync_now(void);                                   /* mods/matchupsync: DrawMatchupPictures' colours at once (RULE_MATCHUPSYNC) */
 uint32_t penname_fit(void);                                  /* mods/penname: GetPlayerName, a long name shortened to fit (RULE_PENNAME) */
+uint32_t penname_goal(uint16_t player, struct Team *tm, int assists);   /* mods/penname: the goal box's FormatPlayerName, a long name cut to fit (RULE_PENNAME) */
 void ticker_after_init(void);                    /* (RULE_TICKER_HL: one other game close in its 3rd period, so the pregame has a highlight) */
 
 /* another three stars (an extension's: stars_rule_on). stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does

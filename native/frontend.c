@@ -62,6 +62,7 @@
 #include "overbar/sides.h"
 #include "mdrt/menu.h"
 #include "controls.h"
+#include "score92color.h"
 #ifdef _WIN32
 #include <SDL_syswm.h>
 #endif
@@ -1099,7 +1100,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_SKINTONES (CD_BTNICONS + 1)                 /* (each player's face in his own skin tone: skintone.c; picture only) */
 #define CD_FOFACES (CD_SKINTONES + 1)                  /* (the face-off close-up's faces: the cartridge's or NHL 95 PC's, mods/pcsprites/host; picture only) */
 #define CD_SMOOTHFADE (CD_FOFACES + 1)                /* (fades in true colour, not the cartridge's steps: layers.c; picture only) */
-#define CD_OPTS (CD_SMOOTHFADE + 1)
+#define CD_SB92COLOUR (CD_SMOOTHFADE + 1)              /* (the NHL 92 score box's logos: the Genesis's colours or full colour, mods/scorebox92/host; picture only) */
+#define CD_OPTS (CD_SB92COLOUR + 1)
 /* a section's "X of Y": a row counts as on when it is not the cartridge's (the Cartridge preset's value); the NOSE4Web row is
  * the switch for the fix rows below it, not counted */
 static const signed char *page_cartridge;
@@ -1398,6 +1400,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_SKINTONES) { skintone_set(value); return; }
     if (index == CD_FOFACES) { pcs_fo_face_set(value); return; }
     if (index == CD_SMOOTHFADE) { pclayers_smooth_set(value); return; }
+    if (index == CD_SB92COLOUR) { score92_full_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
@@ -1625,7 +1628,7 @@ static void game_page_init(void)
                                                   "Fight momentum", "Injury penalty names", "Injured sit out the shootout",
                                                   "Overtime skaters", "Regular season overtime",
                                                   "Difficulty", "Catch-up", "Auto level", "Referee leans", "CPU offence", "CPU defence", "CPU goalie", "CPU speed", "Your offence", "Your defence", "Your goalie", "Your speed", "CPU shoots more", "CPU hits more", "CPU reacts quicker", "CPU rides its stars", "CPU agility", "CPU speed", "CPU offensive awareness", "CPU defensive awareness", "CPU shot power", "CPU checking", "CPU stickhandling", "CPU shot accuracy", "CPU endurance", "CPU shoot / pass", "CPU passing", "Your agility", "Your speed", "Your offensive awareness", "Your defensive awareness", "Your shot power", "Your checking", "Your stickhandling", "Your shot accuracy", "Your endurance", "Your shoot / pass", "Your passing", 
-                                                  "Black until the face-off is drawn", "Matchup pictures without colour flashes", "Long names fit the penalty line", "Face-off close-up", "Coach and backup goalie",
+                                                  "Black until the face-off is drawn", "Matchup pictures without colour flashes", "Long names fit the penalty line and goal box", "Face-off close-up", "Coach and backup goalie",
                                                   "Centre ice crest" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
@@ -1774,7 +1777,7 @@ static void game_page_init(void)
             "Added to your skaters' passing rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
             "At a face-off the screen stays black until the rink and its players are drawn, then fades in. Off: as on the cartridge, the fade starts a few frames early and shows the last of the old picture, then the rink without its players (longer with the cartridge's slowdown). As the NHL 94 Genesis ROM's Black until the face-off is drawn mod.",
             "On the scouting report's matchups, a new pair of pictures (the team logos to the first players, one pair to the next) appears in its own colours from its first frame. Off: as on the cartridge, the new pictures show for a frame in the colours of the pictures before them. As the NHL 94 Genesis ROM's Matchup pictures without colour flashes mod.",
-            "When a penalty is called, a player's name too long for the scoreboard's message line is shortened as NHL 95 PC does: First Last, else F. Last, else Last, else Last cut, so it stays inside the line and leaves no letters behind. Off: as on the cartridge, a roster set's long name runs past the frame. The cartridge's own names all fit. As the NHL 94 Genesis ROM's Long names fit the penalty line mod.",
+            "When a penalty is called, a player's name too long for the scoreboard's message line is shortened as NHL 95 PC does: First Last, else F. Last, else Last, else Last cut, so it stays inside the line and leaves no letters behind. After a goal, a name too long for the goal box is cut to fit with a full stop (93 Nugent-H. (1)). Off: as on the cartridge, a roster set's long name runs past the frame of the line and of the goal box. The cartridge's own names all fit. As the NHL 94 Genesis ROM's Long names fit the penalty line and goal box mod.",
             "With PC player sprites on: the two centres in the face off's close-up wear their own jerseys as NHL 95 PC's players do: jersey, yoke, arm and waist stripes, pants, socks and helmet each in the team's own colours, and the front player wears his jersey's crest. PC jerseys, full-colour crest: the crest drawn in the logo's own colours (the picture only; the game plays as PC jerseys). Cartridge: both through one table of the two teams' colours. As the NHL 94 Genesis ROM's Face-off close-up in PC jerseys mod.",
             "With PC player sprites on: the last man on each bench is the team's backup goalie, cap and pads on, legs out in front, in the team's jersey template like the other bench men (AdamCatalyst's goalie, after slapshot67's). He still takes a drink. Off: nine skaters. As the NHL 94 Genesis ROM's Coach and backup goalie mod.",
             "A roster set's centre ice, as the NHL 94 Genesis ROM's league mod (Centre ice crest) draws it on a real cartridge. Upright: the set's crest (art/ice) in the game's 24 tiles. Turned as arena: the crest turned as the arena paints it (art/ice/turned). Realistic: the team's real logo in the game's own circle, red line and dot (art/ice/realistic). Realistic + text: the whole circle with the arena's lettering (art/ice/full). A team with no picture of that kind keeps its upright crest; the cartridge's rosters: theirs. The game restarts to change it. A game rule: online, the host's." };
@@ -1821,6 +1824,8 @@ static void game_page_init(void)
     static const char *const face_look[2] = { "cartridge", "PC" };
     cd_opts[CD_FOFACES] = (ob_game_opt){ "closeup_faces", "Close-up faces", face_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */
     cd_opts[CD_SMOOTHFADE] = (ob_game_opt){ "smooth_fades", "Smooth fades", cd_off_on, 2, 0, 0, 4 };   /* (picture only: each machine its own) */
+    static const char *const sb92_look[2] = { "Genesis colours", "full colour" };
+    cd_opts[CD_SB92COLOUR] = (ob_game_opt){ "score_box_logos", "Score box logos", sb92_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "Tick on these pages", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
     for (int f = 0; f < FIX_COUNT; f++) cd_opts[CD_FIX0 + f] = (ob_game_opt){ fix_rows[f].key, fix_rows[f].label, cd_off_on, 2, 0, 1, 1 };   /* (on the NOSE4Web pages) */
@@ -1836,6 +1841,7 @@ static void game_page_init(void)
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
         game_help[CD_SKINTONES] = "Each player's face in his own skin tone (the roster set's skin.csv; the 1993-94 rosters a short list of their own), on the rink and in the face-off close-up, as NHL 94 Rewind has its players. Off: every player in the team's one skin colour, as the cartridge. Drawn only: play is unchanged.";
         game_help[CD_SMOOTHFADE] = "Fades to and from black in full colour: the whole picture dims or brightens evenly, in the same time as the cartridge's fade. Off: the cartridge's fade, which can only step each colour's red, green and blue one at a time, so colours change hue on the way. Drawn only: play is unchanged.";
+        game_help[CD_SB92COLOUR] = "The two logos in the NHL 92 score box (Score box: NHL 92). Full colour: each team's logo as the roster set has it, 16 x 16 at the game's own pixels, in all its colours. Genesis colours: the logo in the colours the Genesis already has on screen (the team's, the crowd's or the rink's, one set for each quarter of the logo), as the NHL 94 Genesis ROM's scorebox92 mod draws it on a real cartridge, so a colour none of them has is lost (Florida's navy and tan). Drawn only: play is unchanged.";
         game_help[CD_FOFACES] = "The face-off close-up's two players' faces. PC: NHL 95 PC's shading (a light front, a cheek, a redder neck behind the jaw, the darkest jaw, a soft dark red eye), in each player's own skin tone when Skin tones is on. Cartridge: the cartridge's two shades. Only with the close-up in the PC jerseys (Face-off close-up), which this needs the PC sprites' data for. Drawn only: play is unchanged.";
         game_help[CD_BTNICONS] = "The buttons the game's screens show (the instant replay's panel and its options, the line change box, name entry, the roster's Switch Teams): the Genesis pad's, a PlayStation's or an Xbox's, by position (A is Square / X, B Cross / A, C Circle / B, Start Options / Menu). Auto: as the pad last pressed (a keyboard or a Sega pad: Genesis). Drawn only: play is unchanged.";
         game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Today's dotted: today's end zones on the cartridge's own dotted lines and crease. League's: as the roster set's format.ini says (rink cartridge, solid or modern; the cartridge's where it says nothing). Drawn only: play is unchanged.";
@@ -1907,6 +1913,7 @@ static void game_page_init(void)
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
     pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (League's in every preset: the cartridge's markings unless the set's format.ini says) */
     pv[0][CD_SKINTONES] = pv[1][CD_SKINTONES] = 0; pv[2][CD_SKINTONES] = 1;   /* (each player's own skin: on in Recommended, Abdul 2026-12-12) */
+    pv[0][CD_SB92COLOUR] = pv[1][CD_SB92COLOUR] = 0; pv[2][CD_SB92COLOUR] = 1;   /* (the score box's logos in full colour in Recommended, Abdul 2026-12-14) */
     pv[0][CD_FOFACES] = pv[1][CD_FOFACES] = 0; pv[2][CD_FOFACES] = 1;   /* (NHL 95 PC's close-up faces: PC in Recommended, Abdul 2026-12-13) */
     pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */
     pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (League's in every preset: the cartridge's rink unless the roster set's format.ini says arenas) */
@@ -2162,7 +2169,7 @@ static void game_page_init(void)
         { CD_WHITEICE, 3, "rink-ice" }, { CD_RINKLINES, 3, "rink-ice" }, { CD_ARENAS, 3, "rink-ice" }, { CD_BENCHFLOOR, 3, "rink-ice" },
         { CD_PCSPRITES, 3, "rink-players" }, { CD_BENCHSTAFF, 3, "rink-players" }, { CD_FACEOFFPC, 3, "rink-players" }, { CD_SKINTONES, 3, "rink-players" }, { CD_FOFACES, 3, "rink-players" }, { CD_PCPHOTOS, 3, "rink-players" },
         { CD_WIDESCREEN, 3, "rink-screen" }, { CD_SMOOTHFADE, 3, "rink-screen" },
-        { CD_TICKER, 4, "scoreboard" }, { CD_SCORE92, 4, "scoreboard" }, { CD_PENNAME, 4, "scoreboard" }, { CD_BOX, 4, "scoreboard" },
+        { CD_TICKER, 4, "scoreboard" }, { CD_SCORE92, 4, "scoreboard" }, { CD_SB92COLOUR, 4, "scoreboard" }, { CD_PENNAME, 4, "scoreboard" }, { CD_BOX, 4, "scoreboard" },
         { CD_MUSIC, 5, "sound-music" }, { CD_ORGAN, 5, "sound-music" },
         { CD_SFX, 5, "sound-effects" }, { CD_SFXALL, 5, "sound-effects" },
         { CD_CROWD, 5, "sound-crowd" }, { CD_CROWD_CARTVOL, 5, "sound-crowd" }, { CD_CROWD_CD, 5, "sound-crowd" }, { CD_CROWD_CDVOL, 5, "sound-crowd" },

@@ -194,6 +194,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   (art/logos/dark), full-colour logo (art/logos/rgba) or own logo, else their art team's. Its 8 tiles go into VRAM after the team
   blocks, so the free tiles after them start 8 later. A game rule (online, the host's); *NHL 92* in Recommended. Headless:
   `--rule score_box=1`.
+- **Score box logos** (picture only, each machine its own): *full colour* draws the NHL 92 score box's two logos as the roster
+  set has them, 16 x 16 at the game's own pixels in all their colours, over the game's Genesis-colour tiles wherever the screen
+  shows them, faded with the game (mods/scorebox92/host/scorebox92.c `score92_present`). *Genesis colours* is the cartridge's
+  picture, where a colour none of the team's, crowd's or rink's palette lines has is lost (Florida's navy and tan). *full colour*
+  in Recommended. Headless: `--score-box-full`.
 - **PC player sprites**: the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them on a real
   cartridge (mods/pcsprites/pcsprites.c, the ROM's src/pcsprites/pcs94.asm in C): each jersey in one of a few shared jersey templates with its
   own 15 colours, a crest sprite per player in the jersey's colours, the penalty box men, the face off's close-up and the benches in
@@ -288,11 +293,12 @@ keeps its game's rules. Off, the game is the original exactly.
   picture, then the rink without its players (longer with the cartridge's slowdown, `--original`). *On*, the screen stays
   black until two whole frames have been drawn, then fades in as before: the NHL 94 Genesis ROM's `fadehold` mod
   (`mods/fadehold/fadehold.c`). Headless: `--rule fade_hold=1`.
-- **Long names fit the penalty line** (Game page row, Scoreboard and presentation; off in Cartridge and Sega CD, on in
+- **Long names fit the penalty line and goal box** (Game page row, Scoreboard and presentation; off in Cartridge and Sega CD, on in
   Recommended): when a penalty is called, the scoreboard's message line prints the player's number and name, and the
   original clears only 22 columns of it, so a roster set's long name runs past the frame and leaves letters behind.
   *On*, a name too long for the line is shortened as NHL 95 PC does: *First Last*, else *F. Last*, else *Last*, else the
-  last name cut. The cartridge's own names all fit, so they print as before: the NHL 94 Genesis ROM's `penname` mod
+  last name cut. The goal box's lines ("NN Last (goals)", 17 columns) keep "NN Last" to 12 characters, a longer last name cut
+  and ended with a full stop (*93 Nugent-H. (1)*). The cartridge's own names all fit, so they print as before: the NHL 94 Genesis ROM's `penname` mod
   (`mods/penname/penname.c`). Headless: `--rule pen_name=1`.
 - **Matchup pictures without colour flashes** (Game page row, Fixes; off in Cartridge and Sega CD, on in Recommended): on the
   scouting report's matchups the original shows the new pictures for one frame in the colours of the pictures before them

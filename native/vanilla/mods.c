@@ -8,6 +8,7 @@
 #include "rom.h"
 #include "rules.h"
 #include "symbols_gen.h"
+#include "score92color.h"
 #include "../../mods/pcsprites/pcsprites.h"
 
 /* mods/fight/fight.c: NHL 93's fights. The cartridge has none. */
@@ -45,6 +46,7 @@ void fadehold_start(void) { g.palcount = 0x18; }
 void fadehold_vblank(void) {}
 /* mods/penname/penname.c: the penalty line's name. The cartridge prints GetPlayerName's whole. */
 uint32_t penname_fit(void) { return GetPlayerName(); }
+uint32_t penname_goal(uint16_t player, struct Team *tm, int assists) { (void)assists; return FormatPlayerName(player, tm); }
 /* mods/matchupsync/matchupsync.c: the matchups' colours at once. The cartridge copies them in the next vblank (palcount $64). */
 void matchupsync_now(void) { g.palcount = 0x64; }
 void ticker_after_init(void) {}
@@ -109,6 +111,8 @@ void cpu_state_load(const uint8_t *in) { (void)in; }
 uint16_t sb92_load(uint16_t c) { return c; }
 void sb92_draw(void) {}
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }
+void score92_full_set(int on) { (void)on; }
+void score92_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { (void)v; (void)pic; (void)w; (void)h; (void)pitch; }
 
 /* mods/pcsprites/pcsprites.c (RULE_PCSPRITES): the NHL 94 Genesis ROM's pcsprites mod. The cartridge's sprites, colours and tiles. */
 const char *(*pcs_dir_hook)(int k);

@@ -7,6 +7,7 @@
 #include "layers.h"
 #include "logocolor.h"
 #include "cardcolor.h"
+#include "score92color.h"
 #include "btnicons.h"
 #include "ext.h"
 #include "layerorder.h"
@@ -50,6 +51,9 @@ static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, u
     ext_compose(EXT_COMPOSE_UNDER_MEN, v, px, stride, pic, w, h, 320);
     ext_compose(EXT_COMPOSE_SHADOWS, v, px, stride, pic, w, h, 320);
     ext_compose(EXT_COMPOSE_OVER_MEN, v, px, stride, pic, w, h, 320);
+    layerorder_begin("score box logos", LO_OVER | LO_RECOLOUR, pic, 320);
+    score92_present(v, pic, w, h, 320);                 /* (the NHL 92 score box's logos in full colour, when on: mods/scorebox92/host) */
+    layerorder_end(pic, 320, NULL);
     layerorder_begin("photos", LO_OVER | LO_RECOLOUR, pic, 320);
     cardcolor_present(v, pic, w, h, 320);               /* (the players' photos in colour, when on) */
     layerorder_end(pic, 320, NULL);

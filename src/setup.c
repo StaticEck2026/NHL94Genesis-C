@@ -1615,18 +1615,18 @@ void ShowGoalBox(void)
         hold_speech(PA_GOAL, tm, scorer, a1, a2);
     }
     g.printx = 0xC;
-    print(FormatPlayerName(scorer, tm));
+    print(RULE(RULE_PENNAME) ? penname_goal(scorer, tm, 0) : FormatPlayerName(scorer, tm));   /* (RULE_PENNAME: a long name cut to fit the box, mods/penname) */
     if (scorer >= g.scorergoalies) PrintPlayerGoals(scorer, tm);
     if (!(e[4] & 0x80)) {
         int none = (g.sflags4 & HI(5)) != 0;
         g.sflags4 &= (uint16_t)~HI(5);
         if (!none) {
             PRINTZ(str_ShowGoalBox_2);
-            print(FormatPlayerName(e[4], tm));
+            print(RULE(RULE_PENNAME) ? penname_goal(e[4], tm, 1) : FormatPlayerName(e[4], tm));   /* (RULE_PENNAME: mods/penname) */
             PrintPlayerAssists(e[4], tm);
             if (!(e[5] & 0x80)) {
                 PRINTZ(str_ShowGoalBox_3);
-                print(FormatPlayerName(e[5], tm));
+                print(RULE(RULE_PENNAME) ? penname_goal(e[5], tm, 1) : FormatPlayerName(e[5], tm));   /* (RULE_PENNAME: mods/penname) */
                 PrintPlayerAssists(e[5], tm);
             }
         }

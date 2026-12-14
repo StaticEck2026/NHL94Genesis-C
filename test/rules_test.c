@@ -7,6 +7,7 @@
 #include "game.h"
 #include "rom.h"
 #include "rules.h"
+#include "score92color.h"
 #include "symbols_gen.h"
 #include "anim_gen.h"
 #include "native.h"
@@ -377,6 +378,7 @@ int rosters_use(const char *dir, uint64_t hash) { (void)dir; (void)hash; return 
 int (*rosters_ice_rule)(void);
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }   /* (mods/fourlines/lines4.c: no roster set here) */
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (mods/scorebox92/scorebox92.c: no roster set here) */
+void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uint8_t tiles[128], const uint16_t attrs[4], const uint8_t shown[16 * 16 * 3]) { (void)side; (void)first; (void)rgb; (void)tiles; (void)attrs; (void)shown; }   /* (score92color.h: no host here) */
 const char *rosters_error(void) { return ""; }
 
 /* every rule's default is the original's: a new install (settings.ini and the menus at their defaults) plays the cartridge's game,
