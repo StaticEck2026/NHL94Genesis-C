@@ -3,7 +3,11 @@
  * red lines keep their shape and lose only their dithers; the face-off circles, the centre circle and the referee's crease a
  * clean ring with the cartridge's light red as its soft edge; the goal crease and the net's floor one blue). Today's: those, and
  * the markings of today: the goal crease cut off straight a foot outside each post, the trapezoid behind each net and the L
- * marks round each end zone face-off dot. The rink's size, its circles and every line's place stay the cartridge's.
+ * marks round each end zone face-off dot (the trapezoid to the boards: through the far boards' reflection, under the near glass).
+ * Today's dotted: today's markings on the cartridge's own dithered lines and crease (rink-modern without rink-solid). Glimmer
+ * streaks and starbursts run straight through every marking, as in the cartridge. The rink's size, its circles and every line's
+ * place stay the cartridge's. (The ROM may stop the near trapezoid at the glass for VRAM room: rinkArt.js rinkLevel; here it
+ * is always drawn whole.)
  *
  * The rink pictures (the normal one and the reverse angle's, from the roster set's art or the cartridge's) are redrawn here as
  * rinkArt.js redraws them, step for step, into a colour index for each pixel of the map (the ice's palette line). On the
@@ -23,8 +27,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static volatile int on;                 /* 0 the cartridge's, 1 solid, 2 today's */
-void rinklines_set(int v) { on = v < 0 ? 0 : v > 2 ? 2 : v; }
+static volatile int on;                 /* 0 the cartridge's, 1 solid, 2 today's (solid), 3 today's on the cartridge's dotted lines */
+void rinklines_set(int v) { on = v < 0 ? 0 : v > 3 ? 3 : v; }
 int rinklines_on(void) { return on; }
 
 #define RINK_ROWS 85                    /* map rows 0..84 are the rink (680 px) */
@@ -40,9 +44,12 @@ int rinklines_on(void) { return on; }
 #define GL2 0xEEE
 #define PINK 0xAAC
 #define LGREY 0xCCC
+#define AAA 0xAAA                       /* the boards' reflection's darker grey */
 #define OA 42.5                         /* the cartridge's face-off circle */
 #define OB 33.5
 #define NET 22.5                        /* the cartridge's net: its floor is 45 px wide */
+#define KA 42.0                         /* the cartridge's goal crease: a little smaller than its circles (its ring fitted to its dark reds) */
+#define KB 31.5
 #define REDLINE 111                     /* the red line's row as plane B's vertical scroll counts it (benchfloor.c) */
 #define MAP_RED 367                     /* that row in the map */
 
@@ -52,8 +59,8 @@ struct pic {                            /* one rink picture redrawn */
     const uint8_t *map;                 /* the cartridge's map (its cells, w a row): a cell of the plane is the rink's only where it holds the
                                          * map's tile (rows the game has not streamed in yet, the near boards' tiles over it) */
 };
-static struct pic P[2][2];              /* [reverse][today's] */
-static int built[2][2];
+static struct pic P[2][3];              /* [reverse][solid, today's, today's dotted] */
+static int built[2][3];
 
 /* ---- the drawing (rinkArt.js redraw, its rink-solid and rink-modern parts) ---- */
 static struct {
@@ -83,11 +90,16 @@ static int tile_px(int t, int x, int y)
     return (x & 1) ? (b & 15) : (b >> 4);
 }
 static int jsround(double v) { return (int)floor(v + 0.5); }
+static int is_glint(uint16_t c) { return c == GL1 || c == GL2; }
+/* (a marking drawn where the cartridge has a glimmer streak or starburst takes the cartridge's crossing colour, its light grey,
+ * so the streak runs straight through the marking, as through the cartridge's own lines) */
 static void set(double fx, double fy, uint16_t c)
 {
     if (fx != floor(fx) || fy != floor(fy)) return;              /* (rinkArt's typed array takes no fractional index) */
     int x = (int)fx, y = (int)fy;
-    if (x < 0 || y < 0 || x >= D.W || y >= D.H || !open_px(x, y) || D.img[y * D.W + x] == c) return;
+    if (x < 0 || y < 0 || x >= D.W || y >= D.H || !open_px(x, y)) return;
+    if ((c == RED || c == LRED || c == PINK || c == BLUE || c == CB1) && is_glint(D.src[y * D.W + x])) c = LGREY;
+    if (D.img[y * D.W + x] == c) return;
     D.img[y * D.W + x] = c;
     D.changed[cell_of(x, y)] = 1;
 }
@@ -138,17 +150,27 @@ static void circle(double cx, double cy, double a, double b, uint16_t col, uint1
     double r[5] = { cx, cy, a, b, 1.15 }, p[5] = { col, lcol, ok, o1, o2 };
     cover((int)floor(cx - a - 2), (int)floor(cy - b - 2), (int)ceil(cx + a + 2), (int)ceil(cy + b + 2), ring, r, aa, p);
 }
+/* the hash marks start at the ring's outermost red pixel on their row, so they join the circle (as the cartridge's do) */
 static void hashes(double dx, double dy, double a, double b)
 {
     static const double ts[2] = { -8.5, 8.5 };
-    for (int i = 0; i < 2; i++)
-        for (int k = 1; k <= 6; k++) {
-            double e = a * sqrt(1 - sq(ts[i] / b));
-            set(floor(dx - e) - k, dy + ts[i], RED);
-            set(ceil(dx + e) + k, dy + ts[i], RED);
+    for (int i = 0; i < 2; i++) {
+        double e = a * sqrt(1 - sq(ts[i] / b));
+        int y = (int)(dy + ts[i]);
+        for (int sx = -1; sx <= 1; sx += 2) {
+            int x = sx < 0 ? (int)floor(dx - e) + 2 : (int)ceil(dx + e) - 2;
+            while (is_red(at(x + sx, y)) || is_red(at(x + 2 * sx, y))) x += sx;
+            for (int k = 1; k <= 6; k++) set(x + sx * k, y, RED);
         }
+    }
 }
 static int is_dot(double dx, double dy, int x, int y) { return fabs(x - dx) <= 6 && fabs(y - dy) <= 4; }
+/* a rubbed-out marking's pixel: ice, or glimmer where a streak crossed it (so the streak stays whole) */
+static int streak_at(int x, int y)
+{
+    return (y > 0 && x + 1 < D.W && is_glint(D.src[(y - 1) * D.W + x + 1])) || (y + 1 < D.H && x > 0 && is_glint(D.src[(y + 1) * D.W + x - 1]));
+}
+static uint16_t rubbed(int x, int y) { return D.src[y * D.W + x] == LGREY && streak_at(x, y) ? GL1 : ICE; }
 /* rub: the family's colours of the stock picture back to ice in a box, but where keep says */
 static void rub(int x0, int y0, int x1, int y1, int (*fam)(uint16_t), int kind, double k0, double k1)
 {
@@ -159,19 +181,28 @@ static void rub(int x0, int y0, int x1, int y1, int (*fam)(uint16_t), int kind, 
                      : kind == 2 ? fabs(y - MID) <= 3
                      : kind == 3 ? (y >= 365 && y <= 370) || ((k0 > 0 ? x > 321 : x < 62) && D.src[y * D.W + x] == LGREY)
                      : 0;
-            if (!kept) set(x, y, ICE);
+            if (!kept) set(x, y, rubbed(x, y));
         }
 }
 /* the goal crease: the cartridge's arc, whole (hw 0) or cut off straight hw px each side of centre; one blue inside */
+static void crease_sides(int sgn, double hw)
+{
+    double gy = MID + sgn * 262;
+    for (int sx = -1; sx <= 1; sx += 2) {
+        double x = CX + sx * hw;
+        int d = jsround(KB * sqrt(1 - sq(hw / KA)));
+        for (int k = 2; k <= d; k++) set(x, gy - sgn * (k - 0.5), RED);
+    }
+}
 static int crease_fill(double x, double y, const double *c)
 {
     double sgn = c[0], gy = c[1], hw = c[2];
-    return (!hw || fabs(x - CX) < hw) && sgn * (gy - y) > 1 && sq((x - CX) / OA) + sq((y - gy) / OB) <= 1;
+    return (!hw || fabs(x - CX) < hw) && sgn * (gy - y) > 1 && sq((x - CX) / KA) + sq((y - gy) / KB) <= 1;
 }
 static void put_crease(int x, int y, double cov, const double *p) { if (cov >= 0.5) set(x, y, (uint16_t)p[0]); }
 static int crease_ring(double x, double y, const double *c)
 {
-    double sgn = c[0], gy = c[1], hw = c[2], r[5] = { CX, gy, OA, OB, 1.15 };
+    double sgn = c[0], gy = c[1], hw = c[2], r[5] = { CX, gy, KA, KB, 1.15 };
     return (!hw || fabs(x - CX) <= hw + 0.5) && sgn * (gy - y) > 1 && ring(x, y, r);
 }
 static void crease(int sgn, double hw, uint16_t col)
@@ -184,12 +215,30 @@ static void crease(int sgn, double hw, uint16_t col)
     double c[3] = { sgn, gy, hw }, pc[1] = { col }, pr[3] = { RED, LRED, OK_NONE };
     cover(b0, b1, b2, b3, crease_fill, c, put_crease, pc);
     cover(b0, b1, b2, b3, crease_ring, c, aa, pr);
-    if (hw)
-        for (int sx = -1; sx <= 1; sx += 2) {
-            double x = CX + sx * hw;
-            int d = jsround(OB * sqrt(1 - sq(hw / OA)));
-            for (int k = 2; k <= d; k++) set(x, gy - sgn * (k - 0.5), RED);
-        }
+    if (hw) crease_sides(sgn, hw);
+}
+/* the same cut on the cartridge's own (dotted) crease: what lies outside the cut goes, the rest stays the cartridge's */
+static void crease_cut(int sgn, double hw)
+{
+    double gy = MID + sgn * 262;
+    for (int y = (int)floor(gy - OB - 3); y <= (int)ceil(gy + OB + 3); y++)
+        for (int x = (int)floor(CX - OA - 3); x <= (int)ceil(CX + OA + 3); x++)
+            if (sgn * (gy - y) > 1 && fabs(x - CX) > hw + 0.5 && sq((x - CX) / (OA + 2)) + sq((y - gy) / (OB + 2)) <= 1
+                && (is_blue(D.src[y * D.W + x]) || is_red(D.src[y * D.W + x]))) set(x, y, rubbed(x, y));
+    crease_sides(sgn, hw);
+}
+/* where the cartridge's crease met the goal line, its reds run into the line's soft edge (a 2 x 1 dark red stub either side once
+ * the crease is cut): that edge row takes the line's own pattern there (from 2 px further out; solid: the edge's pink) */
+static void crease_stubs(int sgn, double hw, int solid)
+{
+    double gy = MID + sgn * 262;
+    int y = (int)(gy - sgn * 0.5);
+    for (int x = (int)floor(CX - OA - 4); x <= (int)ceil(CX + OA + 4); x++) {
+        int sx = x < CX ? -1 : 1, k = 2;
+        if (fabs(x - CX) < hw + 1 || D.src[y * D.W + x] != RED) continue;
+        while (k < 12 && D.src[y * D.W + x + sx * k] == RED) k += 2;
+        set(x, y, solid ? PINK : D.src[y * D.W + x + sx * k]);
+    }
 }
 /* a line's distance */
 static double seg_dist(double px, double py, double ax, double ay, double bx, double by)
@@ -199,6 +248,16 @@ static double seg_dist(double px, double py, double ax, double ay, double bx, do
     return hypot(px - ax - t * dx, py - ay - t * dy);
 }
 static int near_seg(double x, double y, const double *s) { return seg_dist(x, y, s[0], s[1], s[2], s[3]) <= 0.5; }
+/* the trapezoid's pixels: at the far end on the ice and the boards' reflection (its soft edge on the ice only), at the near end
+ * on the ice only (p[0]: far), so the glass's rim and angled design stay on top */
+static void put_trap(int x, int y, double cov, const double *p)
+{
+    uint16_t c = D.src[y * D.W + x];
+    int refl = !is_ice(c);
+    if (p[0] ? !(is_ice(c) || c == LGREY || c == AAA) : c != ICE) return;
+    if (cov >= 0.5) set(x, y, RED);
+    else if (cov >= 0.18 && !refl) set(x, y, LRED);
+}
 /* undither: where two colours alternate across a line, every pixel of the pair takes the one named */
 static void undither(int y, uint16_t from1, uint16_t to1, uint16_t from2, uint16_t to2)
 {
@@ -208,13 +267,15 @@ static void undither(int y, uint16_t from1, uint16_t to1, uint16_t from2, uint16
         uint16_t to = c == from1 ? to1 : from2 && c == from2 ? to2 : 0;
         if (!to) continue;
         if (i - 1 < 0 || i + 1 >= (long)D.W * D.H) continue;
-        if (is_linecol(D.src[i - 1]) && is_linecol(D.src[i + 1])) set(x, y, to);
+        if (!is_linecol(D.src[i - 1]) || !is_linecol(D.src[i + 1])) continue;
+        if (c == LGREY && (D.src[i - 1] == LGREY || D.src[i + 1] == LGREY)) continue;   /* (a streak crossing the line) */
+        set(x, y, to);
     }
 }
 
 /* the picture at ROM address jim (a .map.jim: long palette offset, long map offset, word tile count, the tiles, four 16-colour
  * palettes, then the map: word columns, word rows, a word a cell) redrawn: today's or solid; 0 when it is not the cartridge's kind */
-static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
+static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *out)
 {
     const uint8_t *j = rom_ptr(jim);
     uint32_t po = rd32b(j), mo = rd32b(j + 4);
@@ -250,8 +311,8 @@ static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
         }
     memcpy(D.src, D.img, sizeof *D.img * (size_t)n);
     uint16_t CREASE = CB2;
-    /* 1. the cartridge's own markings, solid instead of dithered */
-    for (int m = 0; m < 2; m++) {
+    /* 1. the cartridge's own markings, solid instead of dithered (today's alone keeps the cartridge's dotted ones) */
+    for (int m = 0; solid && m < 2; m++) {
         int mir = m ? 735 : 0;                                   /* (mirror: y to 2 MID - y) */
 #define MY(y) (m ? mir - (y) : (y))
         undither(MY(105), LRED, RED, 0, 0);                      /* goal line: red / light red */
@@ -261,15 +322,17 @@ static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
         undither(MY(282), CB1, BLUE, 0, 0);
         undither(MY(283), CB1, BLUE, 0, 0);
     }
-    undither(366, LRED, RED, 0, 0); undither(369, LRED, RED, 0, 0);   /* red line: its two solid rows */
-    undither(367, LRED, RED, 0, 0); undither(368, LRED, RED, 0, 0);   /* the bars between its windows */
-    undither(365, LGREY, PINK, 0, 0); undither(370, LGREY, PINK, 0, 0);   /* its soft edges */
-    for (int m = 0, mir = 735; m < 2; m++)                       /* crease and net floor: one blue */
+    if (solid) {
+        undither(366, LRED, RED, 0, 0); undither(369, LRED, RED, 0, 0);   /* red line: its two solid rows */
+        undither(367, LRED, RED, 0, 0); undither(368, LRED, RED, 0, 0);   /* the bars between its windows */
+        undither(365, LGREY, PINK, 0, 0); undither(370, LGREY, PINK, 0, 0);   /* its soft edges */
+    }
+    for (int m = 0, mir = 735; solid && m < 2; m++)              /* crease and net floor: one blue */
         for (int y = 90; y <= 141; y++)
             for (int x = 140; x < 244; x++) { int yy = MY(y); if (at(x, yy) == CB1 || at(x, yy) == CB2) set(x, yy, CREASE); }
 #undef MY
     static const double DOTX[2] = { 119.5, 263.5 }, DOTY[2] = { MID - 208, MID + 208 };
-    if (!modern) {
+    if (solid) {
         for (int a = 0; a < 2; a++)
             for (int b = 0; b < 2; b++) {
                 double dx = DOTX[b], dy = DOTY[a];
@@ -277,12 +340,10 @@ static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
                 circle(dx, dy, OA, OB, RED, LRED, OK_NONE, 0, 0);
                 hashes(dx, dy, OA, OB);
             }
-        crease(-1, 0, CREASE); crease(1, 0, CREASE);
-    }
-    rub(140, (int)(MID - 36), 243, (int)(MID + 36), is_blue, 2, 0, 0);      /* the centre circle */
-    circle(CX, MID, OA, OB, BLUE, CB1, OK_NOTMID, 0, 0);
-    {                                                            /* the referee's crease at the penalty boxes */
-        int side = 0;
+        if (!modern) { crease(-1, 0, CREASE); crease(1, 0, CREASE); }
+        rub(140, (int)(MID - 36), 243, (int)(MID + 36), is_blue, 2, 0, 0);      /* the centre circle */
+        circle(CX, MID, OA, OB, BLUE, CB1, OK_NOTMID, 0, 0);
+        int side = 0;                                            /* the referee's crease at the penalty boxes */
         for (int x = 280; x < 330; x++) if (D.src[345 * D.W + x] == RED) side = 1;
         for (int x = 54; x < 104; x++) if (D.src[345 * D.W + x] == RED) side = -1;
         if (side) {
@@ -292,33 +353,43 @@ static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
             circle(ex, MID, 31.5, 23.5, RED, LRED, OK_REFBOX, x0, x1);
         }
     }
-    /* 2. today's markings */
+    /* 2. today's markings (the circles stay the cartridge's size); the trapezoid runs to the boards: at the far end through the
+     * boards' reflection to the yellow kick plate, at the near end on the ice under the glass (rinkArt.js at its rinkLevel 0) */
+    double reach_far[2] = { 0, 0 };
     if (modern)
         for (int sgn = -1; sgn <= 1; sgn += 2) {
             double gy = MID + sgn * 262, dy = MID + sgn * 208;
-            int ya = jsround(gy - sgn * 1.5), yb = jsround(gy - sgn * 112);
-            for (int y = ya < yb ? ya : yb; y <= (ya < yb ? yb : ya); y++)
-                for (int x = 64; x < 320; x++)
-                    if (!is_ice(D.src[y * D.W + x]) && !is_dot(DOTX[0], dy, x, y) && !is_dot(DOTX[1], dy, x, y)) set(x, y, ICE);
-            for (int b = 0; b < 2; b++) {
-                double dx = DOTX[b];
-                circle(dx, dy, OA, OB, RED, LRED, OK_NONE, 0, 0);
-                hashes(dx, dy, OA, OB);
+            for (int b = 0; b < 2; b++)
                 for (int sx = -1; sx <= 1; sx += 2)
                     for (int sy = -1; sy <= 1; sy += 2) {             /* the L marks */
-                        double x = dx + sx * 7.5, y = dy + sy * 3.5;
+                        double x = DOTX[b] + sx * 7.5, y = dy + sy * 3.5;
                         for (int k = 0; k < 12; k++) set(x, y + sy * k, RED);
                         for (int k = 0; k < 9; k++) set(x + sx * k, y, RED);
                     }
-            }
-            crease(sgn, NET + 3, CREASE);                         /* a foot outside each post */
+            if (solid) crease(sgn, NET + 3, CREASE); else crease_cut(sgn, NET + 3);   /* a foot outside each post */
+            crease_stubs(sgn, NET + 3, solid);
+            double T0 = NET + 25.5, slope = 9.5 / 28;
             for (int sx = -1; sx <= 1; sx += 2) {                 /* the trapezoid */
-                double T0 = NET + 25.5, s[4] = { CX + sx * T0, gy + sgn * 2, CX + sx * (T0 + 9.5), gy + sgn * 30 }, p[3] = { RED, LRED, OK_ONICE };
-                double ylo = gy < gy + sgn * 31 ? gy : gy + sgn * 31, yhi = gy > gy + sgn * 31 ? gy : gy + sgn * 31;
-                cover((int)floor(CX + sx * T0 - 12), (int)floor(ylo) - 1, (int)ceil(CX + sx * T0 + 12), (int)ceil(yhi) + 1, near_seg, s, aa, p);
+#define LINEX(yy) (CX + sx * (T0 + slope * (sgn * ((yy) - gy) - 2)))
+                double k;
+                if (sgn < 0) {
+                    int kk = 2;
+                    for (; kk < 60; kk++) {
+                        int y = jsround(gy + sgn * kk);
+                        uint16_t c = D.src[y * D.W + jsround(LINEX(y))];
+                        if (!(is_ice(c) || c == LGREY || c == AAA || is_red(c))) break;
+                    }
+                    k = reach_far[sx > 0] = kk - 1;
+                } else k = reach_far[sx > 0];
+                double yend = gy + sgn * (k + 0.5), y0 = gy + sgn * 2;
+                double s[4] = { LINEX(y0), y0, LINEX(yend), yend }, p[1] = { sgn < 0 };
+                double xlo = s[0] < s[2] ? s[0] : s[2], xhi = s[0] < s[2] ? s[2] : s[0];
+                double ylo = gy < yend ? gy : yend, yhi = gy < yend ? yend : gy;
+                cover((int)floor(xlo) - 2, (int)floor(ylo) - 1, (int)ceil(xhi) + 2, (int)ceil(yhi) + 1, near_seg, s, put_trap, p);
+#undef LINEX
             }
         }
-    /* back to the picture: a redrawn cell's pixels, without its glimmer streaks (a streak through a marking is a tile of its own) */
+    /* back to the picture: a redrawn cell's pixels (its glimmer streaks and starbursts kept: they run through the markings) */
     out->w = D.w; out->W = D.W; out->H = D.H; out->map = D.map;
     out->idx = malloc((size_t)n);
     memset(out->idx, 0xFF, (size_t)n);
@@ -330,23 +401,22 @@ static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
         for (int i = 0; i < 64; i++) {
             long q = (long)(y0 + (i >> 3)) * D.W + x0 + (i & 7);
             uint16_t col = D.img[q];
-            if (col == GL1 || col == GL2) col = ICE;
             if (col != D.src[q] && lut[col & 0xFFF] >= 0) out->idx[q] = (uint8_t)lut[col & 0xFFF];
         }
     }
     free(D.img); free(D.src); free(D.changed);
-    if (getenv("RINKLINES_LOG")) fprintf(stderr, "rink lines: %s rink, %s: %ld cells redrawn\n", reverse ? "reverse" : "normal", modern ? "today's" : "solid", cells);
+    if (getenv("RINKLINES_LOG")) fprintf(stderr, "rink lines: %s rink, %s: %ld cells redrawn\n", reverse ? "reverse" : "normal", modern ? (solid ? "today's" : "today's dotted") : "solid", cells);
     return 1;
 }
 
 static const struct pic *pic_now(void)
 {
-    int rev = frame_reverse() != 0, mod = on == 2;
-    if (!built[rev][mod]) {
-        built[rev][mod] = 1;
-        if (!redraw(rev ? ART(RevRinkTilelist) : ART(Rinktilelist), rev, mod, &P[rev][mod])) P[rev][mod].idx = NULL;
+    int rev = frame_reverse() != 0, k = on - 1;                 /* (0 solid, 1 today's, 2 today's dotted) */
+    if (!built[rev][k]) {
+        built[rev][k] = 1;
+        if (!redraw(rev ? ART(RevRinkTilelist) : ART(Rinktilelist), rev, k >= 1, k <= 1, &P[rev][k])) P[rev][k].idx = NULL;
     }
-    return P[rev][mod].idx ? &P[rev][mod] : NULL;
+    return P[rev][k].idx ? &P[rev][k] : NULL;
 }
 
 /* ---- the picture ---- */

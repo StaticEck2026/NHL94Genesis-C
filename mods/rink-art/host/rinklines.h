@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 struct mdrt_vdp;
-void rinklines_set(int v);                 /* the Game page: 0 the cartridge's, 1 solid, 2 today's */
+void rinklines_set(int v);                 /* the Game page: 0 the cartridge's, 1 solid, 2 today's, 3 today's dotted */
 int rinklines_on(void);
 void rinklines_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch);   /* a whole picture, before the bench floors */
 /* the 16:9 sides (wide.c): columns x0..x1 of the screen, which may be past its edges (pic: the screen's column 0); front: plane A

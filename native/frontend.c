@@ -1295,7 +1295,7 @@ static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }
  * leaguefmt.c): each row's first choice is League's, the roster set's format.ini (the cartridge's where it says nothing); the
  * others are the rule's or the picture's own, one place on */
 static const char *const arena_pick[3] = { "league's", "off", "on" }, *const lines_pick[3] = { "league's", "3 lines", "4 lines" },
-                  *const rink_pick[4] = { "league's", "cartridge", "solid", "today's" };
+                  *const rink_pick[5] = { "league's", "cartridge", "solid", "today's", "today's dotted" };
 static void roster_rows(const char *dir)
 {
     int rink, arenas, lines;
@@ -1812,7 +1812,7 @@ static void game_page_init(void)
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };
     static const char *const floor_look[2] = { "Genesis", "PC" };
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */   /* (the PC games' white rink in place of the cartridge's pale cyan) */
-    cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", rink_pick, 4, 0, 0, 4 };   /* (picture only: each machine its own; League's first) */
+    cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", rink_pick, 5, 0, 0, 4 };   /* (picture only: each machine its own; League's first) */
     cd_opts[CD_ARENAS].choices = arena_pick; cd_opts[CD_ARENAS].nchoices = 3; cd_opts[CD_ARENAS].def = 0;   /* (League's first: roster_rows) */
     cd_opts[CD_LINES].choices = lines_pick; cd_opts[CD_LINES].nchoices = 3; cd_opts[CD_LINES].def = 0;
     static const char *const btn_sets[4] = { "Genesis", "PlayStation", "Xbox", "Auto" };
@@ -1838,7 +1838,7 @@ static void game_page_init(void)
         game_help[CD_SMOOTHFADE] = "Fades to and from black in full colour: the whole picture dims or brightens evenly, in the same time as the cartridge's fade. Off: the cartridge's fade, which can only step each colour's red, green and blue one at a time, so colours change hue on the way. Drawn only: play is unchanged.";
         game_help[CD_FOFACES] = "The face-off close-up's two players' faces. PC: NHL 95 PC's shading (a light front, a cheek, a redder neck behind the jaw, the darkest jaw, a soft dark red eye), in each player's own skin tone when Skin tones is on. Cartridge: the cartridge's two shades. Only with the close-up in the PC jerseys (Face-off close-up), which this needs the PC sprites' data for. Drawn only: play is unchanged.";
         game_help[CD_BTNICONS] = "The buttons the game's screens show (the instant replay's panel and its options, the line change box, name entry, the roster's Switch Teams): the Genesis pad's, a PlayStation's or an Xbox's, by position (A is Square / X, B Cross / A, C Circle / B, Start Options / Menu). Auto: as the pad last pressed (a keyboard or a Sega pad: Genesis). Drawn only: play is unchanged.";
-        game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). League's: as the roster set's format.ini says (rink cartridge, solid or modern; the cartridge's where it says nothing). Drawn only: play is unchanged.";
+        game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Today's dotted: today's end zones on the cartridge's own dotted lines and crease. League's: as the roster set's format.ini says (rink cartridge, solid or modern; the cartridge's where it says nothing). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
     game_help[CD_NOSE] = "Ticks every NOSE4Web fix on the pages below at once, as the ROM's and NHL9X Studio's Tick all / Recommended / None do. Recommended: all but the runaway speed (a fun bug), the league rules and the instigator. All: every one. Off: none. Custom: the rows as you set them. (Found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by NOSE4Web, Tickenest; each written here from its description.)";
