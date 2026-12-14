@@ -35,24 +35,24 @@ MOD_HOOK uint32_t penname_fit(void)
     return FinalizeTextBuffer(out);
 }
 
-/* ShowGoalBox: the goal box is $13 columns from column $B, its text from column $C to the frame at $1D: 17 columns. Each line is
- * FormatPlayerName's "NN Last" and then " (N)", the player's goals or assists this game (PrintPlayerGoals / PrintPlayerAssists;
- * a goalie who scores gets no count). A roster set's long last name ran over the frame ("97 Nugent-Hopkins (1)", Abdul
- * 2026-12-14). With the rule "NN Last" is kept to what the line has room for after its count, the last name cut and ended with a
- * '.' ("97 Nugent-H. (1)"), as the ROM's GoalNameFit. A name that fits is FormatPlayerName's, byte for byte (the cartridge's
- * longest, "28 Samuelsson (1)", is 17). */
-#define GN_COLUMNS 17u
-
-MOD_HOOK uint32_t penname_goal(uint16_t player, struct Team *tm, int assists)
+/* The goal box too (the ROM's GoalNameScorer / GoalNameAssist). ShowGoalBox's frame is $13 columns from column $B, so 17
+ * inside ($C-$1C). Each line is FormatPlayerName's "NN Last" at column $C, then " (n)": the goals (PrintPlayerGoals; a
+ * goalie scorer has none, count NULL) or assists (PrintPlayerAssists) of this game, 1 to 3 digits as PrintParenNumber
+ * prints them. A last name too long for what is left ran past the frame: "NN Last" is cut to the columns " (n)" leaves.
+ * A line that fits is FormatPlayerName's, byte for byte. */
+#define GN_ROOM 17
+MOD_HOOK uint32_t goalname_fit(uint16_t player, struct Team *tm, const uint8_t *count)
 {
-    uint32_t a1 = FormatPlayerName(player, tm);
-    unsigned room = GN_COLUMNS;
-    if (assists || player >= g.scorergoalies) {           /* (" (N)" after it: PrintParenNumber's 1 to 3 digits) */
-        int n = (int8_t)(assists ? tm->tmassists : tm->tmgoals)[player];
-        room -= n > 99 ? 6u : n > 9 ? 5u : 4u;
+    int room = GN_ROOM;
+    if (count) {
+        int n = (int8_t)count[player];
+        room -= 4;                                        /* " (n)" */
+        if (n > 9) room--;
+        if (n > 99) room--;
     }
-    if (rd16(g.mesarea) <= room + 2u) return a1;          /* fits: the cartridge's line */
-    uint8_t *end = g.mesarea + 2 + room - 1;
-    *end++ = '.';
-    return FinalizeTextBuffer(end);
+    uint32_t a1 = FormatPlayerName(player, tm);
+    int len = (int)rd16(g.mesarea) - 2;
+    if (len > 0 && text_buffer()[len - 1] == 0) len--;    /* the 0 that pads an odd length */
+    if (len <= room) return a1;                           /* fits: the cartridge's line */
+    return FinalizeTextBuffer(text_buffer() + room);
 }
