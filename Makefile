@@ -79,13 +79,13 @@ replaymousetest: build/replaymousetest
 # (tools/rosterstest.py; the ROM as for make nhl94)
 build/rosterstest: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc native/rosters.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c src/rosters.h src/rom.h native/native.h test/rosters_test.c mdrt
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
+	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -Imods/segacd/host -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
 	    test/rosters_test.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
 # a roster set as a cartridge's league (tools/romleague.c): its tables and art in the cartridge's formats, for a ROM built
 # from the 68000 source with more teams (build/romleague ROM SET OUT_DIR)
 build/romleague: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc native/rosters.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c src/rosters.h src/rom.h native/native.h tools/romleague.c mods/season/leaguefmt.c mods/season/leaguefmt.h mdrt
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -Imods/season -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
+	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -Imods/season -Imods/segacd/host -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
 	    tools/romleague.c mods/season/leaguefmt.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
 rosterstest: build/rosterstest build/romleague build/nhl94$(EXE)
 	$(PY) tools/rosterstest.py
