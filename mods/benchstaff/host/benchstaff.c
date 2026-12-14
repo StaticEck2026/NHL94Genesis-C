@@ -58,7 +58,7 @@ static const char *const GOALIE[32] = {
     "CCBDADCCB22.....", "CBDBDADB........", "ABACBDA.........", "AACCCCB.........", "33BCCCCD........", "4338A8CAC.......",
     "AA438CCACC......", "44A49CCCACC.....", "334C49CCCAC8....", "..44489CCC89....", ".....AA9C8C4....", ".....8CA8C49....",
     ".....CA88C48....", ".....8A8C49.....", ".....C88C88.....", ".....2AC48......", ".....228CC8.....", ".....222888.....",
-    ".....FFFFFF.....", "................" };
+    "................", "................" };
 static const int GOALIE_R[2] = { -64, 72 };           /* his first row from the red line: upper bench (map y 304), lower (440) */
 static const int COACH_R[2] = { -95, 41 };            /* the coach's first row from the red line: upper bench (map y 272), lower (408) */
 
@@ -101,23 +101,24 @@ void benchstaff_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
             int fx = rev ? 383 - px : px, rr = r;          /* (the reverse picture is the rink mirrored left to right, its rows the same) */
             if (fx >= 32 && fx < 48 && !men) {            /* the backup goalie (the cartridge's men) */
                 int gb = rr < 0 ? 0 : 1, gy = rr - GOALIE_R[gb], gx = fx - 32;
-                if (gy < 0 || gy >= 32 || (gy >= 24 && gx < 8)) continue;
+                int gk = !(gy < 0 || gy >= 32 || (gy >= 24 && gx < 8)), bench = (rr >= -127 && rr <= -32) || (rr >= 25 && rr <= 104);
+                if (!gk && !bench) continue;
                 if ((fr && benchfloor_front(v, x, y)) || benchfloor_sprite(v, x, y)) continue;
                 int line = (rr < 0) != rev ? 3 : 2, b = benchfloor_rink(v, x, y, &px, &r), slot = b & 15;
                 if ((b >> 4) != line && b) continue;       /* (not the bench's tile) */
-                char ch = GOALIE[gy][gx];
                 uint32_t c;
+                uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
+                if (!floor) floor = colour(v, backdrop, want_of);
+                char ch = gk ? GOALIE[gy][gx] : '.';
                 if (ch != '.') c = colour(v, line << 4 | (ch <= '9' ? ch - '0' : ch - 'A' + 10), want_of);
+                else if (b && slot == 15) c = floor;       /* (the men's light blue skate blades: not drawn with benchstaff, Abdul 2026-12-13) */
+                else if (!gk) continue;
                 else if (gy >= 12 && slot != 14) {
                     /* the men behind him where he is clear (man 7's legs and skates, man 6's skates): every man is the same
                      * picture 8 px apart, so the cartridge's pixel 8 rows lower (its last man, the men behind through him) is
                      * man 7 over man 6 here (Abdul 2026-12-13: man 7 had lost his skates) */
                     int bx2, br2, b2 = gy < 24 ? benchfloor_rink(v, x, y + 8, &bx2, &br2) : 0, s2 = b2 & 15;
-                    if ((b2 >> 4) == line && s2 && s2 != 14) c = colour(v, b2, want_of);
-                    else {
-                        uint32_t floor = benchfloor_on() ? benchfloor_floor(fx, rr) : 0;
-                        c = floor ? floor : colour(v, backdrop, want_of);
-                    }
+                    c = (b2 >> 4) == line && s2 && s2 != 14 && s2 != 15 ? colour(v, b2, want_of) : floor;
                 } else continue;
                 pic[(long)y * pitch + x] = put ? put(c) : c;
                 continue;
