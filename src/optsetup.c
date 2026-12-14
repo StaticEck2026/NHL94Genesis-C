@@ -260,15 +260,16 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
         uint16_t p = (uint16_t)(pos(d7) + d0);           /* (d0 steps places in the menu: pos) */
         if (d0 != 0) while ((int16_t)p >= 2 && (int16_t)p <= LAST_LINE && setup_line_hidden(AT(p))) p = (uint16_t)(p + (d0 > 0 ? 2 : -2));   /* (lines not there) */
         if ((int16_t)p < 0) p = 0;
-        if ((int16_t)p >= LAST_LINE + 2) p = setup_no_players || setup_mode_lines ? pos(g.TempWord1) : (uint16_t)(p - d0);   /* past the last line there: where it was */
         d7 = (int16_t)p <= LAST_LINE ? AT(p) : p;
-        if (d0 >= 0 && vis(d7) - (int16_t)g.setupfirstline > rows() - 1) {   /* down past the last */
-            g.setupprevline = g.setupfirstline;
-            g.sflags5 |= 4;
+        if (d0 >= 0 && vis(d7) - (int16_t)g.setupfirstline > rows() - 1) {   /* down past the last (the cartridge asks before it takes */
+            g.setupprevline = g.setupfirstline;                              /*  a step past the last line back: Down there sets the */
+            g.sflags5 |= 4;                                                  /*  scroll bit, the first line clamped where it was) */
             g.setupfirstline++;
             if (vis(d7) - (int16_t)g.setupfirstline > rows() - 1) g.setupfirstline++;
             if ((int16_t)g.setupfirstline > last_first()) g.setupfirstline = (uint16_t)last_first();
         }
+        if ((int16_t)p >= LAST_LINE + 2) p = setup_no_players || setup_mode_lines ? pos(g.TempWord1) : (uint16_t)(p - d0);   /* past the last line there: where it was */
+        d7 = (int16_t)p <= LAST_LINE ? AT(p) : p;
         if (!(g.sflags5 & 4)) g.setupprevline = g.setupfirstline;
         if (g.OptPlayMode == 1 && d7 != 0 && d7 <= 6) continue;
         if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && !SEASONMODE() && d7 == 6) continue;
