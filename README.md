@@ -261,6 +261,11 @@ keeps its game's rules. Off, the game is the original exactly.
   falls easily. *On*, the weights are summed in full. *NOSE4Web*, a pad player's check counts from 120 as the
   computer's does (the cartridge doubles it for him), so the byte never wraps: the NHL 94 Genesis ROM's
   `nose4webweightfix` mod.
+- **Black until the face-off is drawn** (Game page row, Fixes; off in Cartridge and Sega CD, on in Recommended): the original
+  starts a face-off's fade in a few frames before the face-off is drawn, so the first faded frames show the last of the old
+  picture, then the rink without its players (longer with the cartridge's slowdown, `--original`). *On*, the screen stays
+  black until two whole frames have been drawn, then fades in as before: the NHL 94 Genesis ROM's `fadehold` mod
+  (`mods/fadehold/fadehold.c`). Headless: `--rule fade_hold=1`.
 - **NOSE4Web fixes** (Game page, Fixes > NOSE4Web, its *Tick on these pages* row; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
