@@ -139,6 +139,7 @@ static void sso_arrow(const struct RinkObj *a0, struct SpriteHead *a3, uint16_t 
 void VBlank(void)
 {
     if (!(g.disflags & HI(dfng))) {
+        if (RULE(RULE_FADEHOLD)) fadehold_vblank();       /* (RULE_FADEHOLD: counts the frame, mods/fadehold) */
         if (g.disflags & HI(dfok)) {
             g.disflags &= (uint16_t)~HI(dfok);
             DumpSprites();

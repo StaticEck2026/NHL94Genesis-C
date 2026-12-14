@@ -57,6 +57,7 @@ static const mt_mod mt_mods[] = {
     { "deluxetitle", "NHL 94 Deluxe Edition title", "scoreboard", 1 },
     { "droppass", "Drop pass (NHL 95)", "moves", 1 },
     { "expansion", "League from a roster set", "rosters", 0 },
+    { "fadehold", "Black until the face-off is drawn", "fixes", 1 },
     { "fakeshot", "Fake shot (NHL 95)", "moves", 1 },
     { "fight", "Fighting (NHLPA 93)", "fighting", 1 },
     { "fourlines", "Four lines (NHL 95 PC)", "rosterpack", 1 },

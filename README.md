@@ -219,6 +219,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   `skin.csv` where it has one), on the
   rink, the bench, the penalty box and the face-off close-up, with the cartridge's or the PC sprites (native/skintone.c). Off in
   Cartridge and Sega CD, on in Recommended. Headless: `--skin-tones`, `--skin-tones-test N` (every player in tone N).
+- **Close-up faces**: with the face-off close-up in the PC jerseys, the two players' faces in NHL 95 PC's shading (a light front, a
+  cheek, a redder neck behind the jaw, the darkest jaw and a soft dark red eye in place of the black dot) instead of the cartridge's two
+  shades, in each player's own skin tone when Skin tones is on (the data's `pcsfoface.bin`, drawn over the picture only:
+  `mods/pcsprites/host/pcsprites.c` pcs_fo_face_present). Cartridge in Cartridge and Sega CD, PC in Recommended. Headless:
+  `--closeup-faces`.
 - **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
@@ -261,6 +266,11 @@ keeps its game's rules. Off, the game is the original exactly.
   falls easily. *On*, the weights are summed in full. *NOSE4Web*, a pad player's check counts from 120 as the
   computer's does (the cartridge doubles it for him), so the byte never wraps: the NHL 94 Genesis ROM's
   `nose4webweightfix` mod.
+- **Black until the face-off is drawn** (Game page row, Fixes; off in Cartridge and Sega CD, on in Recommended): the original
+  starts a face-off's fade in a few frames before the face-off is drawn, so the first faded frames show the last of the old
+  picture, then the rink without its players (longer with the cartridge's slowdown, `--original`). *On*, the screen stays
+  black until two whole frames have been drawn, then fades in as before: the NHL 94 Genesis ROM's `fadehold` mod
+  (`mods/fadehold/fadehold.c`). Headless: `--rule fade_hold=1`.
 - **NOSE4Web fixes** (Game page, Fixes > NOSE4Web, its *Tick on these pages* row; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the

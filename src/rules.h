@@ -149,6 +149,8 @@ enum {
     RULE_BENCHSTAFF,            /* 1: the backup goalie on each bench (the NHL 94 Genesis ROM's benchstaff mod, mods/pcsprites/pcsprites.c): with
                                  * RULE_PCSPRITES the last seated man is the team's backup goalie; 0 nine skaters. A new number at the
                                  * end: the free spares stay free for an extension (spare 29 is one an extension uses) */
+    RULE_FADEHOLD,              /* 1: a face-off's fade in waits, black, until the game has drawn it (the NHL 94 Genesis ROM's fadehold mod,
+                                 * mods/fadehold/fadehold.c): puckfaceoff2's palcount $18 held until two frames reach the vblank */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
@@ -475,6 +477,8 @@ uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa);
 
 /* RULE_TICKER_HL (mods/ticker/ticker.c): InitScores's randomd0 range, the other games' periods before the pregame (the cartridge's 3: 0-2) */
 uint16_t ticker_init_periods(void);
+void fadehold_start(void);                                    /* mods/fadehold: puckfaceoff2's fade start, held (RULE_FADEHOLD) */
+void fadehold_vblank(void);                                   /* mods/fadehold: VBlank's count of the frames handed over */
 void ticker_after_init(void);                    /* (RULE_TICKER_HL: one other game close in its 3rd period, so the pregame has a highlight) */
 
 /* another three stars (an extension's: stars_rule_on). stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does
@@ -617,6 +621,7 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
 uint16_t pcs_fo_tile(int man, uint16_t tile);       /* (checkfo: man's piece tile, moved to his own copy of the close-up's tiles) */
 struct Vid;
 const uint32_t *pcs_fo_crest(uint16_t *start);       /* (RULE_FACEOFF_PC 2: [179][64] the close-up's chars' full-colour crest pixels, NULL off) */
+const uint8_t *pcs_fo_face(uint16_t *start);         /* (RULE_FACEOFF_PC: [179][64] the close-up's chars' PC face pixels, (k + 1) | side << 4, NULL none) */
 void pcs_fo_men(struct Vid *v);                     /* (checkfo, before drawing: each taker's tiles in his own jersey, RULE_FACEOFF_PC) */
 uint32_t pcs_home_nib(void);                     /* (mods/expansion/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);

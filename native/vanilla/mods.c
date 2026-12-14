@@ -38,6 +38,10 @@ void moves_drop_loose(void) {}
 
 /* mods/ticker/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }
+
+/* mods/fadehold/fadehold.c: a face-off's fade held black until drawn. The cartridge starts it at once (palcount $18). */
+void fadehold_start(void) { g.palcount = 0x18; }
+void fadehold_vblank(void) {}
 void ticker_after_init(void) {}
 /* mods/ticker/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
 void season_ticker_score(struct Matchup *a0) { (void)a0; }
@@ -110,6 +114,7 @@ uint16_t pcs_load_home(uint32_t gfx, uint16_t start) { return DecompressGraphics
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start) { return DecompressGraphicsPlain(tiles, start); }
 uint16_t pcs_fo_tile(int man, uint16_t tile) { (void)man; return tile; }
 const uint32_t *pcs_fo_crest(uint16_t *start) { (void)start; return NULL; }
+const uint8_t *pcs_fo_face(uint16_t *start) { (void)start; return NULL; }
 void pcs_fo_men(struct Vid *v) { (void)v; }
 void pcs_crowd_reloaded(void) {}
 const uint8_t *pcs_crowd_frames(int16_t fr) { (void)fr; return NULL; }

@@ -21,6 +21,9 @@
  *   pcsbox.bin, pcsboxc.bin, pcscrowd.bin   the penalty box men (14 chars a template), the front view's crest map, their frame table
  *   pcsfocrf.bin   (optional, RULE_FACEOFF_PC 2) per jersey a long (its list), each list: word nibble number in frames 1-3's block,
  *                  r, g, b, coverage; $FFFF ends: the crest in the logo's own colours, drawn over the picture (pcs_fo_crest)
+ *   pcsfoface.bin  (optional, RULE_FACEOFF_PC 1 or 2 with the Game page's Close-up faces at PC) one list for every jersey: word nibble
+ *                  number in frames 1-6's block, byte k (0 light, 1 cheek, 2 neck, 3 jaw, 4 eye), 0; $FFFF ends: NHL 95 PC's face
+ *                  shading over the takers' faces, drawn over the picture through each taker's skin tone (pcs_fo_face)
  *   pcsfomap.bin, pcsfo.bin, pcsfocr.bin, pcsfopak.bin   (optional, RULE_FACEOFF_PC) the face off's close-up: each cartridge tile's place in a
  *                  template's block (255 the referee's), per template its 151 tiles (frames 1-3, then 4-6) in NHL 95 PC's jersey parts,
  *                  per jersey two longs (its SSF2 half's, its base half's crest list): word nibble number in the block, byte slot, 0; $FFFF ends;
@@ -67,8 +70,9 @@ static struct {
     uint8_t *fo, *fomap, *focr, *fopak;    /* (optional: the face off's close-up per template, RULE_FACEOFF_PC) */
     uint8_t *folog, *fojt;                 /* (optional: its logical colours and each jersey's table, used in place of pcsfo.bin's) */
     uint8_t *focrf;                        /* (optional: each jersey's full-colour crest, RULE_FACEOFF_PC 2: pcs_fo_crest) */
+    uint8_t *foface;                       /* (optional: NHL 95 PC's face shading on the close-up's takers: pcs_fo_face) */
     size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
-           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b;
+           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
 } D;
@@ -119,7 +123,7 @@ static int inc_value(const char *dir, const char *name)
 static void unload(void)
 {
     uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
-                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf };
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
     free(D.img); free(D.off); free(D.imgn);
@@ -152,7 +156,7 @@ static int load(const char *dir)
         { "pcspool.bin", &D.pool, &D.npool_b, 1 }, { "pcsbanks.bin", &D.banks, &D.nbanks_b, 0 }, { "pcsacrest.bin", &D.acrest, &D.nacrest_b, 0 },
         { "pcsfo.bin", &D.fo, &D.nfo_b, 0 }, { "pcsfomap.bin", &D.fomap, &D.nfomap_b, 0 }, { "pcsfocr.bin", &D.focr, &D.nfocr_b, 0 }, { "pcsfopak.bin", &D.fopak, &D.nfopak_b, 0 },
         { "pcsfolog.bin", &D.folog, &D.nfolog_b, 0 }, { "pcsfojt.bin", &D.fojt, &D.nfojt_b, 0 },
-        { "pcsfocrf.bin", &D.focrf, &D.nfocrf_b, 0 },
+        { "pcsfocrf.bin", &D.focrf, &D.nfocrf_b, 0 }, { "pcsfoface.bin", &D.foface, &D.nfoface_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
         *f[i].b = slurp(dir, f[i].name, f[i].n);
@@ -749,6 +753,7 @@ enum { FO_TILES = 179, FO_A = 75, FO_B = 76, FO_BLOCK = FO_A + FO_B, FO_BANK_AT 
 static struct { uint16_t start; int8_t set[2], copy; int16_t copied; } FO;   /* (set[k]: the set side k's template is in, in place,
                                                                          * -1 none; copy: the visitor drawn packed, copied his frame there) */
 static uint32_t fo_rgb[FO_TILES][64];   /* (RULE_FACEOFF_PC 2: pcs_fo_crest) */
+static uint8_t fo_face[FO_TILES][64];    /* (the Close-up faces row: pcs_fo_face) */
 
 /* the close-up in each jersey's own colours (Abdul 2026-12-12: a template's slots hold no yoke, upper arm or pants of their own) */
 static int fo_logical(void) { return D.folog && D.fojt && D.nfolog_b >= (size_t)FO_BLOCK * 64 && D.nfojt_b >= (size_t)D.njerseys * 128; }
@@ -843,6 +848,7 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
 {
     FO.start = start;
     memset(fo_rgb, 0, sizeof fo_rgb);
+    memset(fo_face, 0, sizeof fo_face);
     FO.set[0] = FO.set[1] = FO.copy = -1;
     FO.copied = 0;
     if (!on() || !pair_table()) return DecompressGraphicsPlain(tiles, start);
@@ -887,6 +893,29 @@ const uint32_t *pcs_fo_crest(uint16_t *start)
     return &fo_rgb[0][0];
 }
 
+/* The Game page's Close-up faces at PC (Abdul 2026-12-13): the takers' faces in NHL 95 PC's shading (a light front, a cheek, a
+ * redder neck behind the jaw, the darkest jaw, a soft dark red eye in place of the black dot) in place of the cartridge's two
+ * shades, which stay in the tiles (the picture without this layer). One list for every jersey (pcsfoface.bin); for each of the
+ * close-up's chars, which pixels are face and whose: 0 none, else (k + 1) | side << 4 (0 home, 1 visitors), set as the chars are
+ * given a set's tiles, read by the picture (mods/pcsprites/host/pcsprites.c pcs_fo_face_present) through each taker's skin tone */
+static int fo_face_have(void) { return D.foface && D.nfoface_b >= 2; }
+/* chars t now hold block place pl (frames 1-6's, from 0) of side s's set (s -1: none) */
+static void fo_face_set(int t, int pl, int s)
+{
+    memset(fo_face[t], 0, sizeof fo_face[t]);
+    if (s < 0 || !fo_face_have() || pl < 0 || pl >= FO_BLOCK) return;
+    for (size_t at = 0; at + 4 <= D.nfoface_b && be16(D.foface + at) != 0xFFFF; at += 4) {
+        unsigned nib = be16(D.foface + at), k = D.foface[at + 2];
+        if ((int)(nib / 64) == pl && k <= 4) fo_face[t][nib & 63] = (uint8_t)((k + 1) | s << 4);
+    }
+}
+const uint8_t *pcs_fo_face(uint16_t *start)
+{
+    if (!on() || !fo_have() || !fo_face_have()) return NULL;
+    *start = FO.start;
+    return &fo_face[0][0];
+}
+
 /* checkfo, before it draws: each taker's set in his own template (once a change), the visitor's frame packed when both are of one hand */
 void pcs_fo_men(struct Vid *v)
 {
@@ -910,7 +939,7 @@ void pcs_fo_men(struct Vid *v)
             int e = t;
             while (e + 1 < FO_TILES && D.fomap[e + 1] >= p0 && D.fomap[e + 1] < p0 + n) e++;
             fo_dma(v, off + (uint32_t)(D.fomap[t] - p0) * 32, e - t + 1, (uint16_t)(FO.start + t));
-            for (int u = t; u <= e; u++) fo_rgb_set(u, D.fomap[u] - p0, sd[k].jersey, w);
+            for (int u = t; u <= e; u++) { fo_rgb_set(u, D.fomap[u] - p0, sd[k].jersey, w); fo_face_set(u, D.fomap[u], k); }
         }
         FO.set[k] = (int8_t)w;
         for (int o = 0; o < 2; o++) if (o != k && FO.set[o] == w) FO.set[o] = -1;   /* (written over) */
@@ -933,7 +962,10 @@ void pcs_fo_men(struct Vid *v)
                 if (t + nt > FO_TILES || be16(D.fopak + 2 * t) == 0xFFFF || used + nt > FO_B) continue;
                 for (int i = 0; i < nt; i++) memcpy(misc + off + (uint32_t)(used + i) * 32, b + (D.fomap[t + i] - p0) * 32, 32);
                 fo_dma(v, off + (uint32_t)used * 32, nt, (uint16_t)(FO.start + be16(D.fopak + 2 * t)));
-                for (int i = 0; i < nt && be16(D.fopak + 2 * t) + i < FO_TILES; i++) fo_rgb_set(be16(D.fopak + 2 * t) + i, D.fomap[t + i] - p0, sd[1].jersey, w);
+                for (int i = 0; i < nt && be16(D.fopak + 2 * t) + i < FO_TILES; i++) {
+                    fo_rgb_set(be16(D.fopak + 2 * t) + i, D.fomap[t + i] - p0, sd[1].jersey, w);
+                    fo_face_set(be16(D.fopak + 2 * t) + i, D.fomap[t + i], 1);
+                }
                 used += nt;
             }
             FO.copy = (int8_t)w;

@@ -14,6 +14,8 @@
 #include "vdpstack.h"
 #include "rom.h"
 #include "rules.h"
+#include "skintone.h"
+#include "layers.h"
 
 static const char *pcs_dir(int k)
 {
@@ -94,5 +96,60 @@ void pcs_fo_crest_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pi
             unsigned g = (((c >> 8) & 255) * a + ((under >> 8) & 255) * (255 - a)) / 255;
             unsigned b = ((c & 255) * a + (under & 255) * (255 - a)) / 255;
             pic[(long)y * pitch + x] = 0xFF000000u | r << 16 | g << 8 | b;
+        }
+}
+
+/* The Game page's Close-up faces (Abdul 2026-12-13): PC, the close-up's takers' faces in NHL 95 PC's shading (pcs_fo_face: per char
+ * of the close-up, its face pixels, their shade and whose); cartridge, the cartridge's two shades (the picture without this layer).
+ * Each shade through the taker's skin tone (the Skin tones row, skintone.c): his tone's NHL 95 PC colours, or with none the PC's own
+ * pinks. Traced and drawn as the full-colour crest, after it and after the skin tones (native/layers.c) */
+static SDL_atomic_t fo_face_row;
+void pcs_fo_face_set(int on) { SDL_AtomicSet(&fo_face_row, on != 0); }
+int pcs_fo_face_on(void)
+{
+    uint16_t start;
+    return SDL_AtomicGet(&fo_face_row) && pcs_fo_face(&start) != NULL;
+}
+/* shade k (0 light, 1 cheek, 2 neck, 3 jaw, 4 eye) in tone t (0 none) */
+static uint32_t fo_face_rgb(int t, int k)
+{
+    static const uint32_t own[5] = { 0xE3A2A2, 0xE38282, 0xC36161, 0xA26161, 0xA24141 };   /* (NHL 95 PC's men: 85h, 86h, 88h, 87h, 8Ch) */
+    static const int v[4] = { 0x85, 0x86, 0x49, 0x87 };
+    uint32_t c;
+    if (!t || !skintone_pc(t, v[k < 4 ? k : 3], &c)) return 0xFF000000u | own[k];
+    if (k < 4) return c;
+    return 0xFF000000u | (((c >> 16) & 255) * 6 / 10) << 16 | (((c >> 8) & 255) * 6 / 10) << 8 | (c & 255) * 6 / 10;   /* (the eye: the shade, darker) */
+}
+void pcs_fo_face_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+{
+    uint16_t start;
+    const uint8_t *map = pcs_fo_face(&start);
+    if (!map || !SDL_AtomicGet(&fo_face_row) || w > 320 || h > 240 || !(v->s.reg[1] & 0x40)) return;
+    uint32_t col[2][5];
+    for (int s = 0; s < 2; s++) {
+        int t = skintone_fo_tone(s);
+        for (int k = 0; k < 5; k++) col[s][k] = pclayers_faded(fo_face_rgb(t, k));
+    }
+    static uint8_t ent[320 * 240], idx[320 * 240], wh[320 * 240];
+    vdpstack_use(v);
+    vdpstack_draw(NULL, idx, wh, ent, 0, h);
+    unsigned sat = (unsigned)(mdrt_vdp_reg(v, 5) & (mdrt_vdp_width(v) == 320 ? 0x7E : 0x7F)) << 9;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            int e = ent[y * 320 + x];
+            if (e == 0xFF || !idx[y * 320 + x] || (wh[y * 320 + x] & 7) != VS_S) continue;
+            unsigned o = (sat + (unsigned)e * 8) & 0xFFFF;
+            int sy = (v->sat[e * 8] << 8 | v->sat[e * 8 + 1]) & 0x3FF, sz = v->sat[e * 8 + 2];
+            unsigned tw = (unsigned)v->s.vram[(o + 4) & 0xFFFF] << 8 | v->s.vram[(o + 5) & 0xFFFF];
+            int sx = (v->s.vram[(o + 6) & 0xFFFF] << 8 | v->s.vram[(o + 7) & 0xFFFF]) & 0x1FF;
+            int cw = ((sz >> 2) & 3) + 1, ch = (sz & 3) + 1, dx = x - (sx - 128), dy = y - (sy - 128);
+            if (dx < 0 || dy < 0 || dx >= cw * 8 || dy >= ch * 8) continue;
+            if (tw & 0x0800) dx = cw * 8 - 1 - dx;                       /* (h flip) */
+            if (tw & 0x1000) dy = ch * 8 - 1 - dy;                       /* (v flip) */
+            int t = (int)((tw & 0x7FF) + (unsigned)(dx / 8) * (unsigned)ch + (unsigned)(dy / 8)) - start;
+            if (t < 0 || t >= 179) continue;
+            unsigned f = map[t * 64 + (dy & 7) * 8 + (dx & 7)];
+            if (!f || (f & 15) > 5) continue;
+            pic[(long)y * pitch + x] = col[f >> 4 & 1][(f & 15) - 1];
         }
 }
