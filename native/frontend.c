@@ -1033,6 +1033,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_DF_RATE0 + 21, "df_rate_your_passing", 4 },
     { RULE_FADEHOLD, "fade_hold", 4 },                   /* (a face-off black until drawn: mods/fadehold/fadehold.c, the ROM's fadehold) */
     { RULE_MATCHUPSYNC, "matchup_sync", 4 },             /* (matchup pictures with their own colours at once: mods/matchupsync, the ROM's matchupsync) */
+    { RULE_PENNAME, "pen_name", 4 },                     /* (the penalty line's long names shortened: mods/penname/penname.c, the ROM's penname) */
     { RULE_FACEOFF_PC, "faceoff_pc", 3 },                /* (the face off's close-up in the PC's jersey parts: mods/pcsprites/pcsprites.c, the ROM's pcsfaceoff) */
     { RULE_BENCHSTAFF, "bench_staff", 3 },               /* (the backup goalie on the benches: mods/pcsprites/pcsprites.c, the ROM's benchstaff) */
     { RULE_ICECREST, "ice_crest", 3 },                  /* (a roster set's centre ice: the ROM's expansion LEAGUE_CREST, mods/expansion/icefull.c) */
@@ -1055,8 +1056,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ICECREST (CD_ROWS - 1)                          /* (RULE_ICECREST: cd_rows' last) */
 #define CD_BENCHSTAFF (CD_ROWS - 2)                        /* (RULE_BENCHSTAFF: just before it) */
 #define CD_FACEOFFPC (CD_ROWS - 3)                         /* (RULE_FACEOFF_PC: just before that) */
-#define CD_MATCHUPSYNC (CD_ROWS - 4)                       /* (RULE_MATCHUPSYNC: and before that) */
-#define CD_FADEHOLD (CD_ROWS - 5)                          /* (RULE_FADEHOLD: and before that) */
+#define CD_PENNAME (CD_ROWS - 4)                           /* (RULE_PENNAME: and before that) */
+#define CD_MATCHUPSYNC (CD_ROWS - 5)                       /* (RULE_MATCHUPSYNC: and before that) */
+#define CD_FADEHOLD (CD_ROWS - 6)                          /* (RULE_FADEHOLD: and before that) */
 #define CD_DF_ROWS 38                                      /* (the difficulty ladder's rows, just before RULE_FADEHOLD's) */
 #define CD_DIFFICULTY (CD_FADEHOLD - CD_DF_ROWS)           /* (RULE_DIFFICULTY, then RULE_DF_CATCHUP, _AUTO, _REF) */
 #define CD_DF_AUTO (CD_DIFFICULTY + 2)
@@ -1623,7 +1625,7 @@ static void game_page_init(void)
                                                   "Fight momentum", "Injury penalty names", "Injured sit out the shootout",
                                                   "Overtime skaters", "Regular season overtime",
                                                   "Difficulty", "Catch-up", "Auto level", "Referee leans", "CPU offence", "CPU defence", "CPU goalie", "CPU speed", "Your offence", "Your defence", "Your goalie", "Your speed", "CPU shoots more", "CPU hits more", "CPU reacts quicker", "CPU rides its stars", "CPU agility", "CPU speed", "CPU offensive awareness", "CPU defensive awareness", "CPU shot power", "CPU checking", "CPU stickhandling", "CPU shot accuracy", "CPU endurance", "CPU shoot / pass", "CPU passing", "Your agility", "Your speed", "Your offensive awareness", "Your defensive awareness", "Your shot power", "Your checking", "Your stickhandling", "Your shot accuracy", "Your endurance", "Your shoot / pass", "Your passing", 
-                                                  "Black until the face-off is drawn", "Matchup pictures without colour flashes", "Face-off close-up", "Coach and backup goalie",
+                                                  "Black until the face-off is drawn", "Matchup pictures without colour flashes", "Long names fit the penalty line", "Face-off close-up", "Coach and backup goalie",
                                                   "Centre ice crest" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
@@ -1772,6 +1774,7 @@ static void game_page_init(void)
             "Added to your skaters' passing rating, -10 to +10, on top of the group values, while Difficulty is Custom. 0: the cartridge's.",
             "At a face-off the screen stays black until the rink and its players are drawn, then fades in. Off: as on the cartridge, the fade starts a few frames early and shows the last of the old picture, then the rink without its players (longer with the cartridge's slowdown). As the NHL 94 Genesis ROM's Black until the face-off is drawn mod.",
             "On the scouting report's matchups, a new pair of pictures (the team logos to the first players, one pair to the next) appears in its own colours from its first frame. Off: as on the cartridge, the new pictures show for a frame in the colours of the pictures before them. As the NHL 94 Genesis ROM's Matchup pictures without colour flashes mod.",
+            "When a penalty is called, a player's name too long for the scoreboard's message line is shortened as NHL 95 PC does: First Last, else F. Last, else Last, else Last cut, so it stays inside the line and leaves no letters behind. Off: as on the cartridge, a roster set's long name runs past the frame. The cartridge's own names all fit. As the NHL 94 Genesis ROM's Long names fit the penalty line mod.",
             "With PC player sprites on: the two centres in the face off's close-up wear their own jerseys as NHL 95 PC's players do: jersey, yoke, arm and waist stripes, pants, socks and helmet each in the team's own colours, and the front player wears his jersey's crest. PC jerseys, full-colour crest: the crest drawn in the logo's own colours (the picture only; the game plays as PC jerseys). Cartridge: both through one table of the two teams' colours. As the NHL 94 Genesis ROM's Face-off close-up in PC jerseys mod.",
             "With PC player sprites on: the last man on each bench is the team's backup goalie, cap and pads on, legs out in front, in the team's jersey template like the other bench men (AdamCatalyst's goalie, after slapshot67's). He still takes a drink. Off: nine skaters. As the NHL 94 Genesis ROM's Coach and backup goalie mod.",
             "A roster set's centre ice, as the NHL 94 Genesis ROM's league mod (Centre ice crest) draws it on a real cartridge. Upright: the set's crest (art/ice) in the game's 24 tiles. Turned as arena: the crest turned as the arena paints it (art/ice/turned). Realistic: the team's real logo in the game's own circle, red line and dot (art/ice/realistic). Realistic + text: the whole circle with the arena's lettering (art/ice/full). A team with no picture of that kind keeps its upright crest; the cartridge's rosters: theirs. The game restarts to change it. A game rule: online, the host's." };
@@ -1912,6 +1915,7 @@ static void game_page_init(void)
     pv[0][CD_BENCHSTAFF] = pv[1][CD_BENCHSTAFF] = 0; pv[2][CD_BENCHSTAFF] = 1;   /* (the ROM's benchstaff: on in Recommended only) */
     pv[0][CD_FADEHOLD] = pv[1][CD_FADEHOLD] = 0; pv[2][CD_FADEHOLD] = 1;   /* (the ROM's fadehold: on in Recommended only) */
     pv[0][CD_MATCHUPSYNC] = pv[1][CD_MATCHUPSYNC] = 0; pv[2][CD_MATCHUPSYNC] = 1;   /* (the ROM's matchupsync: on in Recommended only) */
+    pv[0][CD_PENNAME] = pv[1][CD_PENNAME] = 0; pv[2][CD_PENNAME] = 1;   /* (the ROM's penname: on in Recommended only) */
     for (int k = 0; k < CD_DF_ROWS; k++) pv[0][CD_DIFFICULTY + k] = pv[1][CD_DIFFICULTY + k] = pv[2][CD_DIFFICULTY + k] = 0;   /* (the difficulty ladder: Original in every preset) */
     pv[0][CD_FACEOFFPC] = pv[1][CD_FACEOFFPC] = 0; pv[2][CD_FACEOFFPC] = 2;   /* (the close-up in the PC's jerseys: on in Recommended, Abdul 2026-12-12; full-colour crest 12-13) */
     pv[0][CD_ICECREST] = pv[1][CD_ICECREST] = pv[2][CD_ICECREST] = 0;   /* (the set's upright crest in every preset, as the ROM's presets) */   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
@@ -2010,7 +2014,7 @@ static void game_page_init(void)
         { "fighting", "fight" }, { "fight_ratings", "fight" }, { "fake_shot", "fakeshot" }, { "drop_pass", "droppass" },
         { "ticker_highlights", "ticker" }, { "weight_fix", "nose4webweightfix" }, { "season_mode", "season" },
         { "shot_block", "shotblock" }, { "arena_rinks", "arenas" }, { "lines", "fourlines" }, { "cpu_opponent", "cpu" },
-        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "bench_staff", "benchstaff" }, { "fade_hold", "fadehold" }, { "matchup_sync", "matchupsync" },
+        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "bench_staff", "benchstaff" }, { "fade_hold", "fadehold" }, { "matchup_sync", "matchupsync" }, { "pen_name", "penname" },
         { "difficulty", "difficulty" }, { "df_catchup", "difficulty" }, { "df_auto", "difficulty" }, { "df_ref", "difficulty" }, { "faceoff_pc", "pcsfaceoff" }, { "ice_crest", "expansion" }, { "pc_photos", "colourcards" },
         { "white_ice", "ice-white" }, { "bench_floor", "bench-floor" }, { "rink_lines", "rink-modern" },
         { "rink_lines", "rink-solid" }, { "n4w_goalie_hold", "nose4webgoalie" }, { "n4w_goalie_dive", "nose4webgoalie" },
@@ -2158,7 +2162,7 @@ static void game_page_init(void)
         { CD_WHITEICE, 3, "rink-ice" }, { CD_RINKLINES, 3, "rink-ice" }, { CD_ARENAS, 3, "rink-ice" }, { CD_BENCHFLOOR, 3, "rink-ice" },
         { CD_PCSPRITES, 3, "rink-players" }, { CD_BENCHSTAFF, 3, "rink-players" }, { CD_FACEOFFPC, 3, "rink-players" }, { CD_SKINTONES, 3, "rink-players" }, { CD_FOFACES, 3, "rink-players" }, { CD_PCPHOTOS, 3, "rink-players" },
         { CD_WIDESCREEN, 3, "rink-screen" }, { CD_SMOOTHFADE, 3, "rink-screen" },
-        { CD_TICKER, 4, "scoreboard" }, { CD_SCORE92, 4, "scoreboard" }, { CD_BOX, 4, "scoreboard" },
+        { CD_TICKER, 4, "scoreboard" }, { CD_SCORE92, 4, "scoreboard" }, { CD_PENNAME, 4, "scoreboard" }, { CD_BOX, 4, "scoreboard" },
         { CD_MUSIC, 5, "sound-music" }, { CD_ORGAN, 5, "sound-music" },
         { CD_SFX, 5, "sound-effects" }, { CD_SFXALL, 5, "sound-effects" },
         { CD_CROWD, 5, "sound-crowd" }, { CD_CROWD_CARTVOL, 5, "sound-crowd" }, { CD_CROWD_CD, 5, "sound-crowd" }, { CD_CROWD_CDVOL, 5, "sound-crowd" },

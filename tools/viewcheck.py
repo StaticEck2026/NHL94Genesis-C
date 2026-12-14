@@ -104,6 +104,7 @@ NOT_PICTURE = {
     'box_intro': 'its own screen before the game (Overbar box), not the rink',
     'nose4web': 'game rules (the NOSE4Web fixes, RULE_FIXES_1-3): play only, none draws; its fix rows are hidden rows of it',
     'smooth_fades': 'no layer: how a fade shows the whole picture (native/layers.c, every layer scaled with the colours as the cartridge\'s fade has them)',
+    'pen_name': 'no layer: the penalty line\'s text (RULE_PENNAME, mods/penname); a shorter name in the same message row',
     'fade_hold': 'no layer: when a face-off\'s fade in starts (RULE_FADEHOLD, mods/fadehold); every layer fades with the palette as it is',
     'matchup_sync': 'no layer: when the scouting matchups\' colours reach colour RAM (RULE_MATCHUPSYNC, mods/matchupsync); no rink view',
     'difficulty': 'game rules (the difficulty ladder, RULE_DIFFICULTY, mods/difficulty): the players\' ratings, none draws',

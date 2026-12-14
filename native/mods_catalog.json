@@ -1859,6 +1859,17 @@
    }
   },
   {
+   "name": "penname",
+   "title": "Long names fit the penalty line",
+   "section": "scoreboard",
+   "source": "Our own, as NHL 95 PC's name formatting",
+   "code": "PENNAME",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "perf",
    "title": "Performance overlay",
    "section": "developer",
@@ -2471,6 +2482,7 @@
       "fourlines",
       "pcsfaceoff",
       "pcsprites",
+      "penname",
       "shotblock"
      ]
     },
@@ -3002,6 +3014,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "penname",
     "deluxetitle",
     "msu",
     "organ",
@@ -3059,6 +3072,7 @@
     "benchstaff",
     "scorebox92",
     "ticker",
+    "penname",
     "deluxetitle",
     "msu",
     "organ",

@@ -151,6 +151,8 @@ enum {
                                  * end: the free spares stay free for an extension (spare 29 is one an extension uses) */
     RULE_FADEHOLD,              /* 1: a face-off's fade in waits, black, until the game has drawn it (the NHL 94 Genesis ROM's fadehold mod,
                                  * mods/fadehold/fadehold.c): puckfaceoff2's palcount $18 held until two frames reach the vblank */
+    RULE_PENNAME,               /* 1: the penalty line's player name shortened to the 22 columns ClearPenaltyMessage blanks (the NHL 94 Genesis
+                                 * ROM's penname mod, mods/penname/penname.c): "NN F. Last", else "NN Last", else cut */
     RULE_MATCHUPSYNC,           /* 1: the matchups' new pictures in their own colours from their first frame (the NHL 94 Genesis ROM's
                                  * matchupsync mod, mods/matchupsync/matchupsync.c): DrawMatchupPictures' palette copied at once */
     /* the difficulty ladder (the NHL 94 Genesis ROM's difficulty mod, mods/difficulty/difficulty.c): as each player comes on
@@ -503,6 +505,7 @@ uint16_t ticker_init_periods(void);
 void fadehold_start(void);                                    /* mods/fadehold: puckfaceoff2's fade start, held (RULE_FADEHOLD) */
 void fadehold_vblank(void);                                   /* mods/fadehold: VBlank's count of the frames handed over */
 void matchupsync_now(void);                                   /* mods/matchupsync: DrawMatchupPictures' colours at once (RULE_MATCHUPSYNC) */
+uint32_t penname_fit(void);                                  /* mods/penname: GetPlayerName, a long name shortened to fit (RULE_PENNAME) */
 void ticker_after_init(void);                    /* (RULE_TICKER_HL: one other game close in its 3rd period, so the pregame has a highlight) */
 
 /* another three stars (an extension's: stars_rule_on). stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does
