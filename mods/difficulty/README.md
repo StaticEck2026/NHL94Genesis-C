@@ -13,9 +13,11 @@ How strong the computer team is: a ladder of steps from the cartridge's computer
   team T (1 home, 2 visitors) the one the rows play for (the ROM's CpuBench).
 
 What each step does is one table in `difficulty.c` (`df_table`, `df_group`: the ROM's DfTable and DfGroup, value for value). As
-each player comes on the ice AttributeCalc makes each rating rating * 5 + his hot / cold form / 3; the step's value for the
-rating's group (Offence, Defence, Goalie, Speed; a goalie's every rating the Goalie group's) is added before the 0 to 30 limit,
-the computer's leans (Shoots, Hits, Reacts, Stars) on top for its team. The computer's team is the one without a pad against one
+each player comes on the ice AttributeCalc makes each rating rating * 5 + his hot / cold form / 3; a step then changes
+every grouped rating (Offence, Defence, Goalie, Speed) before the 0 to 30 limit, by the blended curve (`df_curve`): the
+computer's rating goes part of the way up to 30 (low ratings rise most, stars stay the best), yours takes a curve cut (more off
+low ratings) and then a share off what is left; defencemen and goalies change more than forwards. The computer's leans (Shoots,
+Hits, Reacts, Stars) go on top for its team. The Custom step's values are plain adds by group. The computer's team is the one without a pad against one
 with a pad; two pad teams, or none, nothing changes.
 
 ## Files

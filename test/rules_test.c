@@ -603,21 +603,21 @@ static void difficulty(void)
     rules[RULE_DIFFICULTY] = 1;                           /* (1 Human-like: the ratings the cartridge's) */
     g.TempWord2 = 7;
     CHECK(df_add(50, &away) == 50 && df_add(50, &home) == 50);
-    rules[RULE_DIFFICULTY] = 6;                           /* (6 Pro: the computer's groups +10, yours -4; leans Shoots 2, Hits 3, Reacts 2) */
+    rules[RULE_DIFFICULTY] = 6;                           /* (6 Pro, the blend: a forward of the computer's 20 -> 26, yours 20 -> 14, a goalie 20 -> 27; leans Shoots 2, Hits 3, Reacts 2) */
     g.TempWord2 = 7;                                      /* (shot power: Offence) */
-    CHECK(df_add(50, &away) == 60 && df_add(50, &home) == 46);
+    CHECK(df_add(20, &away) == 26 && df_add(20, &home) == 14);
     g.TempWord2 = 8;                                      /* (checking: Defence, Hits) */
-    CHECK(df_add(50, &away) == 63 && df_add(50, &home) == 46);
+    CHECK(df_add(20, &away) == 29 && df_add(20, &home) == 14);
     g.TempWord2 = 5;                                      /* (offensive awareness: Offence, Reacts) */
-    CHECK(df_add(50, &away) == 62);
+    CHECK(df_add(20, &away) == 28);
     g.TempWord2 = 0xD;                                    /* (shoot / pass odds: no group, Shoots) */
-    CHECK(df_add(50, &away) == 52 && df_add(50, &home) == 50);
+    CHECK(df_add(20, &away) == 22 && df_add(20, &home) == 20);
     g.TempWord2 = 0xF;                                    /* (aggression, and a number past the table: none) */
     CHECK(df_add(50, &away) == 50);
     g.TempWord2 = 0x10;
     CHECK(df_add(50, &away) == 50);
     away.position = 0, g.TempWord2 = 0xD;                 /* (a goalie: every rating the Goalie group's) */
-    CHECK(df_add(50, &away) == 60);
+    CHECK(df_add(20, &away) == 27);
     away.position = 4;
     g.TempWord2 = 7;
     g.cont2team = 2;                                      /* (two pad teams: nothing changes) */
@@ -627,9 +627,9 @@ static void difficulty(void)
     g.cont1team = 1;
     rules[RULE_DF_CATCHUP] = 1;                           /* (Catch-up: the computer two down, +2 to its group ratings) */
     g.teams[0].tmscore = 2;
-    CHECK(df_add(50, &away) == 62 && df_add(50, &home) == 46);
+    CHECK(df_add(20, &away) == 28 && df_add(20, &home) == 14);
     g.teams[0].tmscore = 1;
-    CHECK(df_add(50, &away) == 60);
+    CHECK(df_add(20, &away) == 26);
     g.teams[0].tmscore = 0;
     rules[RULE_DF_CATCHUP] = 0;
     CHECK(df_ref_base(&away) == 0x23 + 8 && df_ref_base(&home) == 0x23 - 4);   /* (the referee's lean: $28 - Agr, +8 the computer's checker) */

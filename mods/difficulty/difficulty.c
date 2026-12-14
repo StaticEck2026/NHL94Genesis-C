@@ -40,24 +40,25 @@
 #define DF_CUSTOM 11                                      /* the Difficulty row's Custom */
 
 /* ======== the steps: retune here ========
- * Each step's 16 values, as the ROM's DfTable: the computer's Offence, Defence, Goalie, Speed group lifts; its leans (Shoots:
- * shoot / pass odds, Hits: checking, Reacts: offensive and defensive awareness, Stars: endurance, so its best lines stay on
- * longer; plain adds, AttributeCalc units, the 0 ... $1E scale); then your Offence, Defence, Goalie, Speed drops; 4 spare. A
- * lift k takes a rating k / 32 of the way up to $1E (the low ratings rise most, the stars stay the best); a drop k takes
- * k * (5 - v / 10) / 16 off a rating v (k 8: about a quarter off the lowest, a tenth off the top). See df_curve. The
- * Custom rows (RULE_DF_CUSTOM0 + 0 ... 11: the computer's four, yours, its leans) are a step of their own (df_col). */
+ * Each step's 16 values, as the ROM's DfTable (the blend, Abdul 2026-12-14: 10 hard, McDavid still McDavid): the computer's
+ * lift for forwards, for defencemen and goalies; your share cut for forwards, for defencemen and goalies (all / 64); its leans
+ * (Shoots: shoot / pass odds, Hits: checking, Reacts: offensive and defensive awareness, Stars: endurance, so its best lines
+ * stay on longer; plain adds, AttributeCalc units, the 0 ... $1E scale); your curve k; 7 spare. A lift g takes a rating g / 64
+ * of the way up to $1E (the low ratings rise most, the stars stay the best); yours first drop k * (5 - v / 10) / 16 (k 8: about
+ * a quarter off the lowest, a tenth off the top), then lose c / 64 of what is left. See df_curve. The Custom rows
+ * (RULE_DF_CUSTOM0 + 0 ... 11: the computer's four, yours, its leans) are a step of their own (df_col), plain adds by group. */
 static const int8_t df_table[DF_TOP + 1][16] = {
-    {  0,  0,  0,  0,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 0 Original */
-    {  0,  0,  0,  0,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 1 Human-like */
-    {  3,  3,  3,  3,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 2 */
-    {  5,  5,  5,  5,   2, 0, 0, 0,   1,  1,  1,  1,   0, 0, 0, 0 },   /* 3 shoots a little more */
-    {  6,  6,  6,  6,   2, 0, 0, 0,   2,  2,  2,  2,   0, 0, 0, 0 },   /* 4 */
-    {  8,  8,  8,  8,   2, 0, 2, 0,   3,  3,  3,  3,   0, 0, 0, 0 },   /* 5 reacts quicker */
-    { 10, 10, 10, 10,   2, 3, 2, 0,   4,  4,  4,  4,   0, 0, 0, 0 },   /* 6 Pro: hits more */
-    { 11, 11, 11, 11,   4, 3, 2, 0,   5,  5,  5,  5,   0, 0, 0, 0 },   /* 7 shoots more */
-    { 13, 13, 13, 13,   4, 3, 3, 0,   6,  6,  6,  6,   0, 0, 0, 0 },   /* 8 */
-    { 14, 14, 14, 14,   4, 4, 3, 2,   7,  7,  7,  7,   0, 0, 0, 0 },   /* 9 pulls its goalie earlier (df_pull_time) */
-    { 16, 16, 16, 16,   8, 5, 6, 4,   8,  8,  8,  8,   0, 0, 0, 0 },   /* 10 All-Star: a gunner, instant reactions, rides its stars */
+    {  0,  0,  0,  0,   0, 0, 0, 0,   0, 0, 0, 0,   0, 0, 0, 0 },   /* 0 Original */
+    {  0,  0,  0,  0,   0, 0, 0, 0,   0, 0, 0, 0,   0, 0, 0, 0 },   /* 1 Human-like */
+    { 14, 17,  1,  3,   0, 0, 0, 0,   3, 0, 0, 0,   0, 0, 0, 0 },   /* 2 */
+    { 21, 25,  2,  4,   2, 0, 0, 0,   5, 0, 0, 0,   0, 0, 0, 0 },   /* 3 shoots a little more */
+    { 28, 33,  3,  5,   2, 0, 0, 0,   6, 0, 0, 0,   0, 0, 0, 0 },   /* 4 */
+    { 35, 42,  3,  6,   2, 0, 2, 0,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 5 reacts quicker */
+    { 38, 45,  4,  8,   2, 3, 2, 0,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 6 Pro: hits more */
+    { 42, 48,  6, 10,   4, 3, 2, 0,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 7 shoots more */
+    { 45, 51,  7, 12,   4, 3, 3, 0,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 8 */
+    { 48, 54,  8, 14,   4, 4, 3, 2,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 9 pulls its goalie earlier (df_pull_time) */
+    { 51, 58, 10, 16,   8, 5, 6, 4,   8, 0, 0, 0,   0, 0, 0, 0 },   /* 10 All-Star: a gunner, instant reactions, rides its stars */
 };
 /* each rating's group, by TempWord2 3 ... $F (the ROM's DfGroup): low nibble its group + 1 (1 Offence, 2 Defence, 3 Goalie,
  * 4 Speed, 0 none), high nibble the computer's lean + 1 (1 Shoots, 2 Hits, 3 Reacts, 4 Stars). A goalie's every rating: $03 */
@@ -181,17 +182,22 @@ int df_step(void)
     return step_in(&s);
 }
 
-/* a step's group value on rating d3 (the ROM's DfCurve): the computer's lift, d3 + (($1E - d3) * k + 16) / 32 (at the top or
- * over: as it is); yours a drop, d3 - (k * ($96 - 3 * d3) + $50) / $A0 (68000 divs: rounds toward 0) */
-static int16_t df_curve(int16_t d3, int k, int side)
+/* step s's change of rating d3 (the ROM's DfCurve): the computer's lift, d3 + (($1E - d3) * g + 32) / 64 (at the top or over:
+ * as it is); yours d3 - (k * ($96 - 3 * d3) + $50) / $A0 (68000 divs: rounds toward 0), then (not below 0) minus
+ * (d3 * c + 32) / 64. g and c: the forwards' (position 3 ... 5) or the defencemen's and goalies' (0 ... 2) */
+static int16_t df_curve(int16_t d3, int s, int side, const struct SortObj *o)
 {
+    const int8_t *row = df_table[s];
+    int dg = o->position <= 2;
     if (!side) {
         int up = 0x1E - d3;
-        return up > 0 ? (int16_t)(d3 + ((int16_t)(up * k + 16) >> 5)) : d3;
+        return up > 0 ? (int16_t)(d3 + ((int16_t)(up * (uint8_t)row[dg] + 32) >> 6)) : d3;
     }
     int m = 0x96 - 3 * d3;
     if (m < 0) m = 0;
-    return (int16_t)(d3 - (int16_t)((m * k + 0x50) / 0xA0));
+    d3 = (int16_t)(d3 - (int16_t)((m * (uint8_t)row[8] + 0x50) / 0xA0));
+    if (d3 < 0) return d3;
+    return (int16_t)(d3 - (int16_t)((d3 * (uint8_t)row[2 + dg] + 32) >> 6));
 }
 
 /* ---- the hooks ---- */
@@ -215,8 +221,7 @@ MOD_HOOK int16_t df_add(int16_t d3, const struct SortObj *o)
     }
     int grp = gb & 0xF, lean = gb >> 4;
     if (grp) {
-        int k = df_col(step, side ? 8 + grp - 1 : grp - 1);
-        d3 = step == DF_CUSTOM ? (int16_t)(d3 + k) : df_curve(d3, k, side);
+        d3 = step == DF_CUSTOM ? (int16_t)(d3 + df_col(step, side ? 8 + grp - 1 : grp - 1)) : df_curve(d3, step, side, o);
         if (side) return d3;                              /* (yours: no leans, no Catch-up) */
         if (RULE(RULE_DF_CATCHUP)) {
             int16_t behind = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);   /* (the home lead: the visitors behind by) */
