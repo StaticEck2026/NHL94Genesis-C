@@ -287,6 +287,20 @@
    }
   },
   {
+   "name": "difficulty",
+   "title": "Difficulty ladder",
+   "section": "computer",
+   "source": "Our own",
+   "code": "DIFFCLTY",
+   "needs": [
+    "cpu",
+    "setuplines"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "droppass",
    "title": "Drop pass (NHL 95)",
    "section": "moves",

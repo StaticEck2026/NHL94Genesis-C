@@ -515,6 +515,7 @@ void PeriodOver_sp(void)
     UpdateScores();
     if (g.gsp == 4) AddPlayoffTeamStats();
     Intermission();
+    if (RULE(RULE_DF_AUTO)) df_game_end();                /* (RULE_DF_AUTO: the play mode's step after a 3 goal win or loss, mods/difficulty) */
     if (g.gsp == 4) GameOver();
     else StartPer();
 }

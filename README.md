@@ -235,6 +235,18 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   offs back to a defenceman, leans its defence to the side you shoot from most, and plays its puck carrier and goalie by the pad
   player's rule values. Skating, shots, hits, saves and ratings stay the cartridge's; a team with a pad on it keeps the cartridge's
   computer for its team-mates. A game rule (online, the host's); *Original* in every preset. Headless: `--rule cpu_opponent=2`.
+- **Difficulty** (Game page, Gameplay > Computer > Difficulty ladder; *Original* in every preset): the NHL 94 Genesis ROM's
+  `difficulty` mod (`mods/difficulty/difficulty.c`). *1 Human-like* and up play the CPU opponent row's Human-like computer while
+  that row is *Original*; steps 2 to 10 (*6 Pro*, *10 All-Star*) add to the computer team's ratings and take a little from yours as
+  each player comes on the ice (before the game's 0 to 30 limit), and from 3 the computer shoots, hits and reacts more (9 and 10 also
+  pull the goalie 30 seconds earlier). Only a pad against the computer changes. *Catch-up*: +2 to the computer's ratings while it is
+  two goals or more behind. *Auto level*: each play mode (exhibition and shootout, playoffs, season) keeps its own step in the save
+  RAM, up one after a win by 3 or more, down one after such a loss; changing the Difficulty row starts them all at it again.
+  *Referee leans*: fewer penalties called on the computer's checks, more on yours. *Custom*: the values of its pages (each group for
+  the computer and for you, the computer's leans, each rating of either team's skaters, -10 to +10; aggression is left out, as the
+  cartridge keeps only its low 4 bits). The user records keep the step a record was set on (" S6" after the opponent) and the season
+  standings show the season's step and the lowest played. Every row off is the original exactly. Headless: `--rule difficulty=6`;
+  `--cpu-bench T` plays both teams by the computer, team T (1 home, 2 visitors) the one the rows play for.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only
