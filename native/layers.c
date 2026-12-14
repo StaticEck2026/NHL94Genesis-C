@@ -44,8 +44,72 @@ int pclayers_game_shown(void) { return game_drawn() || pclayers_held(); }
 #define game_shown pclayers_game_shown
 static int rink_seen;
 static uint16_t game_pal[64];                               /* (rink_seen) the game's colours */
+/* Smooth fades (the Game page's row, pclayers_smooth_set): the cartridge steps each colour one component at a time (the 3-bit
+ * levels, red, green, blue in turn), so a fade's colours pass through other hues on the way. With this on, a fade from black or to
+ * black is shown as the whole picture (the colours without the fade, every layer of ours on it) scaled toward or from black, in the
+ * same 24 vblanks as the cartridge's (palcount $17 to 0, a step each); a fade between two lit sets (a menu's blinking line, a screen
+ * brightened from dim) each colour on a straight way from one to the other (the host's layers there as the cartridge fades them).
+ * Drawn only: colour RAM and the game are the cartridge's. */
+static int sm_set;                                          /* (the row) */
+static int sm_on;                                           /* (this frame: 1 a fade from or to black, 2 one between two lit sets) */
+static int sm_b;                                            /* (its level: 0 black .. 256 the colours) */
+static int sm_prev = -1;                                    /* (palcount the frame before) */
+static uint16_t sm_from[64], sm_last[64];                   /* (the colours the fade comes from; the colour RAM the frame before) */
+static uint32_t sm_lerp[64];                                /* (sm_on 2: each entry's colour this frame) */
+void pclayers_smooth_set(int on) { sm_set = on != 0; }
+int pclayers_smooth_on(void) { return sm_set; }
+static uint32_t sm_scale(uint32_t c, int b)
+{
+    uint32_t o = 0xFF000000u;
+    for (int k = 0; k < 3; k++) {
+        int sh = 16 - 8 * k;
+        o |= (uint32_t)(((int)(c >> sh & 255) * b + 128) >> 8) << sh;
+    }
+    return o;
+}
+static int sm_dark(const uint16_t *p) { for (int i = 0; i < 64; i++) if (p[i] & 0xEEE) return 0; return 1; }
+static int sm_dark_target(void) { for (int i = 0; i < 64; i++) if (g.palfadenew[i] & 0xEEE) return 0; return 1; }
+static void sm_update(const mdrt_vdp *vdp)
+{
+    int pc = (int16_t)g.palcount, stepping = pc >= 0 && pc < 0x18;
+    if (!stepping) memcpy(sm_from, vdp->s.cram, sizeof sm_from);          /* (no step yet, or none: the colours shown) */
+    else if (sm_prev >= 0 && sm_prev < 0x18 && pc > sm_prev) memcpy(sm_from, sm_last, sizeof sm_from);   /* (a fade started again) */
+    sm_prev = pc;
+    memcpy(sm_last, vdp->s.cram, sizeof sm_last);
+    sm_on = 0;
+    if (!sm_set || !stepping) return;
+    int from_dark = sm_dark(sm_from), to_dark = sm_dark_target(), differ = 0;
+    for (int i = 0; i < 64; i++) differ |= (sm_from[i] ^ g.palfadenew[i]) & 0xEEE;
+    if (!differ) return;                                    /* (nothing to fade) */
+    int t = 0x18 - pc;                                      /* (steps taken: 1 .. 24) */
+    if (from_dark != to_dark) {                             /* (from or to black: the picture scaled) */
+        sm_on = 1;
+        sm_b = (from_dark ? t : 0x18 - t) * 256 / 0x18;
+        for (int i = 0; i < 64; i++) fade_u[i] = from_dark ? g.palfadenew[i] : sm_from[i];   /* (the colours without the fade) */
+        fade_on = 1;
+        fade_black = 0;
+        return;
+    }
+    sm_on = 2;                                              /* (between two lit sets: each colour on its way from one to the other) */
+    for (int i = 0; i < 64; i++) {
+        uint32_t f = whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(sm_from[i], MDRT_RGB_GPGX)), o = 0xFF000000u;
+        uint32_t w = whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(g.palfadenew[i], MDRT_RGB_GPGX));
+        for (int k = 0; k < 3; k++) {
+            int sh = 16 - 8 * k, x = (int)(f >> sh & 255), y = (int)(w >> sh & 255);
+            o |= (uint32_t)((x * (0x18 - t) + y * t + 12) / 0x18) << sh;
+        }
+        sm_lerp[i] = o;
+    }
+    if (!fade_on) {                                         /* (the cartridge's steps already there: its layers as they are) */
+        fade_on = 1;
+        fade_black = 0;
+        for (int k = 0; k < 3; k++) { fade_sub[k] = 0; fade_cap[k] = 255; }
+        for (int i = 0; i < 64; i++) fade_u[i] = g.palfadenew[i];
+    }
+}
 uint32_t pclayers_fade_level(uint32_t c)
 {
+    if (sm_on == 1) return sm_scale(c, sm_b);
     uint32_t o = 0xFF000000u;
     for (int k = 0; k < 3; k++) {
         int sh = 16 - 8 * k, v = (int)(c >> sh & 255) - fade_sub[k];
@@ -158,10 +222,11 @@ static void skin_tones(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     fade_update(vdp);
+    sm_update(vdp);
     frame_set_fade_rink(fade_rink);
     int ext = ext_layers_begin(&vdp, &px, &pitch_px, pic, w, h, pitch);   /* (an extension's pictures this frame: native/ext.h) */
     int layers = ext || whiteice_on() || benchfloor_on() || rinklines_on() || benchstaff_on() || skintone_on() || pcs_fo_crest_on() || pcs_fo_face_on();
-    if (!fade_on || !layers || w > 320 || h > 240) {
+    if (!fade_on || !(layers || sm_on) || w > 320 || h > 240) {
         ext_layers(EXT_LAYERS_UNDER_WHITE, vdp, px, pitch_px, pic, w, h, pitch);
         skin_tones(vdp, pic, w, h, pitch);
         fo_crest(vdp, pic, w, h, pitch);
@@ -176,7 +241,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     if (fade_black || !(vdp->s.reg[1] & 0x40)) return;
     static mdrt_vdp u;
     static uint16_t upx[320 * 240];
-    static uint8_t ix[320 * 240];
+    static uint8_t ix[320 * 240], own[320 * 240];
     static uint32_t upic[320 * 240], base[320 * 240];
     u = *vdp;
     vdpstack_use(vdp);                                           /* (each pixel's colour entry: vdpstack.h, the VDP not drawn again) */
@@ -185,7 +250,8 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         for (int x = 0; x < w; x++) {
             uint16_t c = px[(long)y * pitch_px + x];
             int i = ix[y * 320 + x] ? ix[y * 320 + x] : vdp->s.reg[7] & 0x3F;
-            upx[y * 320 + x] = (vdp->s.cram[i] & 0xEEE) == (c & 0xEEE) ? fade_u[i] : c;
+            own[y * 320 + x] = (vdp->s.cram[i] & 0xEEE) == (c & 0xEEE);   /* (the entry's colour: not a raster effect's) */
+            upx[y * 320 + x] = own[y * 320 + x] ? fade_u[i] : c;
             upic[y * 320 + x] = base[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(upx[y * 320 + x], MDRT_RGB_GPGX);
         }
     memcpy(u.s.cram, fade_u, sizeof fade_u);
@@ -203,13 +269,16 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     fade_on = 1;
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
-            if (upic[y * 320 + x] != base[y * 320 + x]) pic[(long)y * pitch + x] = pclayers_fade_level(upic[y * 320 + x]);
+            if (upic[y * 320 + x] != base[y * 320 + x] || (sm_on == 1 && own[y * 320 + x])) pic[(long)y * pitch + x] = pclayers_fade_level(upic[y * 320 + x]);
+            else if (sm_on == 2 && own[y * 320 + x]) pic[(long)y * pitch + x] = sm_lerp[ix[y * 320 + x] ? ix[y * 320 + x] : vdp->s.reg[7] & 0x3F];
 }
 
 /* A colour RAM entry as the sides of the 16:9 picture show it (wide.c): white ice, through a fade as above. */
 uint32_t pclayers_rgb(const mdrt_vdp *vdp, int i)
 {
     uint32_t c = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[i & 63], MDRT_RGB_GPGX);
+    if (sm_on == 1) return sm_scale(whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(fade_u[i & 63], MDRT_RGB_GPGX)), sm_b);
+    if (sm_on == 2) return sm_lerp[i & 63];
     if (!fade_on) return whiteice_rgb(c);
     if (fade_black) return c;
     uint32_t b = 0xFF000000u | mdrt_vdp_rgb(fade_u[i & 63], MDRT_RGB_GPGX), wb = whiteice_rgb(b);

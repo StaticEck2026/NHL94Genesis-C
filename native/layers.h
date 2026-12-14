@@ -14,6 +14,10 @@ uint32_t pclayers_rgb(const struct mdrt_vdp *vdp, int i);   /* colour RAM entry 
 uint32_t pclayers_unfaded(const struct mdrt_vdp *vdp, int i);
 uint32_t pclayers_faded(uint32_t c);
 uint32_t pclayers_fade_level(uint32_t c);   /* (a fade running) c as the fade shows it */
+/* Smooth fades (the Game page's row): a fade from or to black shown as the picture scaled in true colour, in the cartridge's 24 vblanks,
+ * not the cartridge's one component a step. Drawn only */
+void pclayers_smooth_set(int on);
+int pclayers_smooth_on(void);
 int pclayers_held(void);                     /* (after pclayers_present's start) a game's frame shown again: the game took longer than a frame */
 int pclayers_game_shown(void);               /* a game's picture is shown (its frame, the pause's, a held one) */
 /* the fade this frame (pclayers_present): on (a fade runs; 0 while the layers are drawn as without it), black (the colours are all
