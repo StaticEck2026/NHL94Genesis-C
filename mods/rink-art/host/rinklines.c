@@ -351,6 +351,37 @@ static void undither(int y, uint16_t from1, uint16_t to1, uint16_t from2, uint16
 
 /* the picture at ROM address jim (a .map.jim: long palette offset, long map offset, word tile count, the tiles, four 16-colour
  * palettes, then the map: word columns, word rows, a word a cell) redrawn: today's or solid; 0 when it is not the cartridge's kind */
+/* rinkArt.js NEAR_MISS (Abdul 12-14): stray cartridge pixels changed so a cell reuses a tile the rink already has (the
+ * ROM's VRAM room); the same here so both draw the same picture: x, y, the cartridge's colour, the new colour */
+static const uint16_t NEAR_N[][4] = {
+    { 136, 79, 0xCCC, 0xEEE }, { 247, 79, 0x88E, 0xEEC }, { 216, 80, 0xEEC, 0x64C }, { 88, 88, 0xCCC, 0xEEC },
+    { 264, 104, 0xAAC, 0xCCC }, { 321, 381, 0xEEC, 0xCCC }, { 135, 655, 0x64C, 0xEEC }, { 136, 656, 0x88E, 0xEEC },
+    { 247, 656, 0x88E, 0xEEC }, { 189, 671, 0x444, 0x666 }, { 199, 675, 0x0, 0x222 }, { 264, 96, 0xEEE, 0xEEC },
+    { 288, 96, 0xEEE, 0xEEC }, { 328, 176, 0xAAA, 0xCCC }, { 328, 464, 0xAAA, 0xCCC }, { 184, 399, 0xEA8, 0xEEC },
+    { 199, 399, 0xEA8, 0xEEC }, { 184, 135, 0x88E, 0xEC8 }, { 199, 135, 0x88E, 0xEC8 }, { 184, 600, 0x88E, 0xEC8 },
+    { 199, 600, 0x88E, 0xEC8 }, { 134, 669, 0x444, 0x666 }, { 135, 671, 0x0, 0x444 }, { 206, 669, 0x444, 0x666 },
+    { 207, 671, 0x0, 0x444 }, { 160, 675, 0x222, 0x0 }, { 161, 675, 0x222, 0x0 }, { 232, 675, 0x222, 0x0 },
+    { 233, 675, 0x222, 0x0 }, { 159, 3, 0x222, 0x0 }, { 159, 4, 0x444, 0x0 }, { 159, 11, 0x222, 0x0 },
+    { 159, 12, 0x444, 0x0 }, { 159, 19, 0x222, 0x0 }, { 159, 20, 0x444, 0x0 }, { 159, 27, 0x222, 0x0 },
+    { 159, 28, 0x444, 0x0 }, { 105, 673, 0x0, 0x222 }, { 111, 675, 0x222, 0x0 }, { 182, 673, 0x0, 0x222 },
+    { 176, 675, 0x222, 0x0 }, { 254, 673, 0x0, 0x222 }, { 248, 675, 0x222, 0x0 }, { 278, 673, 0x0, 0x222 },
+    { 272, 675, 0x222, 0x0 }, { 329, 190, 0xCCC, 0x2AC }, { 328, 191, 0xCCC, 0x2AC }, { 329, 222, 0xCCC, 0x2AC },
+    { 328, 223, 0xCCC, 0x2AC }, { 329, 478, 0xCCC, 0x2AC }, { 328, 479, 0xCCC, 0x2AC }, { 329, 510, 0xCCC, 0x2AC },
+    { 328, 511, 0xCCC, 0x2AC }, { 329, 574, 0xCCC, 0x2AC }, { 328, 575, 0xCCC, 0x2AC },
+};
+static const uint16_t NEAR_R[][4] = {
+    { 136, 79, 0xCCC, 0xEEE }, { 247, 79, 0x88E, 0xEEC }, { 216, 80, 0xEEC, 0x64C }, { 88, 88, 0xCCC, 0xEEC },
+    { 264, 104, 0xAAC, 0xCCC }, { 135, 655, 0x64C, 0xEEC }, { 136, 656, 0x88E, 0xEEC }, { 247, 656, 0x88E, 0xEEC },
+    { 189, 671, 0x444, 0x666 }, { 264, 96, 0xEEE, 0xEEC }, { 288, 96, 0xEEE, 0xEEC }, { 328, 176, 0xAAA, 0xCCC },
+    { 328, 464, 0xAAA, 0xCCC }, { 184, 399, 0xEA8, 0xEEC }, { 199, 399, 0xEA8, 0xEEC }, { 184, 135, 0x88E, 0xEC8 },
+    { 199, 135, 0x88E, 0xEC8 }, { 184, 600, 0x88E, 0xEC8 }, { 199, 600, 0x88E, 0xEC8 }, { 134, 669, 0x444, 0x666 },
+    { 135, 671, 0x0, 0x444 }, { 206, 669, 0x444, 0x666 }, { 207, 671, 0x0, 0x444 }, { 159, 3, 0x222, 0x0 },
+    { 159, 4, 0x444, 0x0 }, { 159, 11, 0x222, 0x0 }, { 159, 12, 0x444, 0x0 }, { 159, 19, 0x222, 0x0 },
+    { 159, 20, 0x444, 0x0 }, { 159, 27, 0x222, 0x0 }, { 159, 28, 0x444, 0x0 }, { 329, 190, 0xCCC, 0x2AC },
+    { 328, 191, 0xCCC, 0x2AC }, { 329, 222, 0xCCC, 0x2AC }, { 328, 223, 0xCCC, 0x2AC }, { 329, 478, 0xCCC, 0x2AC },
+    { 328, 479, 0xCCC, 0x2AC }, { 329, 510, 0xCCC, 0x2AC }, { 328, 511, 0xCCC, 0x2AC }, { 329, 574, 0xCCC, 0x2AC },
+    { 328, 575, 0xCCC, 0x2AC },
+};
 static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *out)
 {
     const uint8_t *j = rom_ptr(jim);
@@ -492,6 +523,11 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
 #undef LINEX
             }
         }
+    {
+        const uint16_t (*nm)[4] = reverse ? NEAR_R : NEAR_N;
+        int nn = reverse ? (int)(sizeof NEAR_R / sizeof *NEAR_R) : (int)(sizeof NEAR_N / sizeof *NEAR_N);
+        for (int i = 0; i < nn; i++) if (at(nm[i][0], nm[i][1]) == nm[i][2]) dput(nm[i][0], nm[i][1], nm[i][3]);
+    }
     /* back to the picture: a redrawn cell's pixels (its glimmer streaks and starbursts kept: they run through the markings) */
     out->w = D.w; out->W = D.W; out->H = D.H; out->map = D.map;
     out->idx = malloc((size_t)n);
