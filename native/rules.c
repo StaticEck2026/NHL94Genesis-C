@@ -11,7 +11,7 @@
 static const char *const off_on[2] = { "off", "on" };
 static const char *const weight_names[3] = { "off", "on", "NOSE4Web" };   /* (RULE_WEIGHT_FIX: summed in full, or NOSE4Web's every check from 120) */
 static const char *const weight_labels[3] = { "Off", "Sum in full", "From 120 (NOSE4Web)" };
-static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight/fight.c) */
+static const char *const fight_names[4] = { "off", "NHLPA 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight/fight.c) */
 static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h: wide the picture alone, which 16:9 gives) */
 static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)" };
 static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 96" };   /* (RULE_FIGHT_RATINGS: mods/fight/host/fightrate.c) */
