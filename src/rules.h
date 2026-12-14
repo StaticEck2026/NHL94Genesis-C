@@ -616,6 +616,7 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
 uint16_t pcs_fo_tile(int man, uint16_t tile);       /* (checkfo: man's piece tile, moved to his own copy of the close-up's tiles) */
 struct Vid;
 const uint32_t *pcs_fo_crest(uint16_t *start);       /* (RULE_FACEOFF_PC 2: [179][64] the close-up's chars' full-colour crest pixels, NULL off) */
+const uint8_t *pcs_fo_face(uint16_t *start);         /* (RULE_FACEOFF_PC: [179][64] the close-up's chars' PC face pixels, (k + 1) | side << 4, NULL none) */
 void pcs_fo_men(struct Vid *v);                     /* (checkfo, before drawing: each taker's tiles in his own jersey, RULE_FACEOFF_PC) */
 uint32_t pcs_home_nib(void);                     /* (mods/expansion/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);
