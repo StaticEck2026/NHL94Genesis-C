@@ -43,6 +43,11 @@ static const char *const n4w_finj[4] = { "by checking", "twice as often", "alway
 static const char *const n4w_fmom[3] = { "as before", "+1 agility, speed", "+2 agility, speed" };
 static const char *const n4w_ots[3] = { "5 on 5", "4 on 4", "3 on 3" }, *const n4w_otl[4] = { "10:00", "5:00", "3:00", "20:00" };
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker/ticker.c) */
+/* the difficulty ladder (RULE_DIFFICULTY, RULE_DF_*: mods/difficulty/difficulty.c) */
+static const char *const df_names[12] = { "Original", "1 Human-like", "2", "3", "4", "5", "6 Pro", "7", "8", "9", "10 All-Star", "Custom" };
+/* a Custom row: 0, +1 ... +10, then -10 ... -1 (left from 0 is -1) */
+static const char *const df_values[21] = { "0", "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9", "+10",
+                                            "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1" };
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
 mdrt_sdl_option rule_options[RULE_COUNT] = {
@@ -74,6 +79,45 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FADEHOLD] = { "rules.fade_hold", "Black until the face-off is drawn", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_ICECREST] = { "rules.ice_crest", "Centre ice crest", 4, icecrest_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    /* the difficulty ladder (mods/difficulty/difficulty.c): the Custom rows count only while Difficulty is Custom */
+    [RULE_DIFFICULTY] = { "rules.difficulty", "Difficulty", 12, df_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CATCHUP] = { "rules.df_catchup", "Catch-up", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_AUTO] = { "rules.df_auto", "Auto level", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_REF] = { "rules.df_ref", "Referee leans", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 0] = { "rules.df_custom_cpu_offence", "CPU offence", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 1] = { "rules.df_custom_cpu_defence", "CPU defence", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 2] = { "rules.df_custom_cpu_goalie", "CPU goalie", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 3] = { "rules.df_custom_cpu_speed", "CPU speed", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 4] = { "rules.df_custom_your_offence", "Your offence", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 5] = { "rules.df_custom_your_defence", "Your defence", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 6] = { "rules.df_custom_your_goalie", "Your goalie", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 7] = { "rules.df_custom_your_speed", "Your speed", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 8] = { "rules.df_custom_cpu_shoots", "CPU shoots more", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 9] = { "rules.df_custom_cpu_hits", "CPU hits more", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 10] = { "rules.df_custom_cpu_reacts", "CPU reacts quicker", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_CUSTOM0 + 11] = { "rules.df_custom_cpu_stars", "CPU rides its stars", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 0] = { "rules.df_rate_cpu_agility", "CPU agility", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 1] = { "rules.df_rate_cpu_speed", "CPU speed", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 2] = { "rules.df_rate_cpu_off_aware", "CPU offensive awareness", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 3] = { "rules.df_rate_cpu_def_aware", "CPU defensive awareness", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 4] = { "rules.df_rate_cpu_shot_power", "CPU shot power", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 5] = { "rules.df_rate_cpu_checking", "CPU checking", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 6] = { "rules.df_rate_cpu_stickhandling", "CPU stickhandling", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 7] = { "rules.df_rate_cpu_shot_accuracy", "CPU shot accuracy", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 8] = { "rules.df_rate_cpu_endurance", "CPU endurance", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 9] = { "rules.df_rate_cpu_shoot_pass", "CPU shoot / pass", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 10] = { "rules.df_rate_cpu_passing", "CPU passing", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 11] = { "rules.df_rate_your_agility", "Your agility", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 12] = { "rules.df_rate_your_speed", "Your speed", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 13] = { "rules.df_rate_your_off_aware", "Your offensive awareness", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 14] = { "rules.df_rate_your_def_aware", "Your defensive awareness", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 15] = { "rules.df_rate_your_shot_power", "Your shot power", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 16] = { "rules.df_rate_your_checking", "Your checking", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 17] = { "rules.df_rate_your_stickhandling", "Your stickhandling", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 18] = { "rules.df_rate_your_shot_accuracy", "Your shot accuracy", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 19] = { "rules.df_rate_your_endurance", "Your endurance", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 20] = { "rules.df_rate_your_shoot_pass", "Your shoot / pass", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_RATE0 + 21] = { "rules.df_rate_your_passing", "Your passing", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the NOSE4Web fixes (src/rules.h FIX_x): one bit a fix, a number 0-255 a byte in settings.ini */
     [RULE_FIXES_1] = { "rules.fixes_1", "Fixes 1", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_FIXES_2] = { "rules.fixes_2", "Fixes 2", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },

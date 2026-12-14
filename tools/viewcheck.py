@@ -105,6 +105,9 @@ NOT_PICTURE = {
     'nose4web': 'game rules (the NOSE4Web fixes, RULE_FIXES_1-3): play only, none draws; its fix rows are hidden rows of it',
     'smooth_fades': 'no layer: how a fade shows the whole picture (native/layers.c, every layer scaled with the colours as the cartridge\'s fade has them)',
     'fade_hold': 'no layer: when a face-off\'s fade in starts (RULE_FADEHOLD, mods/fadehold); every layer fades with the palette as it is',
+    'difficulty': 'game rules (the difficulty ladder, RULE_DIFFICULTY, mods/difficulty): the players\' ratings, none draws',
+    'df_catchup': 'game rules (RULE_DF_CATCHUP, mods/difficulty): ratings only', 'df_auto': 'game rules (RULE_DF_AUTO, mods/difficulty): the save RAM\'s steps',
+    'df_ref': 'game rules (RULE_DF_REF, mods/difficulty): penalty calls only',
     'rosters': MENU, 'rosters_menu': MENU,
     'debug_fight_cheat': MENU, 'debug_period_lengths': MENU,
     'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND,
@@ -112,6 +115,11 @@ NOT_PICTURE = {
     'cd_screens': MOVIE, 'cd_title': MOVIE, 'cd_intro': MOVIE, 'cd_dedither': MOVIE, 'cd_smooth': MOVIE, 'cd_colour': MOVIE,
     'cd_movie_split': MOVIE, 'movie_scaling': MOVIE, 'cd_photos': MOVIE, 'cd_career': MOVIE,
 }
+NOT_PICTURE.update({k: 'game rules (the difficulty ladder\'s Custom rows, mods/difficulty): ratings only' for k in
+                    ['df_custom_%s_%s' % (w, g) for w in ('cpu', 'your') for g in ('offence', 'defence', 'goalie', 'speed')]
+                    + ['df_custom_cpu_%s' % g for g in ('shoots', 'hits', 'reacts', 'stars')]
+                    + ['df_rate_%s_%s' % (w, r) for w in ('cpu', 'your') for r in ('agility', 'speed', 'off_aware', 'def_aware', 'shot_power',
+                       'checking', 'stickhandling', 'shot_accuracy', 'endurance', 'shoot_pass', 'passing')]})
 
 # ---- the game ---------------------------------------------------------------------------------------------------------------
 PEN = 300                        # HOLDTEST pen: a penalty this many vblanks into play (the penalty screen, then play again)

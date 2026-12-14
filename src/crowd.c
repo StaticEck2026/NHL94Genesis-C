@@ -145,6 +145,7 @@ uint8_t AttributeCalc(uint8_t v, struct SortObj *o)
     int32_t hc = (int8_t)tm->tmHotCold[o->pnum][0];
     hc = (int16_t)m68k_divs(hc, 3);
     int16_t d3 = (int16_t)(v * 5 + hc);
+    if (DF_ON()) d3 = df_add(d3, o);                       /* (RULE_DIFFICULTY: this team's step value, mods/difficulty) */
     if (d3 < 0) d3 = 0;
     else if (d3 >= 0x1E) d3 = 0x1E;
     if (RULE(RULE_N4W_CLUTCH)) d3 = n4w_clutch(d3);       /* (rules: NOSE4Web's clutch time) */

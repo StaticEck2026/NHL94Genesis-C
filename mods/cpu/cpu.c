@@ -11,13 +11,17 @@
  * for their team-mates. Shootouts, penalty shots and highlights stay the cartridge's.
  *
  * What it reads of the play is the game's own RAM; its own state (habits, a fake to come) is CPU_STATE_SIZE bytes in every state
- * (native/rules.c). The bench (--cpu-bench T, --cpu-bench-seed N): both teams the computer's, a line of each period's numbers. */
+ * (native/rules.c). The bench (--cpu-bench T, --cpu-bench-seed N): both teams the computer's, a line of each period's numbers.
+ *
+ * The difficulty mod (mods/difficulty, RULE_DIFFICULTY): with this row Original, its step 1 and up (and Custom) play Human-like; its
+ * step 9 and up pull the goalie 30 seconds earlier. */
 #include "game.h"
 #include "rom.h"
 #include "hal.h"
 #include "rules.h"
 #include "symbols_gen.h"
 #include "anim_gen.h"
+#include "difficulty.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -66,7 +70,7 @@ static const struct cs *level(void)
     case 1: return &sharp;
     case 2: return &human;
     case 3: return custom_now();
-    default: return NULL;
+    default: return (rules[RULE_DIFFICULTY] || rules[RULE_DF_AUTO]) && df_step() >= 1 ? &human : NULL;   /* (the difficulty mod's step 1 and up, Custom too: Human-like) */
     }
 }
 /* the settings for team t's computer players (1 or 2): NULL when the cartridge's play (Original, a human team, a special time) */
@@ -201,6 +205,11 @@ static void bench_frame(void)
                (int16_t)t0->tmscore, (int16_t)t1->tmscore, (int16_t)t0->tmshots, (int16_t)t1->tmshots, (int16_t)t0->tmfowon, (int16_t)t1->tmfowon,
                (int16_t)t0->tmchecks, (int16_t)t1->tmchecks, (int16_t)t0->tmpasscomp, (int16_t)t0->tmpasses, (int16_t)t1->tmpasscomp,
                (int16_t)t1->tmpasses), fflush(stdout);
+    static int ot_score = -1;                             /* (overtime: a line at its goal, which ends the game with no period end) */
+    int sc = (int16_t)t0->tmscore << 8 | (int16_t)t1->tmscore;
+    if (g.gsp == 3 && ot_score >= 0 && sc != ot_score)
+        printf("cpu-bench overtime: score %d-%d shots %d-%d\n", (int16_t)t0->tmscore, (int16_t)t1->tmscore, (int16_t)t0->tmshots, (int16_t)t1->tmshots), fflush(stdout);
+    ot_score = g.gsp == 3 ? sc : -1;
     last_clock = (int16_t)g.gameclock;
 }
 
@@ -374,7 +383,7 @@ static int cpu_pull(int16_t y, struct Team *a1, struct Team *a2)
     if (g.gsp != 2) return 0;
     int behind = (int16_t)(a1->tmscore - a2->tmscore);
     int left = (int16_t)g.gameclock;
-    if (!((behind == 1 && left <= 0x3C) || (behind == 2 && left <= 0x5A))) return 0;
+    if (!((behind == 1 && left <= df_pull_time(0x3C)) || (behind == 2 && left <= df_pull_time(0x5A)))) return 0;   /* (the difficulty mod's step 9 and up: 30 seconds earlier) */
     const struct SortObj *a0 = sortobj_at(a2->tmsort);
     if (!PFLAG(a0, pfgoal)) y = (int16_t)-y;
     return y >= 0;

@@ -622,6 +622,7 @@ void PrintPlayerRecords(void)
             AppendTeamName(r[1], MESAREA);
             appstring(SYM_RecHolderVsTxt, MESAREA);
             AppendTeamName(r[2], MESAREA);
+            if (DF_ON()) df_rec_text(r, goals, MESAREA);      /* (RULE_DIFFICULTY: the record's step, mods/difficulty) */
             a1 = MESAREA;
         }
         printsmall(a1);
