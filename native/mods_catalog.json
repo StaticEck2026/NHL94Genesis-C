@@ -486,6 +486,17 @@
    }
   },
   {
+   "name": "matchupsync",
+   "title": "Matchup pictures without colour flashes",
+   "section": "fixes",
+   "source": "Our own",
+   "code": "MATCHSYN",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "msu",
    "title": "CD music (MSU-MD or MD+)",
    "section": "sound-music",
@@ -1813,6 +1824,22 @@
    "needs": [
     "pcsprites"
    ],
+   "settings": [
+    {
+     "env": "PCSFO_RINK",
+     "title": "Crest colours",
+     "choices": [
+      {
+       "value": "",
+       "title": "Jersey and rink"
+      },
+      {
+       "value": "off",
+       "title": "Jersey only"
+      }
+     ]
+    }
+   ],
    "runs": {
     "rom": true
    }
@@ -1827,6 +1854,17 @@
    "needs": [
     "rink-art"
    ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "penname",
+   "title": "Long names fit the penalty line",
+   "section": "scoreboard",
+   "source": "Our own, as NHL 95 PC's name formatting",
+   "code": "PENNAME",
+   "recommended": true,
    "runs": {
     "rom": true
    }
@@ -2444,6 +2482,7 @@
       "fourlines",
       "pcsfaceoff",
       "pcsprites",
+      "penname",
       "shotblock"
      ]
     },
@@ -2980,6 +3019,7 @@
     "organ",
     "loadmusic",
     "fadehold",
+    "matchupsync",
     "segacd-ealogo",
     "segacd-screens",
     "segacd-colours",
@@ -3036,6 +3076,7 @@
     "organ",
     "loadmusic",
     "fadehold",
+    "matchupsync",
     "segacd-ealogo",
     "segacd-corners",
     "segacd-psbox",
@@ -3077,6 +3118,7 @@
     "organ",
     "loadmusic",
     "fadehold",
+    "matchupsync",
     "fight",
     "teamblock",
     "scorebox92"

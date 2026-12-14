@@ -77,6 +77,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_BENCHSTAFF] = { "rules.bench_staff", "Coach and backup goalie", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FACEOFF_PC] = { "rules.faceoff_pc", "Face-off close-up", 3, faceoff_pc_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FADEHOLD] = { "rules.fade_hold", "Black until the face-off is drawn", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_MATCHUPSYNC] = { "rules.matchup_sync", "Matchup pictures without colour flashes", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_ICECREST] = { "rules.ice_crest", "Centre ice crest", 4, icecrest_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the difficulty ladder (mods/difficulty/difficulty.c): the Custom rows count only while Difficulty is Custom */

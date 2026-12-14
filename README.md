@@ -288,6 +288,10 @@ keeps its game's rules. Off, the game is the original exactly.
   picture, then the rink without its players (longer with the cartridge's slowdown, `--original`). *On*, the screen stays
   black until two whole frames have been drawn, then fades in as before: the NHL 94 Genesis ROM's `fadehold` mod
   (`mods/fadehold/fadehold.c`). Headless: `--rule fade_hold=1`.
+- **Matchup pictures without colour flashes** (Game page row, Fixes; off in Cartridge and Sega CD, on in Recommended): on the
+  scouting report's matchups the original shows the new pictures for one frame in the colours of the pictures before them
+  (the team logos to the first players). *On*, their colours go in as they are drawn: the NHL 94 Genesis ROM's `matchupsync`
+  mod (`mods/matchupsync/matchupsync.c`). Headless: `--rule matchup_sync=1`.
 - **NOSE4Web fixes** (Game page, Fixes > NOSE4Web, its *Tick on these pages* row; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
