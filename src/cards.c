@@ -376,9 +376,9 @@ void UpdateTeamRecord(uint32_t buf, uint32_t rec_no, uint16_t other, uint16_t te
         else if (s1 == s2) bump((rec + 0xC));
     }
     if (s1 > s2) {
-        if ((int8_t)s1 > (int8_t)rec[0]) { rec[0] = (uint8_t)s1; rec[1] = (uint8_t)team; rec[2] = (uint8_t)vs; rec[3] = (uint8_t)other; }
+        if ((int8_t)s1 > (int8_t)rec[0]) { rec[0] = (uint8_t)s1; rec[1] = (uint8_t)team; rec[2] = (uint8_t)vs; rec[3] = (uint8_t)other; if (DF_ON()) df_rec_step(rec, 0); }   /* (RULE_DIFFICULTY: its step) */
         int16_t margin = (int16_t)(a2->tmshots - s2);
-        if ((int8_t)margin > (int8_t)rec[4]) { rec[4] = (uint8_t)margin; rec[5] = (uint8_t)team; rec[6] = (uint8_t)vs; rec[7] = (uint8_t)other; }
+        if ((int8_t)margin > (int8_t)rec[4]) { rec[4] = (uint8_t)margin; rec[5] = (uint8_t)team; rec[6] = (uint8_t)vs; rec[7] = (uint8_t)other; if (DF_ON()) df_rec_step(rec, 1); }
     }
     WriteTeamRecord(rec_no, buf);
 }

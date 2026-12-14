@@ -55,6 +55,7 @@ static const mt_mod mt_mods[] = {
     { "colourcards", "Colour player photos", "rink-players", 1 },
     { "cpu", "Smarter CPU opponent", "computer", 0 },
     { "deluxetitle", "NHL 94 Deluxe Edition title", "scoreboard", 1 },
+    { "difficulty", "Difficulty ladder", "computer", 0 },
     { "droppass", "Drop pass (NHL 95)", "moves", 1 },
     { "expansion", "League from a roster set", "rosters", 0 },
     { "fadehold", "Black until the face-off is drawn", "fixes", 1 },

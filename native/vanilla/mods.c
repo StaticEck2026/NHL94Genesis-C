@@ -123,3 +123,14 @@ int pcs_jerseys(int team, int away, const char **names, int max) { (void)team; (
 int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, uint32_t (*rgb)(uint16_t)) { (void)team; (void)away; (void)k; (void)out; (void)ow; (void)oh; (void)rgb; return -1; }
 void pcs_jersey_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
 const char *pcs_status(void) { return "not in this build"; }
+
+/* mods/difficulty/difficulty.c (RULE_DIFFICULTY and the RULE_DF_* rows): the NHL 94 Genesis ROM's difficulty mod. The cartridge's
+ * ratings (AttributeCalc: rating * 5 + the hot / cold part), checkagr's range base ($28 - the checker's aggression), no steps
+ * in save RAM and no step on the user records. */
+int16_t df_add(int16_t d3, const struct SortObj *o) { (void)o; return d3; }
+uint8_t df_ref_base(const struct SortObj *a3) { return (uint8_t)(0x28 - a3->aggress); }
+void df_game_start(void) {}
+void df_game_end(void) {}
+void df_rec_step(uint8_t *rec, int saves) { (void)rec; (void)saves; }
+void df_rec_text(const uint8_t *row, int goals, uint32_t buf) { (void)row; (void)goals; (void)buf; }
+int df_step(void) { return 0; }
