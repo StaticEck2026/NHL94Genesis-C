@@ -147,10 +147,7 @@ uint8_t AttributeCalc(uint8_t v, struct SortObj *o)
     int16_t d3 = (int16_t)(v * 5 + hc);
     if (d3 < 0) d3 = 0;
     else if (d3 >= 0x1E) d3 = 0x1E;
-    if (RULE(RULE_N4W_CLUTCH) && g.gsp == 2 && g.gameclock <= 0x78 && g.TempWord2 != 0xF) {   /* (rules: NOSE4Web's clutch time) */
-        int16_t diff = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);
-        if (diff >= -1 && diff <= 1 && (d3 += 3) > 0x1E) d3 = 0x1E;
-    }
+    if (RULE(RULE_N4W_CLUTCH)) d3 = n4w_clutch(d3);       /* (rules: NOSE4Web's clutch time) */
     return (uint8_t)d3;
 }
 

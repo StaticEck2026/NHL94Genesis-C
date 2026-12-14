@@ -26,7 +26,10 @@ cartridge does.
 | `native/` | the host: window, sound, menus, netplay, and the picture and sound extras (PC sprites, Sega CD extras, box, widescreen) | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
 
 `src/` reaches `mods/` only through the declarations in `src/game.h` and `src/rules.h`, and every such call is a
-place where the cartridge does nothing or the original thing (`native/vanilla/mods.c` says which). With every option
+place where the cartridge does nothing or the original thing (`native/vanilla/mods.c` says which). Each such call is
+one line under the mod's `RULE()` or `FIX()`; a piece of a routine taken out to its mod is `MOD_HOOK` (no routine of its
+own for lockstep or the Original speed clock), and `tools/check_hooks.py` fails on a rule's branch in src/ longer than
+three lines. With every option
 off the default build plays as the vanilla one: `make lockstep` and `make lockstep-vanilla` both pass the cartridge's
 vectors.
 
@@ -40,8 +43,7 @@ vectors.
   them (the original's rules, the cartridge's teams, no pages, a plain error for the options that need them).
   `src/` is the same code in both builds. Gate: the lockstep vectors pass on it against the cartridge (2026-11-04: 20 of 20).
 * **`tools/check_vanilla.sh`** (CI, smoke.yml): `src/` includes no host header and reads no setting, and
-  `make VANILLA=1 nhl94` builds. Customizations still inside `src/` (fights)
-  are listed in the script's `MOD_FILES` while they move out to their own layer; that list only shrinks.
+  `make VANILLA=1 nhl94` builds, and no rule's branch in `src/` holds a mod's body (`tools/check_hooks.py`).
 * Slowdown: an option, off by default (`--original` / `--speed original`, or the window's Speed page
   / `game.speed` in settings.ini). Smooth (the default) is one vblank a pass; Original uses a 68k
   cost model so a pass can take extra vblanks (`native/costs.inc`, fitted from lockstep traces).

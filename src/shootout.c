@@ -91,21 +91,7 @@ void InitShooters(void)
     const uint8_t *a1 = rosters_team(team)->lines[0] + (RULE(RULE_N4W_SHOOTOUT_SC1) ? 8 : 0);   /* (its first line set; rules: NOSE4Web's Sc1) */
     for (int i = 5; i >= 0; i--, a1++) {                  /* (written from the end) */
         int16_t d1 = (int16_t)(*a1 - 1);
-        if (RULE(RULE_N4W_SHOOTOUT_INJ) && i != 5) {      /* (rules: NOSE4Web's injured sit out: the same place on a later line set, */
-            const struct Team *tm = team_struct(g.shootoutteam != 0);   /*  healthy and not on the list yet; the ROM's N4WSoHealthy) */
-            int16_t pick = d1;
-            for (int k = 0; k <= 5; k++) {
-                int16_t c = k ? (int16_t)(a1[8 * k] - 1) : d1;
-                if (c < 0) continue;
-                if ((int16_t)tm->tmpdst[c] < 0) continue;  /* out injured */
-                int dup = 0;
-                for (int j = i + 1; j <= 5; j++) if ((int16_t)rd16(list + 2 * j) == c) dup = 1;
-                if (dup) continue;
-                pick = c;
-                break;
-            }
-            d1 = pick;
-        }
+        if (RULE(RULE_N4W_SHOOTOUT_INJ) && i != 5) d1 = n4w_shootout_healthy(a1, list, i, d1);   /* (rules: NOSE4Web's injured sit out) */
         wr16(list + 2 * i, (uint16_t)d1);
     }
 }

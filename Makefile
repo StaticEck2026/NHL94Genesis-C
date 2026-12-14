@@ -37,7 +37,7 @@ CFLAGS  ?= -std=gnu11 -O1 -g $(WARN)
 # mod where there is one (docs/VANILLA.md "The layers"); mods/cartridge.c is the cartridge's answers to the extension hooks
 MODSRC  := mods/cartridge.c $(sort $(wildcard mods/*/*.c mods/*/*/*.c))
 MODHDR  := $(sort $(wildcard mods/*/*.h mods/*/*/*.h))
-MODINC  := $(addprefix -I,$(patsubst %/,%,$(sort $(dir $(MODSRC) $(MODHDR)))))
+MODINC  := -Imods $(addprefix -I,$(patsubst %/,%,$(sort $(dir $(MODHDR)))))
 SRC     := $(wildcard src/*.c) $(MODSRC)
 HDR     := $(wildcard src/*.h) $(MODHDR)
 TESTSRC := test/captest.c test/replay.c test/stubs.c test/ports.c test/hal_replay.c

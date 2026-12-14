@@ -74,19 +74,6 @@ static inline int16_t pucky(void) { return (int16_t)g.pucky; }
 static inline int16_t puckvy(void) { return (int16_t)g.puckvy; }
 static inline int16_t puckc(void) { return (int16_t)puck_carrier(); }
 static inline struct Team *own_team(const struct SortObj *o) { return team_struct(PFLAG(o, pfteam)); }
-/* NOSE4Web's choppy ice (RULE_N4W_CHOPPY_ICE; the ROM's nose4webchoppyice N4WChoppyIce): the puck on the ice loses
- * (its speed >> d2) x L / 16 more, L the quarters of the period gone (0-4), rounded by its x position's fraction */
-static void n4w_choppy(struct SortObj *o, int d2)
-{
-    uint16_t total = g.PerTimeTotal;
-    if (!total || g.gameclock >= total) return;
-    uint16_t l = (uint16_t)(((uint32_t)(total - g.gameclock) * 4) / total);
-    if (!l) return;
-    int r = (uint16_t)o->Xfrac & 0xF;
-    int16_t vx = (int16_t)((int16_t)(o->Xvel >> d2) * (int16_t)l), vy = (int16_t)((int16_t)(o->Yvel >> d2) * (int16_t)l);
-    o->Xvel = (int16_t)(o->Xvel - ((vx + (vx < 0 ? -r : r)) >> 4));
-    o->Yvel = (int16_t)(o->Yvel - ((vy + (vy < 0 ? -r : r)) >> 4));
-}
 static inline struct SortObj *opponents(const struct SortObj *o) { return sortobj(o->SCnum >= 6 ? 0 : 6); }
 /* the other team has the puck carrier (puckc - 6 and SCnum - 6 differ in sign) */
 static inline int carrier_is_opponent(int16_t carrier, const struct SortObj *o) { return (int16_t)((carrier - 6) ^ (o->SCnum - 6)) < 0; }
@@ -589,17 +576,8 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
             }
         }
     }
-    if ((g.gmode2 & HI(7)) && RULE(RULE_CD_PSBOX)) {     /* (rules: the Sega CD's penalty-shot box takes the pad) */
-        d0 &= (uint16_t)~0x40;                            /* (bclr #6 on d0-d3: the A button) */
-        d1 &= (uint16_t)~BUT_A;
-        d2 &= (uint16_t)~BUT_A;
-        d3 &= (uint16_t)~BUT_A;
-        if ((uint8_t)d0 != 8) {                           /* a direction: the box shorter, and nothing else */
-            ShortenMsgTimer(o);
-            d0 = 8;
-            d1 = d2 = d3 = 0;
-        }
-    } else if ((g.gmode2 & HI(7)) && (uint8_t)d0 != 8) ShortenMsgTimer(o);
+    if ((g.gmode2 & HI(7)) && RULE(RULE_CD_PSBOX)) cd_ps_box(&d0, &d1, &d2, &d3, o);   /* (rules: the Sega CD's penalty-shot box takes the pad) */
+    else if ((g.gmode2 & HI(7)) && (uint8_t)d0 != 8) ShortenMsgTimer(o);
     g.TempWord1 = d0 & 0xF;
     setpads(d4, o);
     if (d1 & BUT_START) {
@@ -1154,20 +1132,6 @@ void passto(struct SortObj *rcv, struct SortObj *o)
 /* logic94.asm:passtoa0. Pass the puck to player a0: he gets apassrec; the puck's velocity
  * is solved so that it meets him where he will be (passspeed pixels per second, his speed
  * per quarter second), with a hop timed to the meeting. */
-/* (FIX_ROCKETPASS, the ROM's nose4webrocketpass, our own code) passtoa0's time to the receiver in 1/64 s, not in whole eighths cut
- * down (a pass due in 1.9 eighths went in 1, at nearly twice its speed): r the discriminant's square root, j, div = k / 4 (not 0).
- * The first root (+r, then -r) whose time is positive; 8 to 192 (1/8 s to 3 s, the cartridge's limits), 192 when neither is. */
-static int16_t pass_time64(int16_t r, int16_t j, int16_t div)
-{
-    for (int k = 0; k < 2; k++, r = (int16_t)-r) {
-        int16_t d = (int16_t)(r - j);
-        if (d == 0) return 8;
-        if ((d ^ div) < 0) continue;                      /* (a negative time) */
-        int32_t q = (int32_t)d * 8 / div;
-        return (int16_t)(q < 8 ? 8 : q > 192 ? 192 : q);
-    }
-    return 192;
-}
 
 void passtoa0(struct SortObj *rcv, struct SortObj *o)
 {
@@ -3431,12 +3395,7 @@ void CompLine(struct Team *a2, struct Team *a1)
         a2->tmline = d0;
         return;
     }
-    if (RULE(RULE_N4W_RESTED_LINES)) {                    /* (rules: NOSE4Web's most rested line, on a tie the lower) */
-        uint16_t best = 0, e = getlinee(0, a2);
-        for (uint16_t k = 1; k < 3; k++) { uint16_t ek = getlinee(k, a2); if (ek > e) { e = ek; best = k; } }
-        a2->tmline = best;
-        return;
-    }
+    if (RULE(RULE_N4W_RESTED_LINES)) { a2->tmline = n4w_rested_line(a2); return; }   /* (rules: NOSE4Web's most rested line) */
     if (a2 == team_struct(0)) {
         const uint16_t *tab = homelines;
         if (g.gsp == 2) {
@@ -3985,27 +3944,6 @@ void a2touchpuck(struct SortObj *pl, struct SortObj *puck)
     g.iflags |= 4;
 }
 
-/* (FIX_HYBRIDICING, the ROM's nose4webhybridicing, our own code) hybrid icing: as the iced puck crosses the goal line, a
- * skater of the team that iced it nearer the end zone dot on the puck's side than every skater of the other team waves it
- * off; else (a tie too) it is called. Goalies and players off the ice are not in the race. Either way it is decided (ifok off). */
-static void hybrid_icing(void)
-{
-    int16_t dx = puckx() < 0 ? (int16_t)-RINK_DOT : RINK_DOT, dy = pucky() < 0 ? -0xCE : 0xCE;
-    const struct SortObj *iced = sortobj(g.icingPlayer);
-    uint32_t mine = 0xFFFFFFFFu, theirs = 0xFFFFFFFFu;
-    for (int i = 0; i < 12; i++) {
-        const struct SortObj *p = sortobj(i);
-        if (p->position <= 0) continue;
-        int32_t x = (int16_t)(p->Xpos - dx), y = (int16_t)(p->Ypos - dy);
-        uint32_t d = (uint32_t)(x * x + y * y);
-        if (!((p->pflags ^ iced->pflags) & (1 << pfteam))) { if (d < mine) mine = d; }
-        else if (d < theirs) theirs = d;
-    }
-    if (mine >= theirs)
-        AddPenalty(0xC, sortobj(g.icingPlayer));          /* PenIcing on the player who shot it */
-    g.iflags &= (uint8_t)~4;
-}
-
 /* logic94.asm:PuckIChk. Check for icing of the puck: a loose puck crossing the far goal line
  * outside the crease sets ifcgl. d0 is the goal line on that path, else unchanged. */
 int16_t PuckIChk(int16_t d0)
@@ -4226,10 +4164,7 @@ void GetHot(const struct SortObj *o, int16_t *hx, int16_t *hy)
     int16_t x = 0, y = 0;
     if ((int16_t)o->frame > 0) {
         int f = mod_frame(o->frame), up = 0;               /* (a mod frame: its cartridge frame's, mods/moves/anims.c) */
-        if (FIX(FIX_GOALIEBLADE)) {                        /* the bottom goalie's facing-up frames take their facing-down partner's spot, y turned */
-            static const int16_t fup[9] = { 407, 408, 409, 410, 411, 412, 428, 429, 430 }, fdn[9] = { 419, 421, 420, 416, 418, 417, 422, 424, 423 };
-            for (int i = 0; i < 9; i++) if (f == fup[i]) { f = fdn[i]; up = 1; break; }
-        }
+        if (FIX(FIX_GOALIEBLADE)) f = n4w_goalie_blade(f, &up);   /* (FIX_GOALIEBLADE: a facing-up frame's spot from its facing-down partner) */
         const uint8_t *hot = rom_ptr(SYM_HotList) + f * 2;
         x = (int8_t)hot[0];
         y = (int8_t)hot[1];

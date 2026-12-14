@@ -82,6 +82,9 @@ void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to) { (
 uint32_t pcs_home_nib(void) { return 0; }
 void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy) { (void)map; (void)printx; (void)printy; }
 
+/* mods/nose4web/overtime/overtime.c: the cartridge's overtime, 5 on 5 (no NOSE4Web row, no league rule) */
+int n4w_ot_fewer(void) { return 0; }
+uint16_t n4w_ot_target(const struct Team *tm) { (void)tm; return 6; }
 /* (mods/arenas/arenas.c: the cartridge's rink) */
 const struct rink_size *arena_rink(void) { return 0; }
 int arenas_bus(uint32_t addr, uint8_t *v) { (void)addr; (void)v; return 0; }
