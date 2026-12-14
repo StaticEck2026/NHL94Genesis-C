@@ -40,22 +40,24 @@
 #define DF_CUSTOM 11                                      /* the Difficulty row's Custom */
 
 /* ======== the steps: retune here ========
- * Each step's 16 values, as the ROM's DfTable (AttributeCalc units, the 0 ... $1E scale, signed): the computer's Offence,
- * Defence, Goalie, Speed group values; its leans (Shoots: shoot / pass odds, Hits: checking, Reacts: offensive and defensive
- * awareness, Stars: endurance, so its best lines stay on longer); then your Offence, Defence, Goalie, Speed; 4 spare. The
+ * Each step's 16 values, as the ROM's DfTable: the computer's Offence, Defence, Goalie, Speed group lifts; its leans (Shoots:
+ * shoot / pass odds, Hits: checking, Reacts: offensive and defensive awareness, Stars: endurance, so its best lines stay on
+ * longer; plain adds, AttributeCalc units, the 0 ... $1E scale); then your Offence, Defence, Goalie, Speed drops; 4 spare. A
+ * lift k takes a rating k / 32 of the way up to $1E (the low ratings rise most, the stars stay the best); a drop k takes
+ * k * (5 - v / 10) / 16 off a rating v (k 8: about a quarter off the lowest, a tenth off the top). See df_curve. The
  * Custom rows (RULE_DF_CUSTOM0 + 0 ... 11: the computer's four, yours, its leans) are a step of their own (df_col). */
 static const int8_t df_table[DF_TOP + 1][16] = {
     {  0,  0,  0,  0,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 0 Original */
     {  0,  0,  0,  0,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 1 Human-like */
-    {  2,  2,  2,  2,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 2 */
-    {  4,  4,  4,  4,   2, 0, 0, 0,  -1, -1, -1, -1,   0, 0, 0, 0 },   /* 3 shoots a little more */
-    {  6,  6,  6,  6,   2, 0, 0, 0,  -2, -2, -2, -2,   0, 0, 0, 0 },   /* 4 */
-    {  8,  8,  8,  8,   2, 0, 2, 0,  -3, -3, -3, -3,   0, 0, 0, 0 },   /* 5 reacts quicker */
-    { 10, 10, 10, 10,   2, 3, 2, 0,  -4, -4, -4, -4,   0, 0, 0, 0 },   /* 6 Pro: hits more */
-    { 12, 12, 12, 12,   4, 3, 2, 0,  -5, -5, -5, -5,   0, 0, 0, 0 },   /* 7 shoots more */
-    { 14, 14, 14, 14,   4, 3, 3, 0,  -6, -6, -6, -6,   0, 0, 0, 0 },   /* 8 */
-    { 16, 16, 16, 16,   4, 4, 3, 2,  -7, -7, -7, -7,   0, 0, 0, 0 },   /* 9 pulls its goalie earlier (df_pull_time) */
-    { 20, 20, 20, 20,   8, 5, 6, 4,  -8, -8, -8, -8,   0, 0, 0, 0 },   /* 10 All-Star: a gunner, instant reactions, rides its stars */
+    {  3,  3,  3,  3,   0, 0, 0, 0,   0,  0,  0,  0,   0, 0, 0, 0 },   /* 2 */
+    {  5,  5,  5,  5,   2, 0, 0, 0,   1,  1,  1,  1,   0, 0, 0, 0 },   /* 3 shoots a little more */
+    {  6,  6,  6,  6,   2, 0, 0, 0,   2,  2,  2,  2,   0, 0, 0, 0 },   /* 4 */
+    {  8,  8,  8,  8,   2, 0, 2, 0,   3,  3,  3,  3,   0, 0, 0, 0 },   /* 5 reacts quicker */
+    { 10, 10, 10, 10,   2, 3, 2, 0,   4,  4,  4,  4,   0, 0, 0, 0 },   /* 6 Pro: hits more */
+    { 11, 11, 11, 11,   4, 3, 2, 0,   5,  5,  5,  5,   0, 0, 0, 0 },   /* 7 shoots more */
+    { 13, 13, 13, 13,   4, 3, 3, 0,   6,  6,  6,  6,   0, 0, 0, 0 },   /* 8 */
+    { 14, 14, 14, 14,   4, 4, 3, 2,   7,  7,  7,  7,   0, 0, 0, 0 },   /* 9 pulls its goalie earlier (df_pull_time) */
+    { 16, 16, 16, 16,   8, 5, 6, 4,   8,  8,  8,  8,   0, 0, 0, 0 },   /* 10 All-Star: a gunner, instant reactions, rides its stars */
 };
 /* each rating's group, by TempWord2 3 ... $F (the ROM's DfGroup): low nibble its group + 1 (1 Offence, 2 Defence, 3 Goalie,
  * 4 Speed, 0 none), high nibble the computer's lean + 1 (1 Shoots, 2 Hits, 3 Reacts, 4 Stars). A goalie's every rating: $03 */
@@ -179,6 +181,19 @@ int df_step(void)
     return step_in(&s);
 }
 
+/* a step's group value on rating d3 (the ROM's DfCurve): the computer's lift, d3 + (($1E - d3) * k + 16) / 32 (at the top or
+ * over: as it is); yours a drop, d3 - (k * ($96 - 3 * d3) + $50) / $A0 (68000 divs: rounds toward 0) */
+static int16_t df_curve(int16_t d3, int k, int side)
+{
+    if (!side) {
+        int up = 0x1E - d3;
+        return up > 0 ? (int16_t)(d3 + ((int16_t)(up * k + 16) >> 5)) : d3;
+    }
+    int m = 0x96 - 3 * d3;
+    if (m < 0) m = 0;
+    return (int16_t)(d3 - (int16_t)((m * k + 0x50) / 0xA0));
+}
+
 /* ---- the hooks ---- */
 
 /* AttributeCalc, before its clamp (the ROM's DfAdd): d3 = rating * 5 + the hot / cold part, plus this team's value for the
@@ -200,7 +215,8 @@ MOD_HOOK int16_t df_add(int16_t d3, const struct SortObj *o)
     }
     int grp = gb & 0xF, lean = gb >> 4;
     if (grp) {
-        d3 = (int16_t)(d3 + df_col(step, side ? 8 + grp - 1 : grp - 1));
+        int k = df_col(step, side ? 8 + grp - 1 : grp - 1);
+        d3 = step == DF_CUSTOM ? (int16_t)(d3 + k) : df_curve(d3, k, side);
         if (side) return d3;                              /* (yours: no leans, no Catch-up) */
         if (RULE(RULE_DF_CATCHUP)) {
             int16_t behind = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);   /* (the home lead: the visitors behind by) */
