@@ -328,14 +328,14 @@ const uint8_t *pcs_far(uint32_t addr)
 
 const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr)
 {
-    if (sc < 0 || sc >= 12 || !on()) return NULL;
+    if ((sc < 0 && sc != PCS_SC_GLOVES) || sc >= 12 || !on()) return NULL;
     struct side s;
-    if (!side_now(sc >= 6, &s)) return NULL;
+    if (!side_now(sc >= 6, &s)) return NULL;          /* (PCS_SC_GLOVES: the home side, as the ROM's PcsFrameTable) */
     if (art_fr >= FIGHT_BLEED_ART && art_fr < FIGHT_BLEED_ART + 12) *pfr = (uint16_t)(845 + art_fr - FIGHT_BLEED_ART);   /* (NHLPA 93's bleeding) */
     else if (is_mod_frame(fr)) {
         int pc = mod_frame_pc(fr);
         *pfr = pc >= 1072 && pc <= 1127 ? (uint16_t)(857 + pc - 1072) : mod_frame(fr);   /* (NHL 95 PC's shot blocks; another: its cartridge frame) */
-    } else *pfr = fr;                                     /* (the cartridge's 1-844, the fights' 354-376 in the PC's style) */
+    } else *pfr = fr;                                     /* (the cartridge's 1-844, the fights' 353-376 in the PC's style: 353 the gloves on the ice) */
     return s.table;
 }
 
