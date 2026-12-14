@@ -61,6 +61,7 @@ static const mt_mod mt_mods[] = {
     { "fight", "Fighting (NHLPA 93)", "fighting", 1 },
     { "fourlines", "Four lines (NHL 95 PC)", "rosterpack", 1 },
     { "ice-white", "White ice", "rink-ice", 1 },
+    { "loadmusic", "Music keeps time while screens load", "sound-music", 1 },
     { "msu", "CD music (MSU-MD or MD+)", "sound-music", 1 },
     { "nose4webaggression", "Aggression bug fix", "n4w-checking", 1 },
     { "nose4webassist", "Second assist fix", "n4w-scoring", 1 },
