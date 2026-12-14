@@ -18,7 +18,7 @@
 #   make btniconstest   Button icons: each screen that names a button drawn with the PlayStation's and the Xbox's
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
-#   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
+#   make fightratetest  the fight ratings (mods/fight/host/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
 #   make leaguefmttest  a league's format.ini and divisions.csv as the season's SeasonFormat bytes (mods/season/leaguefmt.c)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
@@ -35,7 +35,10 @@ CFLAGS  ?= -std=gnu11 -O1 -g $(WARN)
 # through src/rules.h; VANILLA=1 leaves mods/ out (docs/VANILLA.md)
 # a mod's files are in mods/<name>/ (a family's in mods/<family>/<name>/, as the NHL94Genesis ROM's mods/), named as the ROM's
 # mod where there is one (docs/VANILLA.md "The layers"); mods/cartridge.c is the cartridge's answers to the extension hooks
-MODSRC  := mods/cartridge.c $(sort $(wildcard mods/*/*.c mods/*/*/*.c))
+# a mod's host side (pictures, sounds, files it reads: no game routine of its own) is in its host/ folder
+# (mods/<name>/host/, mods/<family>/host/), built as native/ is
+MODHOST := $(sort $(wildcard mods/*/host/*.c))
+MODSRC  := mods/cartridge.c $(filter-out $(MODHOST),$(sort $(wildcard mods/*/*.c mods/*/*/*.c)))
 MODHDR  := $(sort $(wildcard mods/*/*.h mods/*/*/*.h))
 MODINC  := -Imods $(addprefix -I,$(patsubst %/,%,$(sort $(dir $(MODHDR)))))
 SRC     := $(wildcard src/*.c) $(MODSRC)
@@ -54,9 +57,9 @@ build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.
 	$(CC) $(CFLAGS) -Isrc $(MODINC) -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 rulestest: build/rulestest
 	./build/rulestest
-build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h native/fightrate_pim.inc
+build/fightratetest: test/fightrate_test.c mods/fight/host/fightrate.c mods/fight/host/fightrate.h mods/fight/host/fightrate_pim.inc
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Inative -I$(OVERBAR_DIR)/include $(shell pkg-config --cflags sdl2) -o $@ test/fightrate_test.c native/fightrate.c $(SDLLIBS)
+	$(CC) $(CFLAGS) -Isrc -Inative -Imods/fight/host -I$(OVERBAR_DIR)/include $(shell pkg-config --cflags sdl2) -o $@ test/fightrate_test.c mods/fight/host/fightrate.c $(SDLLIBS)
 fightratetest: build/fightratetest
 	./build/fightratetest
 .PHONY: fightratetest
@@ -133,11 +136,11 @@ test: build/captest
 # the native game: build/nhl94, on pulseman (MDRT: the git submodule ext/pulseman, or another
 # checkout; its release build with the SDL2 platform)
 MDRT   ?= ext/pulseman
-NATIVE := $(wildcard native/*.c)
+NATIVE := $(wildcard native/*.c) $(MODHOST)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c scorebox92.c pcsprites.c deluxetitle.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c deluxetitle.c) mods/fight/host/fightrate.c mods/scorebox92/host/scorebox92.c mods/pcsprites/host/pcsprites.c,$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
 SRC    := $(wildcard src/*.c) mods/cartridge.c mods/nose4web/greenfan/greenfan.c
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
@@ -196,6 +199,9 @@ $(OBJ)/mods/%.o: mods/%.c $(HDR) $(MDRTHDR)
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) -finstrument-functions -c $< -o $@
 $(OBJ)/native/%.o: native/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(HDR) native/native.h native/routines_gen.h $(MDRTHDR)
+	@mkdir -p $(dir $@)
+	$(CC) $(NFLAGS) -c $< -o $@
+$(MODHOST:%.c=$(OBJ)/%.o): $(OBJ)/%.o: %.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(HDR) native/native.h native/routines_gen.h $(MDRTHDR)
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) -c $< -o $@
 $(OBJ)/native/clock.o: native/costs.inc
@@ -331,9 +337,9 @@ build/relaytest: test/relaytest.c src/z80.c src/z80.h src/rom.c src/rom.h
 	$(CC) $(CFLAGS) -Isrc -o $@ test/relaytest.c src/z80.c src/rom.c
 
 # the colour player photos' maths against the prototype's pictures (needs the player's files: tools/cardcolor_check.c)
-build/cardcolor_check: tools/cardcolor_check.c native/cardcolor_xfer.c native/cardcolor_xfer.h native/cardcolor_table.inc
+build/cardcolor_check: tools/cardcolor_check.c mods/colourcards/host/cardcolor_xfer.c mods/colourcards/host/cardcolor_xfer.h mods/colourcards/host/cardcolor_table.inc
 	@mkdir -p build
-	$(CC) $(CFLAGS) -o $@ tools/cardcolor_check.c native/cardcolor_xfer.c -lm
+	$(CC) $(CFLAGS) -o $@ tools/cardcolor_check.c mods/colourcards/host/cardcolor_xfer.c -lm
 
 # the release's downloads, named by the version, built from clean at the commit checked out
 release:

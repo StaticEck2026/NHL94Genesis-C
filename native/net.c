@@ -102,7 +102,7 @@ const char *native_net_identity(const char *setup)
 /* ---- the session's settings: the host's, the next game's for all ----------------------------------
  * "N94S", a version byte (4), then little-endian: the rules (a count byte, each rule's value), the
  * roster set (a u32 size, 0 for the cartridge's, a package's bytes), the fight ratings' sources (a u32 size, the bytes:
- * native/fightrate.c, RULE_FIGHT_RATINGS plays by the host's), then the extension's (a u32 size, the bytes: native/ext.h
+ * mods/fight/host/fightrate.c, RULE_FIGHT_RATINGS plays by the host's), then the extension's (a u32 size, the bytes: native/ext.h
  * ext_net_package on the host, ext_net_use on every machine once save RAM is a new cartridge's) */
 static uint8_t *settings;
 static uint8_t session_rules[RULE_COUNT];               /* the settings the game plays by (the window's pages show them) */

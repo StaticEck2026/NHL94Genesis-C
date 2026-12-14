@@ -22,8 +22,8 @@ cartridge does.
 | Folder | What | In `make VANILLA=1` |
 |---|---|---|
 | `src/` | the cartridge's game, routine for routine (lockstep against the cartridge) | yes |
-| `mods/` | customizations that run inside the game and change play, one folder a mod named after the NHL 94 Genesis ROM's mod (`mods/fight/`, `mods/moves/`, a family's in `mods/nose4web/<name>/`; mods/README.md lists them); `mods/cartridge.c` holds the cartridge's behaviour for every hook an extension can fill, docs/EXTENSIONS.md) | no: `native/vanilla/mods.c` stands in with the cartridge's own behaviour |
-| `native/` | the host: window, sound, menus, netplay, and the picture and sound extras (PC sprites, Sega CD extras, box, widescreen) | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
+| `mods/` | customizations that run inside the game and change play, one folder a mod named after the NHL 94 Genesis ROM's mod (`mods/fight/`, `mods/moves/`, a family's in `mods/nose4web/<name>/`; mods/README.md lists them); `mods/cartridge.c` holds the cartridge's behaviour for every hook an extension can fill, docs/EXTENSIONS.md) | no: `native/vanilla/mods.c` stands in with the cartridge's own behaviour (its `host/` folders are built, as native/ is) |
+| `native/` | the host: window, sound, menus, netplay, and its own extras with no ROM mod (box, widescreen, square pixels); a mod's host side is in `mods/<name>/host/`, built as native/ is | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
 
 `src/` reaches `mods/` only through the declarations in `src/game.h` and `src/rules.h`, and every such call is a
 place where the cartridge does nothing or the original thing (`native/vanilla/mods.c` says which). Each such call is

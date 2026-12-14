@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Writes native/cardcolor_faces.inc: the hash of each of the cartridge's 144 player pictures (Card001 ...
+"""Writes mods/colourcards/host/cardcolor_faces.inc: the hash of each of the cartridge's 144 player pictures (Card001 ...
 Card144, in ROM order), so the game can find a card's colour face by its number. Only numbers go in.
 
-    python3 tools/cardcolor_faces.py nhl94retail.bin > native/cardcolor_faces.inc
+    python3 tools/cardcolor_faces.py nhl94retail.bin > mods/colourcards/host/cardcolor_faces.inc
 
 The pictures follow each other from Card001 (0xC75D6 in the retail ROM): a picture is 8 header bytes
 (its map's offset at +4, 0 for the common 6 x 6 map), the tile count word and 24 bytes a tile, then its

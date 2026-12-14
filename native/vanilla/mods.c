@@ -96,7 +96,7 @@ const struct cpu_ext *const cpu_ext = 0;
 int cpu_bench_team, cpu_bench_seed;
 size_t cpu_state_save(uint8_t *out) { memset(out, 0, CPU_STATE_SIZE); return CPU_STATE_SIZE; }
 void cpu_state_load(const uint8_t *in) { (void)in; }
-/* (mods/scorebox92/scorebox92.c, native/scorebox92.c: the cartridge's score box) */
+/* (mods/scorebox92/scorebox92.c, mods/scorebox92/host/scorebox92.c: the cartridge's score box) */
 uint16_t sb92_load(uint16_t c) { return c; }
 void sb92_draw(void) {}
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }

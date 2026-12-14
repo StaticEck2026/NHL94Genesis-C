@@ -1,4 +1,4 @@
-/* Bench and box floors: the cartridge's benches and penalty boxes drawn with NHL 95 PC's grey floors (native/benchfloor.c). */
+/* Bench and box floors: the cartridge's benches and penalty boxes drawn with NHL 95 PC's grey floors (mods/bench-floor/host/benchfloor.c). */
 #pragma once
 #include <stdint.h>
 

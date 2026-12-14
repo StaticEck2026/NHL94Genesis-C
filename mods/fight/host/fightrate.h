@@ -1,4 +1,4 @@
-/* Fighting ratings from NHLPA Hockey 93 and NHL 96 PC (RULE_FIGHT_RATINGS, native/fightrate.c, docs/FIGHT_RATINGS.md) */
+/* Fighting ratings from NHLPA Hockey 93 and NHL 96 PC (RULE_FIGHT_RATINGS, mods/fight/host/fightrate.c, docs/FIGHT_RATINGS.md) */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

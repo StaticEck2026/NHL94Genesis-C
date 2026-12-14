@@ -46,7 +46,7 @@ enum {
                                  * by their defence rating), 2 NHL 95 Genesis's (A while a shooter winds up; defenders in the line block) */
     RULE_SPARE_21,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_FIGHT_RATINGS,         /* 1: with RULE_FIGHT, each skater's fighting on NHL 93's scale, from NHLPA 93 and NHL 96 PC (the player's own
-                                 * files, the host's in a session: native/fightrate.c); 0 the cartridge's (mods/fight/fight.c fight_rating) */
+                                 * files, the host's in a session: mods/fight/host/fightrate.c); 0 the cartridge's (mods/fight/fight.c fight_rating) */
     RULE_TICKER_HL,             /* 1: ticker highlights from the pregame (mods/ticker/ticker.c): InitScores plays 0-3 periods of the other games, not
                                  * 0-2, so the pregame's UpdateScores can send a close game to overtime and DoHiLights plays it there */
     RULE_SPARE_24,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
@@ -594,7 +594,7 @@ void cpu_state_load(const uint8_t *in);
 extern int cpu_bench_team, cpu_bench_seed;
 void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC drop pass to q for the computer: dopass then passes to him) */
 /* RULE_SCORE92 (mods/scorebox92/scorebox92.c): setupice's tiles from c (the two logos, 8 tiles) -> the next free tile; printscores1's box
- * inside its frame. score92_logo (native/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
+ * inside its frame. score92_logo (mods/scorebox92/host/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
 uint16_t sb92_load(uint16_t c);
 void sb92_draw(void);
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
@@ -621,7 +621,7 @@ const uint8_t *pcs_crowd_frames(int16_t fr);
                                                   * hold copy at $69C, at most 41 chars) */
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to);   /* (after dodmalist: the bench cells at their own chars) */
 void pcs_bench_anim(void);                                     /* (setvideo: the bench men move) */
-int pcs_bench_men(void);                                      /* (the benches show the PC's men: native/benchstaff.c leaves the goalie to it) */
+int pcs_bench_men(void);                                      /* (the benches show the PC's men: mods/benchstaff/host/benchstaff.c leaves the goalie to it) */
 const uint8_t *pcs_far(uint32_t addr);
 extern const char *(*pcs_dir_hook)(int k);      /* (the host: the k-th folder to look for the data in, NULL past the last) */
 /* the select-sides screen's jersey selector (native/frontend.c): team's choices on side away (0 home, 1 visitors), their names;

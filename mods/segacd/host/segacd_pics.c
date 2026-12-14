@@ -1,4 +1,4 @@
-/* The Sega CD disc's opening screens as pictures (native/segacd.c draws them over the
+/* The Sega CD disc's opening screens as pictures (mods/segacd/host/segacd.c draws them over the
  * cartridge's): the High Score Productions page and the title with its credits (STARTER.BIN,
  * the boot pictures LoadBootImages sends: .map.jim, the first packed), and the license page
  * over the goalie (GRAPH2.BIN $DD800: a $0808 word, the tile count, the tiles, 128 bytes of
