@@ -193,3 +193,114 @@ int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3])
     memset(rgb, 0, 16 * 16 * 3);
     return -1;
 }
+
+/* ---- the logos in full colour (score92color.h) --------------------------------------------------------------------------------
+ * Abdul 2026-12-14 ("why isn't native using native scorebox logo"): the game's logo is the full-colour one snapped to the
+ * Genesis's palette lines, a line for each 8 x 8 tile, so a colour no line has is lost (Florida's navy and tan). Here the game's
+ * tiles are found where the screen shows them (their own place in VRAM, and the same bytes there as made) and the full-colour
+ * picture's pixel goes there instead. Its fade: the game's colours on the screen against the ones the tiles were given. */
+#include "score92color.h"
+#include "wide.h"
+
+static int full_on;
+void score92_full_set(int on) { __atomic_store_n(&full_on, on, __ATOMIC_RELAXED); }
+int score92_full_on(void) { return __atomic_load_n(&full_on, __ATOMIC_RELAXED); }
+
+static struct made { int ok, first; uint8_t tiles[128]; uint16_t attrs[4]; uint8_t rgb[16 * 16 * 3], shown[16 * 16 * 3]; } made_now[2];
+static char made_lock;
+static void lock(void) { while (__atomic_test_and_set(&made_lock, __ATOMIC_ACQUIRE)) {} }
+static void unlock(void) { __atomic_clear(&made_lock, __ATOMIC_RELEASE); }
+
+void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uint8_t tiles[128], const uint16_t attrs[4],
+                  const uint8_t shown[16 * 16 * 3])
+{
+    if (side < 0 || side > 1) return;
+    lock();
+    struct made *M = &made_now[side];
+    if (first >= 0) M->first = first;
+    else if (!M->ok) M->first = -1;
+    memcpy(M->rgb, rgb, sizeof M->rgb);
+    memcpy(M->tiles, tiles, sizeof M->tiles);
+    memcpy(M->attrs, attrs, sizeof M->attrs);
+    memcpy(M->shown, shown, sizeof M->shown);
+    M->ok = 1;
+    unlock();
+}
+
+static uint16_t vword(const mdrt_vdp *v, uint32_t a) { a &= 0xFFFE; return (uint16_t)(v->s.vram[a] << 8 | v->s.vram[a + 1]); }
+
+/* plane's map entry at its cell (cx, cy) */
+static uint16_t entry(const mdrt_vdp *v, int plane, int cx, int cy)
+{
+    static const int cells[4] = { 32, 64, 32, 128 };
+    int pw = cells[v->s.reg[16] & 3], ph = cells[(v->s.reg[16] >> 4) & 3], w = pw, h = ph;
+    uint32_t base;
+    if (plane == WIDE_FROM_A) base = (uint32_t)(v->s.reg[2] & 0x38) << 10;
+    else if (plane == WIDE_FROM_B) base = (uint32_t)(v->s.reg[4] & 7) << 13;
+    else {
+        int wide = mdrt_vdp_width(v) == 320;
+        base = wide ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
+        w = wide ? 64 : 32; h = 32;
+    }
+    cx = (cx % w + w) % w;
+    cy = (cy % h + h) % h;
+    return vword(v, base + (uint32_t)(cy * w + cx) * 2);
+}
+
+void score92_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+{
+    if (!score92_full_on() || rules[RULE_SCORE92] != 1 || !(v->s.reg[1] & 0x40)) return;
+    static struct made M[2];
+    lock();
+    memcpy(M, made_now, sizeof M);
+    unlock();
+    int any = 0;
+    for (int s = 0; s < 2; s++) {                         /* (its tiles where it put them, and still as it made them) */
+        if (!M[s].ok || M[s].first < 0 || (M[s].first + 4) * 32 > 0x10000 || memcmp(v->s.vram + 32 * M[s].first, M[s].tiles, 128)) M[s].ok = 0;
+        any |= M[s].ok;
+    }
+    if (!any) return;
+    if (w > 320) w = 320;
+    if (h > 240) h = 240;
+    enum { MAXPX = 2 * 16 * 16 * 2 };
+    static struct { uint32_t *o; int s, at; } hit[MAXPX];
+    int n = 0;
+    long cur[2][3] = { { 0 } }, was[2][3] = { { 0 } };
+    static uint8_t idx[WIDE_MAX_W];
+    static uint32_t at[WIDE_MAX_W];
+    for (int y = 0; y < h; y++) {
+        wide_line_at(v, y, idx, at);
+        for (int x = 0; x < w && n < MAXPX; x++) {
+            int p = WIDE_AT_PLANE(at[x]);
+            if (!p) continue;                             /* (a sprite or the backdrop: not the logo) */
+            int px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
+            uint16_t e = entry(v, p, px >> 3, py >> 3);
+            int c = e & 0x7FF;
+            for (int s = 0; s < 2; s++) {
+                int t = c - M[s].first;
+                if (!M[s].ok || t < 0 || t > 3 || (e & 0x6000) != (M[s].attrs[t] & 0x6000)) continue;
+                int u = px & 7, r = py & 7;
+                if (e & 0x800) u = 7 - u;
+                if (e & 0x1000) r = 7 - r;
+                int a = ((t >> 1) * 8 + r) * 16 + (t & 1) * 8 + u;
+                uint32_t *o = &pic[y * pitch + x];
+                for (int k = 0; k < 3; k++) { cur[s][k] += (int)(*o >> (16 - 8 * k) & 255); was[s][k] += M[s].shown[a * 3 + k]; }
+                hit[n].o = o; hit[n].s = s; hit[n].at = a; n++;
+                break;
+            }
+        }
+    }
+    int f[2][3];                                          /* (the game's fade: its colours now against those the tiles were given) */
+    for (int s = 0; s < 2; s++) {
+        long ct = cur[s][0] + cur[s][1] + cur[s][2], wt = was[s][0] + was[s][1] + was[s][2];
+        for (int k = 0; k < 3; k++) {
+            long q = was[s][k] ? cur[s][k] * 256 / was[s][k] : wt ? ct * 256 / wt : 256;
+            f[s][k] = q > 256 ? 256 : (int)q;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        const uint8_t *q = M[hit[i].s].rgb + hit[i].at * 3;
+        const int *k = f[hit[i].s];
+        *hit[i].o = 0xFF000000u | (uint32_t)(q[0] * k[0] / 256) << 16 | (uint32_t)(q[1] * k[1] / 256) << 8 | (uint32_t)(q[2] * k[2] / 256);
+    }
+}

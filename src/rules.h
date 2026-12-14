@@ -634,6 +634,10 @@ void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC dr
 uint16_t sb92_load(uint16_t c);
 void sb92_draw(void);
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
+/* score92_made (mods/scorebox92/host/scorebox92.c): side's (0 home, 1 visitors) logo made: its full-colour picture, its 4 tiles
+ * as put in VRAM at tile first, their map words, and the Genesis colour each pixel was given (the host's full-colour logo over
+ * them: score92color.h) */
+void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uint8_t tiles[128], const uint16_t attrs[4], const uint8_t shown[16 * 16 * 3]);
 /* RULE_PCSPRITES (mods/pcsprites/pcsprites.c, the ROM's mods/pcsprites in C): the jersey templates' data (the ROM build's output/pcs files,
  * read at run time from the folder pcs_dir_hook names: never in the repository). pcs_frames: sort object sc's frame fr (art_fr:
  * video.c's art frame) in its team's template -> the template's frame table and *pfr the frame there; NULL the cartridge's.

@@ -194,6 +194,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   (art/logos/dark), full-colour logo (art/logos/rgba) or own logo, else their art team's. Its 8 tiles go into VRAM after the team
   blocks, so the free tiles after them start 8 later. A game rule (online, the host's); *NHL 92* in Recommended. Headless:
   `--rule score_box=1`.
+- **Score box logos** (picture only, each machine its own): *full colour* draws the NHL 92 score box's two logos as the roster
+  set has them, 16 x 16 at the game's own pixels in all their colours, over the game's Genesis-colour tiles wherever the screen
+  shows them, faded with the game (mods/scorebox92/host/scorebox92.c `score92_present`). *Genesis colours* is the cartridge's
+  picture, where a colour none of the team's, crowd's or rink's palette lines has is lost (Florida's navy and tan). *full colour*
+  in Recommended. Headless: `--score-box-full`.
 - **PC player sprites**: the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them on a real
   cartridge (mods/pcsprites/pcsprites.c, the ROM's src/pcsprites/pcs94.asm in C): each jersey in one of a few shared jersey templates with its
   own 15 colours, a crest sprite per player in the jersey's colours, the penalty box men, the face off's close-up and the benches in

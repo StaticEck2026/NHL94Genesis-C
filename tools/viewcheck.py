@@ -75,6 +75,8 @@ FEATURES = [
     {'name': 'rink lines', 'on': ['--rink-lines', '2'], 'keys': ['rink_lines'], 'not': {'pause': SIDE, 'penalty': SIDE}},
     {'name': 'score box 92', 'on': ['--rule', 'score_box=1'], 'keys': ['score_box'],   # (the game's own tiles, in its score box)
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
+    {'name': 'score box logos', 'on': ['--score-box-full'], 'keys': ['score_box_logos'],   # (the full-colour logos over the game's own, with
+     'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  score box 92 on: mods/scorebox92/host)
     {'name': 'pc sprites', 'on': ['--rule', 'pc_sprites=1'], 'keys': ['pc_sprites']},
     {'name': 'bench goalie', 'on': ['--rule', 'bench_staff=1'], 'keys': ['bench_staff'],   # (the last bench man
      'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames',

@@ -115,6 +115,7 @@
 #include "compose.h"
 #include "layers.h"
 #include "logocolor.h"
+#include "score92color.h"
 #include "ext.h"
 #include "rules.h"
 #include "view.h"
@@ -1250,6 +1251,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--skin-tones")) skintone_set(1);   /* (the Game page's Skin tones) */
         else if (!strcmp(argv[i], "--closeup-faces")) pcs_fo_face_set(1);   /* (the Game page's Close-up faces at PC) */
+        else if (!strcmp(argv[i], "--score-box-full")) score92_full_set(1);   /* (the Game page's Score box logos: full colour) */
         else if (!strcmp(argv[i], "--skin-tones-test") && i + 1 < argc) { skintone_set(1); skintone_test(atoi(argv[++i])); }   /* (tests: every man in that tone) */
         else if (!strcmp(argv[i], "--rink-lines") && i + 1 < argc) rinklines_set(atoi(argv[++i]));   /* (the Game page's Rink lines: 1 solid, 2 today's, 3 today's dotted) */
         else if (!strcmp(argv[i], "--button-icons") && i + 1 < argc) btnicons_set(atoi(argv[++i]));   /* (the Game page's Button icons: 1 PlayStation, 2 Xbox, 3 Auto) */
