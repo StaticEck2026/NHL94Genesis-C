@@ -2,7 +2,7 @@
  * at x $17, y $17); inside it the two teams' logos take the place of their names, the visitors' at columns $18-$19, the home
  * team's at $1C-$1D, rows $18-$19, each team's score under its logo on row $1A.
  *
- * Each logo is 4 tiles (16 x 16) in the cartridge's colours: the team's full-colour logo made 16 x 16 (native/scorebox92.c
+ * Each logo is 4 tiles (16 x 16) in the cartridge's colours: the team's full-colour logo made 16 x 16 (mods/scorebox92/host/scorebox92.c
  * score92_logo), then each 8 x 8 tile takes the palette line that draws it best: the team's own (line 2 for the home team's home
  * colours, line 3 for the visitors' away colours; greys never take the skin colours 6, 7 and 14), the crowd's line 1 or the
  * rink's line 0 (not its glimmer colour 2, which white ice changes). Each pixel the nearest colour of that line ("redmean"), the

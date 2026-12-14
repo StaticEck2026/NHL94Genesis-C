@@ -1,4 +1,4 @@
-/* make fightratetest: native/fightrate.c (RULE_FIGHT_RATINGS) on made-up players (no game's ratings here): the name matching, the
+/* make fightratetest: mods/fight/host/fightrate.c (RULE_FIGHT_RATINGS) on made-up players (no game's ratings here): the name matching, the
  * scales, and a session's sources from a peer, hostile ones refused whole (NETPLAY_SECURITY.md: every length checked) */
 #include <stdio.h>
 #include <stdlib.h>

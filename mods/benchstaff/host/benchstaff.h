@@ -1,4 +1,4 @@
-/* Coach and backup goalie (RULE_BENCHSTAFF): the coach behind each bench, on the finished picture (native/benchstaff.c). */
+/* Coach and backup goalie (RULE_BENCHSTAFF): the coach behind each bench, on the finished picture (mods/benchstaff/host/benchstaff.c). */
 #pragma once
 #include <stdint.h>
 

@@ -1594,7 +1594,7 @@ static void game_page_init(void)
     static const char *const voice[3] = { "off", "speech only", "speech and music" };   /* (speech only: Ron Barr alone as on the disc) */
     cd_opts[CD_VOICE] = (ob_game_opt){ "cd_voice", "Ron Barr scouting voice", voice, 3, 0, 0, 3 };
     cd_opts[CD_SCREENS] = (ob_game_opt){ "cd_screens", "Opening screens", music, 2, 0, 0, 3 };
-    static const char *const title_from[3] = { "Cartridge", "Sega CD", "Deluxe Edition" };   /* (Deluxe Edition: the ROM's deluxetitle mod, native/deluxetitle.c) */
+    static const char *const title_from[3] = { "Cartridge", "Sega CD", "Deluxe Edition" };   /* (Deluxe Edition: the ROM's deluxetitle mod, mods/deluxetitle/host/deluxetitle.c) */
     cd_opts[CD_TITLE] = (ob_game_opt){ "cd_title", "Title page", title_from, 3, 0, 0, 3 };   /* (an extension may give its own choices: ext_more_rows) */
     cd_opts[CD_INTRO] = (ob_game_opt){ "cd_intro", "Intro movie", cd_intro_from, 2, 0, 0, 3 };   /* (an extension may give more choices: ext_more_rows) */
     cd_opts[CD_DEDITHER] = (ob_game_opt){ "cd_dedither", "Movie de-dither", ob_postfx_names, OB_POSTFX_MODES, 0, 0, 3 };

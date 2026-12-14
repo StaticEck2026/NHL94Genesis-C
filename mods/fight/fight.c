@@ -83,7 +83,7 @@ static void fight_spa_init(void)
 
 /* A player out for the game lies bleeding (Abdul 2026-12-06: "out for game injuries have the bloody sprite"): with fighting on,
  * FallDown's SPAinjuryfall for a game injury plays NHLPA 93's SPAinjury1 instead (frames93.asm: the fall back, then lying
- * bleeding), drawn with NHL 93's SPFinjury1 frames (native/fight93.c, FIGHT_BLEED_ART; 94's own clean ones without the
+ * bleeding), drawn with NHL 93's SPFinjury1 frames (mods/fight/host/fight93.c, FIGHT_BLEED_ART; 94's own clean ones without the
  * cartridge). The SPA stays SPAinjuryfall, so every test of it is the cartridge's; pf2inj marks him (the NHL 94 cartridge's
  * fight mod does the same: mods/fight FightGameInjury). */
 #ifndef pf2inj
@@ -549,7 +549,7 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     ST_W(g.collflag);
 }
 
-/* RULE_FIGHT_RATINGS (with RULE_FIGHT): skater slot of team's fighting on NHL 93's scale, from his name (native/fightrate.c: NHLPA 93's
+/* RULE_FIGHT_RATINGS (with RULE_FIGHT): skater slot of team's fighting on NHL 93's scale, from his name (mods/fight/host/fightrate.c: NHLPA 93's
  * and NHL 96 PC's ratings, read from the player's files); his cartridge value (cart, even) otherwise, and always for a goalie */
 int (*fight_rating_hook)(const char *name, int cart);
 

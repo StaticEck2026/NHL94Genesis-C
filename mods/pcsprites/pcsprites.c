@@ -2,7 +2,7 @@
  * mods/pcsprites, src/pcsprites/pcs94.asm): the same data, the same choices, here in C.
  *
  * The ROM's data (its build's output/pcs/ files, made by the jersey-templates scripts from NHL 95 PC's pictures and the cartridge's
- * own sprites) is never in this repository: it is read at run time from a folder the host names (pcs_dir_hook: native/pcsprites.c,
+ * own sprites) is never in this repository: it is read at run time from a folder the host names (pcs_dir_hook: mods/pcsprites/host/pcsprites.c,
  * the roster set's pcs/ folder, then pcs/ beside the program). Its files and their layout are the ROM's (its docs/README.md):
  *
  *   pcsnum.inc     PcsNumBase (base templates: the 4 MB cartridge's), PcsNumTeams

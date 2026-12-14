@@ -11,11 +11,15 @@ is the cartridge's: `make VANILLA=1` leaves these folders out and `native/vanill
 | Folder | ROM mod | Game page row |
 | --- | --- | --- |
 | [arenas/](arenas/) | arenas | Arena rinks |
+| [bench-floor/](bench-floor/) | bench-floor | Bench and box floors |
+| [benchstaff/](benchstaff/) | benchstaff | Bench staff |
+| [colourcards/](colourcards/) | colourcards | Player photos: colour |
 | [cpu/](cpu/) | cpu | CPU opponent |
 | [expansion/](expansion/) | expansion (centre ice) | Centre ice crest |
 | [extrabuttons/](extrabuttons/) | none (native port only) | Extra buttons |
 | [fight/](fight/) | fight | Fighting |
 | [fourlines/](fourlines/) | fourlines | Lines |
+| [ice-white/](ice-white/) | ice-white | White ice |
 | [moves/](moves/) | fakeshot, droppass, shotblock | Fake shot, Drop pass, Shot blocking |
 | [nose4web/choppyice/](nose4web/choppyice/) | nose4webchoppyice | NOSE4Web: Choppy ice |
 | [nose4web/clutch/](nose4web/clutch/) | nose4webclutch | NOSE4Web: Clutch time |
@@ -33,11 +37,18 @@ is the cartridge's: `make VANILLA=1` leaves these folders out and `native/vanill
 | [nose4web/shorthanded/](nose4web/shorthanded/) | nose4webshorthanded | NOSE4Web: Short-handed lineup fix |
 | [nose4web/stickshots/](nose4web/stickshots/) | nose4webstickshots | NOSE4Web: Stick saves count as shots |
 | [pcsprites/](pcsprites/) | pcsprites | PC player sprites, Face-off close-up |
+| [rink-art/](rink-art/) | rink-art (rink-solid, rink-modern) | Rink lines |
 | [scorebox92/](scorebox92/) | scorebox92 | Score box |
 | [season/](season/) | season | Season mode |
 | [segacd/colours/](segacd/colours/) | segacd-colours | Sega CD team colours |
 | [segacd/psbox/](segacd/psbox/) | segacd-psbox | Sega CD penalty-shot box |
+| [segacd/host/](segacd/README.md) | segacd (the disc's songs, sounds, screens, photos, cards, movie) | the Sega CD rows |
 | [ticker/](ticker/) | ticker | Ticker highlights |
+
+A mod's host side (what it draws over the game's picture, the sounds and files it reads; no game routine of its own) is
+in its `host/` folder, built as native/ is: `fight/host/`, `pcsprites/host/`, `scorebox92/host/`, `segacd/host/`, and the
+picture-only mods above. What has no ROM mod (widescreen, square pixels, the sound limit, skin tones, full-colour logos,
+the box) is the host's own and stays in native/.
 
 `nose4web/values.c` holds the NOSE4Web number rows' values (src/rules.h N4W(), the ROM's `mods/nose4web/values.js`).
 

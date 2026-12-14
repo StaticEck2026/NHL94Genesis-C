@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Writes native/cardcolor_table.inc, the colour player photos' table (native/cardcolor.c), from the
+"""Writes mods/colourcards/host/cardcolor_table.inc, the colour player photos' table (mods/colourcards/host/cardcolor.c), from the
 alignment the prototype found (a JSON list, one entry a card: card, player, hash, src "pc95"/"pc94",
 file, tag, flip, h, a, oy, ox, check). Only numbers go in the table: which portrait of the player's own
 PC game is the card's photo, and where it sits. No picture, no colour.
 
-    python3 tools/cardcolor_table.py table.json > native/cardcolor_table.inc
+    python3 tools/cardcolor_table.py table.json > mods/colourcards/host/cardcolor_table.inc
 
 hash is FNV-1a (32 bits) of the card's tile data in the ROM: the tile count word at the picture + 8,
 then 24 bytes a tile.

@@ -13,7 +13,7 @@
  * and right pick the clip before or after (the disc's B) and up plays it again (its C). Enter, Space or A turns to the
  * next card (the disc keeps them side by side: player, team, video); Esc, Backspace, B or a click closes it.
  * A team the disc doesn't have (a roster set's) gets a plain page with the same words. The data is
- * native/segacd_photos.c's. */
+ * mods/segacd/host/segacd_photos.c's. */
 #include <SDL.h>
 #include <stdio.h>
 #include <string.h>

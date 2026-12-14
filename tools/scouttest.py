@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Sega CD's scouting report (Ron Barr's voice, native/segacd.c and src/setup.c), from the outside:
+"""The Sega CD's scouting report (Ron Barr's voice, mods/segacd/host/segacd.c and src/setup.c), from the outside:
 make scouttest.
 
 No disc is needed: a made-up one (an ISO 9660 data track with HOCKEY.BIN, GRAPH2.BIN's scouting text, a
@@ -32,7 +32,7 @@ NHL94 = os.path.join(ROOT, 'build', 'nhl94' + EXE)
 ROM = os.path.join(ROOT, 'NHL 94 (UE) [!].gen')
 OUT = os.path.join(ROOT, 'out', 'scouttest')
 CLIP = 2.0                                     # seconds of each clip
-VOICE_RATE = 16276                             # the RF5C164's rate (native/segacd.c)
+VOICE_RATE = 16276                             # the RF5C164's rate (mods/segacd/host/segacd.c)
 TEAMS = ["ANAHEIM", "BOSTON", "BUFFALO", "CALGORY", "CHICAGO", "DALLAS", "DETROIT", "EDMONTON", "FLORIDA", "HARTFORD",
          "LAKINGS", "MONTREAL", "NJERSEY", "NEWYORK", "NYRANGER", "OTTAWA", "PHILLY", "PITTSBUR", "QUEBEC", "SANJOSE",
          "STLOUIS", "TAMPBAY", "TORONTO", "VANCUVER", "WASHINGT", "WINNIPEG", "ALLSTARE", "ALLSTARW"]

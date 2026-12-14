@@ -1,6 +1,6 @@
 /* Colour player photos (the Game page's "Colour player photos"): a player's grey picture on his card
  * and on the scouting report shown in colour, from the same photo in the player's own NHL 95 PC or
- * NHL 94 PC files (native/cardcolor.c). */
+ * NHL 94 PC files (mods/colourcards/host/cardcolor.c). */
 #pragma once
 #include <stdint.h>
 #include "mdrt/vdp.h"

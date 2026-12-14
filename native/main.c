@@ -1185,7 +1185,7 @@ static void make_parent(const char *path)
 int main(int argc, char **argv)
 {
     ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
-    pcsprites_start();                                    /* (RULE_PCSPRITES's data folders and bus window: native/pcsprites.c) */
+    pcsprites_start();                                    /* (RULE_PCSPRITES's data folders and bus window: mods/pcsprites/host/pcsprites.c) */
     { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }
     { extern int (*season_open_hook)(int); season_open_hook = ext_season_open; }
     { extern int (*season_call_hook)(uint32_t *); season_call_hook = ext_season_call; }   /* (a menu line's routine: an extension may call another) */
@@ -1193,7 +1193,7 @@ int main(int argc, char **argv)
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;
-    const char *fight_report = NULL;                     /* (--fight-ratings [@sega-cd | DIR]: native/fightrate.c's table, and nothing else) */
+    const char *fight_report = NULL;                     /* (--fight-ratings [@sega-cd | DIR]: mods/fight/host/fightrate.c's table, and nothing else) */
     const char *export_dir = NULL, *export_from = NULL, *check_dir = NULL, *extract_rom = NULL, *extract_dir = NULL, *pack_dir = NULL, *pack_zip = NULL;
     int sram_given = 0, state_given = 0;
     int setup_all = 0;                                    /* (--setup-options: mode and teams kept too) */

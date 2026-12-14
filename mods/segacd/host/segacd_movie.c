@@ -17,7 +17,7 @@
  * They can be made ahead (segacd_movie_prepare, from the start of the opening once the disc is found). A movie that starts
  * while they are still being made plays the frames made so far (kept in memory as the files have them): it waits at its
  * start until the rest will be made before it gets there, and again if it ever catches up, never running ahead of them.
- * The movie and its decoder are native/segacd_film.c's. */
+ * The movie and its decoder are mods/segacd/host/segacd_film.c's. */
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>

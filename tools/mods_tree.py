@@ -54,7 +54,7 @@ def header(cat):
     for m in cat['mods']:
         out.append('    { %s, %s, %s, %d },' % (c_str(m['name']), c_str(m['title']), c_str(m['section']), 1 if m.get('recommended') else 0))
     out += ['};', '#define MT_MODS ((int)(sizeof mt_mods / sizeof mt_mods[0]))', '']
-    # the Deluxe Edition title's credits (NHL94Genesis tools/credits.js table(): native/deluxetitle.c deluxe_credits): a page
+    # the Deluxe Edition title's credits (NHL94Genesis tools/credits.js table(): mods/deluxetitle/host/deluxetitle.c deluxe_credits): a page
     # (kind 0: shown when 'when' holds, or with when NULL when one of 'any' is on), or a group: its head (kind 1) then its
     # names (kind 2, each shown when one of its mods is on), put on pages 3 names a line, 2 lines a page under the head
     out += ['typedef struct mt_credit { int kind; const char *when; const char *text[4]; const char *const *any; } mt_credit;']

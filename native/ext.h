@@ -169,7 +169,7 @@ void ext_layers(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vst
  * screen w x h between them): the instant replay's rink (replay 1, native/wide.c) and the pause screen's (replay 0, stands.c) */
 void ext_sides(int replay, const struct mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h);
 /* 1 while the extension draws a rink picture of its own (its own benches and floors): the host's Bench/box floor leaves the rink
- * alone then (native/benchfloor.c), as the cartridge's bench rectangles would be found on the extension's picture */
+ * alone then (mods/bench-floor/host/benchfloor.c), as the cartridge's bench rectangles would be found on the extension's picture */
 int ext_rink_drawn(void);
 /* the select-sides screen's skater (native/frontend.c) in team's jersey which (ext_jersey's picture; away 1 the visitors), into
  * out (ow x oh, 0xAARRGGBB, clear round him, his feet on the bottom row): 0, or -1 for the screen's own */
