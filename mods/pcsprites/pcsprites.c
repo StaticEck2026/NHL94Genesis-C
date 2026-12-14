@@ -556,7 +556,7 @@ static const uint8_t *bench_goalie(const uint8_t *man)
         if ((v == 0xFF) != (s == 0) || (slot[v] >= 0 && slot[v] != s)) return NULL;
         slot[v] = s;
     }
-    slot[0x08] = 15;                                       /* (the skate blade: the cartridge's light blue, $A84 in every jersey) */
+    slot[0x08] = 0;                                        /* (the skate blade: not drawn, as the men's aren't with benchstaff: Abdul 2026-12-13) */
     memset(px, 0, sizeof px);
     for (int y = 0; y < 32; y++) for (int x = 0; x < 16; x++) {
         int s = slot[gk_pc(x, y, gk_pose)];
@@ -571,6 +571,7 @@ static int bench_px(const uint8_t *man, int k, int mx, int my, int mk, int kind,
 {
     if (k == mk && kind == 1 && bench_bottle(mx, my)) return light;
     if (k == 8 && bench_goal) man = bench_goal;          /* (RULE_BENCHSTAFF: the backup goalie) */
+    else if (my == 30 && RULE(RULE_BENCHSTAFF)) return 0; /* (benchstaff: the men's light blue skate blades, their row 30, not drawn: Abdul 2026-12-13) */
     if (k == mk && my >= 2 && my <= 7 && mx >= 8 && mx <= 12) {
         if (kind == 2) mx = 20 - mx;
         else if (kind == 3) { if (my > 2) my--; else if (k) return 0; }
@@ -600,7 +601,7 @@ static void bench_comp(const uint8_t *bg, int by0, int bx, int rev, const uint8_
             if (!p) {
                 uint8_t b = bg[y * 4 + (x >> 1)];
                 int q = (x & 1) ? b & 15 : b >> 4, edge = col == ice && (ice ? x >= 4 : x < 4) && !(by >= 88 && bench_goal);
-                if (!(q == 0xE || (edge && (q == 1 || q == 2 || q == 3 || q == 0xF)))) q = 0;
+                if (!(q == 0xE || (edge && (q == 1 || q == 2 || q == 3 || (q == 0xF && !RULE(RULE_BENCHSTAFF)))))) q = 0;   /* (benchstaff: no light blue blade dots, Abdul 2026-12-13) */
                 p = lut[q] & 15;
             }
             w = (uint16_t)(w << 4 | p);
