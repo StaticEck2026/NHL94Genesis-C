@@ -7,7 +7,6 @@
 #include "game.h"
 #include "rom.h"
 #include "rules.h"
-#include "score92color.h"
 #include "symbols_gen.h"
 #include "anim_gen.h"
 #include "native.h"

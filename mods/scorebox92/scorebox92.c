@@ -19,7 +19,6 @@
 #include "rules.h"
 #include "rosters.h"
 #include "symbols_gen.h"
-#include "score92color.h"
 
 static const int level[8] = { 0, 52, 87, 116, 144, 172, 206, 255 };
 static void rgb_of(uint16_t w, int o[3]) { o[0] = level[w >> 1 & 7]; o[1] = level[w >> 5 & 7]; o[2] = level[w >> 9 & 7]; }

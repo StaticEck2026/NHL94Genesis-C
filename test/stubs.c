@@ -14,7 +14,6 @@
 #include "game.h"
 #include "replay.h"
 #include "symbols_gen.h"
-#include "score92color.h"
 
 #define STUB(name) __attribute__((weak))
 #define TAKE(name) const Call *c = replay_next(SYM_##name); if (!c) { replay_fail("no recorded call of " #name); return; }
