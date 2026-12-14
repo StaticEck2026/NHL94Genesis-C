@@ -2,8 +2,7 @@
  * as the NHL 94 Genesis ROM's scorebox92 mod makes it at build (its scoreBox92.js crestShrink, the same sums here).
  *
  * Where the logo comes from, as the ROM's build takes it:
- *   the roster set's logo for black (art/logos/dark/ABBR.png; not when it has no colour and the full-colour one is two-tone:
- *   dark_colourless, two_tone), else its full-colour logo (art/logos/rgba), else its own logo
+ *   the roster set's logo for black (art/logos/dark/ABBR.png), else its full-colour logo (art/logos/rgba), else its own logo
  *   (art/logos/ABBR.png, in its logo colours), else the cartridge team's (its art team's): the NHL's 1993-94 logos, already made
  *   16 x 16 (mods/scorebox92/host/score92_logos.inc), or for the all-star teams the cartridge's own logo, made small here.
  *
@@ -177,36 +176,15 @@ static int game_logo(uint16_t t, uint32_t out[ART_LOGO * ART_LOGO])
     return 0;
 }
 
-/* the logo for black (art/logos/dark) unless it has no colour and the full-colour logo is two-tone, as the ROM's scoreBox92.js
- * darkOrRgba: Toronto's dark logo is a white leaf with grey words, its full-colour one the blue leaf with white words. A pixel
- * (opaque: alpha over 200) is coloured when its channels spread over 40, light when its luma is over 150 */
-static void tones(const uint32_t *px, double *colour, double *light)
-{
-    int n = 0, c = 0, l = 0;
-    for (int i = 0; i < ART_LOGO * ART_LOGO; i++) {
-        if ((px[i] >> 24) <= 200) continue;
-        int r = px[i] >> 16 & 255, g = px[i] >> 8 & 255, b = px[i] & 255;
-        int mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-        n++;
-        if (mx - mn > 40) c++;
-        if (0.2126 * r + 0.7152 * g + 0.0722 * b > 150) l++;
-    }
-    *colour = n ? (double)c / n : 0;
-    *light = n ? (double)l / n : 0;
-}
-static int dark_colourless(const uint32_t *px) { double c, l; tones(px, &c, &l); return c < 0.05; }
-static int two_tone(const uint32_t *px) { double c, l; tones(px, &c, &l); return c >= 0.2 && l >= 0.05; }
-
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3])
 {
     if (team >= ROSTERS_MAX) team = 0;
     const struct RosterTeam *T = rosters_team(team);
     uint16_t art = rosters_art(team);
     const uint32_t *dark = rosters_alt_logo(team, -1);   /* (the roster set's logo for black) */
+    if (dark) { crest16(dark, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }
     uint64_t gen;
     const struct rosters_full *F = rosters_full_colour(team, &gen);
-    if (dark && F && F->has_logo && dark_colourless(dark) && two_tone(F->logo)) dark = NULL;   /* (Toronto: the blue leaf) */
-    if (dark) { crest16(dark, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }
     if (F && F->has_logo) { crest16(F->logo, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }
     static uint32_t px[ART_LOGO * ART_LOGO];
     if (T->logo >= ROM_SIZE && game_logo(team, px) == 0) { crest16(px, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }   /* (its own, art/logos) */
