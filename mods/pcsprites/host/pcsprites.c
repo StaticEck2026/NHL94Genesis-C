@@ -16,6 +16,7 @@
 #include "rules.h"
 #include "skintone.h"
 #include "layers.h"
+#include "../pcsprites.h"
 
 static const char *pcs_dir(int k)
 {

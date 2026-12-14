@@ -1241,6 +1241,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) shots_every = atol(argv[++i]);
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
+        else if (!strcmp(argv[i], "--smooth-fades")) pclayers_smooth_set(1);
         else if (!strcmp(argv[i], "--real-ice")) logocolor_ice(1);   /* (the Game page's Centre ice logo: Realistic) */
         else if (!strcmp(argv[i], "--ice-text")) logocolor_ice_text(1);   /* (its Centre ice arena text) */
         else if (!strcmp(argv[i], "--ice-line")) logocolor_ice_line(1);   /* (its Centre red line: Realistic) */
