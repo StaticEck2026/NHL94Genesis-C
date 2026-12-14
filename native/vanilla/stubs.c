@@ -133,8 +133,8 @@ void menuopts_link_line(int want, const char *(*word)(void), void (*change)(int)
 /* mods/pcsprites/host/pcsprites.c (RULE_PCSPRITES): not in this build */
 void pcsprites_start(void) {}
 
-/* native/deluxetitle.c (the Title page's Deluxe Edition): not in this build */
-#include "../deluxetitle.h"
+/* mods/deluxetitle/host/deluxetitle.c (the Title page's Deluxe Edition): not in this build */
+#include "deluxetitle.h"
 void deluxetitle_set(int on) { (void)on; }
 int deluxetitle_on(void) { return 0; }
 int deluxetitle_ready(void) { return 0; }
