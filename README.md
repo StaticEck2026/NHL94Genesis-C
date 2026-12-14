@@ -161,6 +161,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
 - **White ice**: the rink drawn white, as on the PC games, in place of the cartridge's pale cyan (and the glass's sheen in white). It needs no
   files from anywhere and changes only the picture, in the 4:3 and the wide rink; menus and the opening film keep their colours. Off in every
   preset (a taste). Headless: `--white-ice`.
+- **Smooth fades**: fades to and from black (and between two sets of colours) drawn in full colour, as a PC's palette
+  fades: the whole picture dims or brightens evenly, in the cartridge's own 24 frames. The cartridge can only step each
+  colour's red, green and blue one at a time, so its colours change hue on the way (the ice goes grey, purple, then blue).
+  Drawn only (`native/layers.c`), in 4:3, the wide rink and the 16:9 sides; play is unchanged. On in *Recommended*.
+  Headless: `--smooth-fades`.
 - **Bench/box floor**: the floors of the benches, the penalty boxes and the timekeeper's stall in NHL 95 PC's greys (*PC*) in place of
   the cartridge's, which leaves them the ice's colour (*Genesis*). Drawn only, in 4:3, the wide rink, the instant replay and its 16:9
   sides and the reverse angle; play is unchanged. On in *Recommended*. Headless: `--pc-bench-floor`.

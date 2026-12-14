@@ -68,6 +68,7 @@ void native_net_start(mdrt *m);                         /* at power on, the stat
 void native_net_stop_at(long frame);                    /* headless: the session ends at --frames */
 void native_net_wait(void);                             /* at each of the game's waits, before the handshake */
 extern int native_game_teams[2];
+extern int native_game_user_side;                          /* the playoffs: the side of the user's playoff team as the game begins (0 away, 1 home), -1 none */
 int frontend_sides_shot(const char *path);         /* --sides-shot: the select-sides screen to a PPM (headless) */
 int native_apply_seats(const int team[4], int n);
 void native_seats_later(const int team[4], int n);   /* the same, from the window's thread in the middle of a game: the game's thread sets them before its next play frame */   /* the pads' teams from the select-sides screen (cont1team ...): 0 when it is a demo and nothing was set */

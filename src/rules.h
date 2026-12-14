@@ -634,6 +634,7 @@ int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
  * pcs_load_fo: the face off's close-up tiles through the pair's joint slot table. pcs_crowd_frames: the box men's frame table
  * (Crowd.anim's shape) for crowd frame fr, NULL the cartridge's. pcs_far: a byte the VDP's DMA or remap reads on the bus (rom.c) */
 const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr);
+#define PCS_SC_GLOVES (-2)   /* (pcs_frames / pcs_piece_src's sc for the fight's gloves on the ice, glovestruct: the home team's template, palette line 2) */
 uint32_t pcs_piece_src(int sc, const uint8_t *piece);
 void pcs_colours(void);
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start);
@@ -641,7 +642,6 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
 uint16_t pcs_fo_tile(int man, uint16_t tile);       /* (checkfo: man's piece tile, moved to his own copy of the close-up's tiles) */
 struct Vid;
 const uint32_t *pcs_fo_crest(uint16_t *start);       /* (RULE_FACEOFF_PC 2: [179][64] the close-up's chars' full-colour crest pixels, NULL off) */
-const uint8_t *pcs_fo_face(uint16_t *start);         /* (RULE_FACEOFF_PC: [179][64] the close-up's chars' PC face pixels, (k + 1) | side << 4, NULL none) */
 void pcs_fo_men(struct Vid *v);                     /* (checkfo, before drawing: each taker's tiles in his own jersey, RULE_FACEOFF_PC) */
 uint32_t pcs_home_nib(void);                     /* (mods/expansion/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);

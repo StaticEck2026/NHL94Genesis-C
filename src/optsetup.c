@@ -361,7 +361,7 @@ void FixModeOptions(uint16_t d7)
  * play mode starts its playoffs (ContinuePlayoffs, or past it when nothing is saved; NewPO). */
 void ChangeOption(uint16_t line, int16_t d2)
 {
-    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHL 93, NHL 92) */
+    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHLPA 93, NHL 92) */
         if (setup_fight_line) fight_opt_set(WrapOption(fight_opt(), d2, 4, 0));
         return;
     }
@@ -493,10 +493,10 @@ void PrintOptionValue(uint16_t line)
         return;
     }
     if (line == 4 || line == 6) { PrintOptTeamName(line); return; }
-    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHL 93, NHL 92: the fight mod's FightValues) */
+    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHLPA 93, NHL 92: the fight mod's FightValues) */
         static const uint8_t v[4][22] = { { 0, 22, 'H', 'y', 'b', 'r', 'i', 'd', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
                                           { 0, 22, 'O', 'f', 'f', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
-                                          { 0, 22, 'N', 'H', 'L', ' ', '9', '3', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+                                          { 0, 22, 'N', 'H', 'L', 'P', 'A', ' ', '9', '3', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
                                           { 0, 22, 'N', 'H', 'L', ' ', '9', '2', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' } };
         print_p((struct Text){ v[fight_opt()], 0 });
         return;

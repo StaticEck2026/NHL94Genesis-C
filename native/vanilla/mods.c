@@ -8,6 +8,7 @@
 #include "rom.h"
 #include "rules.h"
 #include "symbols_gen.h"
+#include "../../mods/pcsprites/pcsprites.h"
 
 /* mods/fight/fight.c: NHL 93's fights. The cartridge has none. */
 void assfight(struct Team *tm, struct SortObj *o) { (void)tm; (void)o; }                    /* (rts) */

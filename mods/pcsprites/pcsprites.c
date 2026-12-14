@@ -16,6 +16,8 @@
  *   pcsalut.bin    per jersey two words: the skater's template for its SSF2 half, for its base half
  *   pcsacrest.bin  the skater's crest pixels (optional): nibble number word, crest cell + 1, 0; $FFFF ends. Coloured per jersey (pcsclut)
  *   pcstpl.bin     per template its bank (0 base);  pcslut.bin per jersey stock slot -> template slot (SSF2 16, base 16)
+ *   pcsilut.bin    the centre ice crest's own slot tables (optional): jersey word, SSF2 16, base 16 for each jersey whose crest table differs
+ *                  from pcslut (the worn jersey's colours, or the league's pick in art/ice/jersey/maps.csv); $FFFF ends
  *   pcsfolut.bin   home x visitors x 4: the face off's (and the benches') joint 8 byte nibble table
  *   pcsclut.bin, pcscrest.bin   crest cell tables (SSF2 32, base 32 a jersey) and 8 x 8 crest maps
  *   pcsbox.bin, pcsboxc.bin, pcscrowd.bin   the penalty box men (14 chars a template), the front view's crest map, their frame table
@@ -48,11 +50,15 @@
 #include "rosters.h"
 #include "rules.h"
 #include "symbols_gen.h"
+#include "pcsprites.h"
 #include "anim_gen.h"
 
 #define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
                                     * images end below 0xC00000, mods/arenas/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
 #define PCS_WIN_SIZE 0x80000u
+#define PCS_SKIP 32u               /* a base template's tiles start one tile into its window: a DMA from 0xC00000-0xC0001F reads the VDP's
+                                    * ports, not the bus (Abdul 2026-12-14: a block on a home man's back at the face off, his jersey a base
+                                    * template's; the SSF2 banks' first tile is their 'PCSB' header, never sent) */
 #define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
 #define MISC_PAIR 0x208u           /* the pair's joint table (face off, box doors) */
@@ -66,12 +72,12 @@ static struct {
     int tried, ok;
     char dir[600], why[200];
     int nbase, nteams, njerseys, npieces, ntpl, nbanks;   /* nbanks: SSF2 banks found in pcsbanks.bin */
-    uint8_t *teams, *alts, *jname, *alut, *anthem, *acrest, *tpl, *lut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
+    uint8_t *teams, *alts, *jname, *alut, *anthem, *acrest, *tpl, *lut, *ilut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
     uint8_t *fo, *fomap, *focr, *fopak;    /* (optional: the face off's close-up per template, RULE_FACEOFF_PC) */
     uint8_t *folog, *fojt;                 /* (optional: its logical colours and each jersey's table, used in place of pcsfo.bin's) */
     uint8_t *focrf;                        /* (optional: each jersey's full-colour crest, RULE_FACEOFF_PC 2: pcs_fo_crest) */
     uint8_t *foface;                       /* (optional: NHL 95 PC's face shading on the close-up's takers: pcs_fo_face) */
-    size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
+    size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nilut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
            ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
@@ -122,7 +128,7 @@ static int inc_value(const char *dir, const char *name)
 
 static void unload(void)
 {
-    uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
+    uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.ilut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
                         &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
@@ -157,6 +163,7 @@ static int load(const char *dir)
         { "pcsfo.bin", &D.fo, &D.nfo_b, 0 }, { "pcsfomap.bin", &D.fomap, &D.nfomap_b, 0 }, { "pcsfocr.bin", &D.focr, &D.nfocr_b, 0 }, { "pcsfopak.bin", &D.fopak, &D.nfopak_b, 0 },
         { "pcsfolog.bin", &D.folog, &D.nfolog_b, 0 }, { "pcsfojt.bin", &D.fojt, &D.nfojt_b, 0 },
         { "pcsfocrf.bin", &D.focrf, &D.nfocrf_b, 0 }, { "pcsfoface.bin", &D.foface, &D.nfoface_b, 0 },
+        { "pcsilut.bin", &D.ilut, &D.nilut_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
         *f[i].b = slurp(dir, f[i].name, f[i].n);
@@ -204,7 +211,8 @@ static int load(const char *dir)
         D.off[t] = calloc((size_t)D.npieces, sizeof **D.off);
         if (!D.img[t] || !D.off[t]) { free(seen); return fail(dir, "out of memory"); }
         memset(seen, 0xFF, D.npool_b / 32 * sizeof *seen);
-        uint32_t at = 0;
+        memset(D.img[t], 0, PCS_SKIP);
+        uint32_t at = PCS_SKIP;                          /* (the home window's first bytes are the VDP's ports to a DMA: no tile there) */
         const uint8_t *lst = D.lst + (size_t)t * D.npieces * 2;
         for (int i = 0; i < D.npieces; i++) {
             unsigned tile = be16(lst + 2 * i), n = piece_tiles(pieces + 8 * i);
@@ -263,6 +271,13 @@ static volatile int pick_team[2], pick_sel[2];      /* (the select-sides screen'
 static int jersey_of(int team, int side)
 {
     int j = team * 2 + side;
+    {   /* (test aid: NHL94_TEST_JERSEY=SIDE:TEAM:SEL, the select-sides screen's choice made without it: 0 home / 1 away / 2 + n alternate n) */
+        static int tried;
+        const char *e = tried ? NULL : getenv("NHL94_TEST_JERSEY");
+        int a, b, c;
+        tried = 1;
+        if (e && sscanf(e, "%d:%d:%d", &a, &b, &c) == 3 && (a == 0 || a == 1)) { pick_sel[a] = c; pick_team[a] = b + 1; }
+    }
     if (pick_team[side] != team + 1) return j;
     int sel = pick_sel[side];
     if (sel < 2) return team * 2 + sel;
@@ -328,14 +343,14 @@ const uint8_t *pcs_far(uint32_t addr)
 
 const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr)
 {
-    if (sc < 0 || sc >= 12 || !on()) return NULL;
+    if ((sc < 0 && sc != PCS_SC_GLOVES) || sc >= 12 || !on()) return NULL;
     struct side s;
-    if (!side_now(sc >= 6, &s)) return NULL;
+    if (!side_now(sc >= 6, &s)) return NULL;          /* (PCS_SC_GLOVES: the home side, as the ROM's PcsFrameTable) */
     if (art_fr >= FIGHT_BLEED_ART && art_fr < FIGHT_BLEED_ART + 12) *pfr = (uint16_t)(845 + art_fr - FIGHT_BLEED_ART);   /* (NHLPA 93's bleeding) */
     else if (is_mod_frame(fr)) {
         int pc = mod_frame_pc(fr);
         *pfr = pc >= 1072 && pc <= 1127 ? (uint16_t)(857 + pc - 1072) : mod_frame(fr);   /* (NHL 95 PC's shot blocks; another: its cartridge frame) */
-    } else *pfr = fr;                                     /* (the cartridge's 1-844, the fights' 354-376 in the PC's style) */
+    } else *pfr = fr;                                     /* (the cartridge's 1-844, the fights' 353-376 in the PC's style: 353 the gloves on the ice) */
     return s.table;
 }
 
@@ -719,12 +734,29 @@ void pcs_bench_anim(void)
     }
 }
 
+/* the centre ice crest's slot table for a side (the ROM's PcsILutOf): its entry in pcsilut.bin, else the jersey's (PcsLutOf) */
+static const uint8_t *ice_lut(const struct side *s)
+{
+    for (size_t at = 0; D.ilut && at + 2 <= D.nilut_b; at += 34) {
+        unsigned j = be16(D.ilut + at);
+        if (j == 0xFFFF || at + 34 > D.nilut_b) break;
+        if ((int)j == s->jersey) return D.ilut + at + 2 + (s->bank ? 0 : 16);
+    }
+    return s->lut;
+}
+
+static void home_nib(const struct side *h)
+{
+    const uint8_t *l = ice_lut(h);
+    for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((l[2 * i] & 15) << 4 | (l[2 * i + 1] & 15));
+}
+
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start)
 {
     struct side h;
     if (!on() || !side_now(0, &h)) return DecompressGraphicsPlain(gfx, start);
     bench_fix();
-    for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((h.lut[2 * i] & 15) << 4 | (h.lut[2 * i + 1] & 15));
+    home_nib(&h);
     uint16_t c = DecompressGraphicsWithRemap(gfx, start, PCS_MISC + MISC_NIB);
     g.remapTablePtr = 0;
     return c;
@@ -737,7 +769,7 @@ uint32_t pcs_home_nib(void)
     struct side h;
     if (!on() || !side_now(0, &h)) return 0;
     bench_fix();
-    for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((h.lut[2 * i] & 15) << 4 | (h.lut[2 * i + 1] & 15));
+    home_nib(&h);
     return PCS_MISC + MISC_NIB;
 }
 

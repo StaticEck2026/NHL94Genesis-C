@@ -103,6 +103,7 @@ NOT_PICTURE = {
     'pc_photos': 'the player cards, not the rink',
     'box_intro': 'its own screen before the game (Overbar box), not the rink',
     'nose4web': 'game rules (the NOSE4Web fixes, RULE_FIXES_1-3): play only, none draws; its fix rows are hidden rows of it',
+    'smooth_fades': 'no layer: how a fade shows the whole picture (native/layers.c, every layer scaled with the colours as the cartridge\'s fade has them)',
     'fade_hold': 'no layer: when a face-off\'s fade in starts (RULE_FADEHOLD, mods/fadehold); every layer fades with the palette as it is',
     'difficulty': 'game rules (the difficulty ladder, RULE_DIFFICULTY, mods/difficulty): the players\' ratings, none draws',
     'df_catchup': 'game rules (RULE_DF_CATCHUP, mods/difficulty): ratings only', 'df_auto': 'game rules (RULE_DF_AUTO, mods/difficulty): the save RAM\'s steps',
