@@ -56,6 +56,9 @@
 #define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
                                     * images end below 0xC00000, mods/arenas/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
 #define PCS_WIN_SIZE 0x80000u
+#define PCS_SKIP 32u               /* a base template's tiles start one tile into its window: a DMA from 0xC00000-0xC0001F reads the VDP's
+                                    * ports, not the bus (Abdul 2026-12-14: a block on a home man's back at the face off, his jersey a base
+                                    * template's; the SSF2 banks' first tile is their 'PCSB' header, never sent) */
 #define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
 #define MISC_PAIR 0x208u           /* the pair's joint table (face off, box doors) */
@@ -208,7 +211,8 @@ static int load(const char *dir)
         D.off[t] = calloc((size_t)D.npieces, sizeof **D.off);
         if (!D.img[t] || !D.off[t]) { free(seen); return fail(dir, "out of memory"); }
         memset(seen, 0xFF, D.npool_b / 32 * sizeof *seen);
-        uint32_t at = 0;
+        memset(D.img[t], 0, PCS_SKIP);
+        uint32_t at = PCS_SKIP;                          /* (the home window's first bytes are the VDP's ports to a DMA: no tile there) */
         const uint8_t *lst = D.lst + (size_t)t * D.npieces * 2;
         for (int i = 0; i < D.npieces; i++) {
             unsigned tile = be16(lst + 2 * i), n = piece_tiles(pieces + 8 * i);
