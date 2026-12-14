@@ -9,9 +9,9 @@
 #define NI __attribute__((no_instrument_function))   /* (a question, not one of the game's routines: lockstep follows none) */
 
 #include "lines4.h"
-const struct lines_ext *const lines_ext = &lines4_ext;    /* (src/rules.h: the Lines row's 4 lines, mods/lines4.c; on() 0 the cartridge's;
+const struct lines_ext *const lines_ext = &lines4_ext;    /* (src/rules.h: the Lines row's 4 lines, mods/fourlines/lines4.c; on() 0 the cartridge's;
                                                            *  the VANILLA build's never asked, native/vanilla/mods.c) */
-const struct anims_ext *const anims_ext = 0;              /* (src/rules.h: no animations but the game's, mods/anims.c) */
+const struct anims_ext *const anims_ext = 0;              /* (src/rules.h: no animations but the game's, mods/moves/anims.c) */
 const struct rink_size *NI rink_size(void) { return arena_rink(); }   /* (src/rules.h: the cartridge's rink, or an old arena's shorter one) */
 
 /* the rules an extension may play by (src/rules.h): none here */

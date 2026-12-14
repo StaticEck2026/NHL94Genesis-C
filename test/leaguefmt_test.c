@@ -1,4 +1,4 @@
-/* mods/leaguefmt.c: a league folder's format.ini and divisions.csv as SeasonFormat's bytes (make leaguefmttest) */
+/* mods/season/leaguefmt.c: a league folder's format.ini and divisions.csv as SeasonFormat's bytes (make leaguefmttest) */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

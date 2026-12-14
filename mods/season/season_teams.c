@@ -1,4 +1,4 @@
-/* The season's teams from the roster set (src/rules.h RULE_SEASON). The season's code (mods/season_gen.c, season32_gen.c)
+/* The season's teams from the roster set (src/rules.h RULE_SEASON). The season's code (mods/season/season_gen.c, season32_gen.c)
  * reads each team's record by TeamList, as the cartridge keeps them: its players (name, number, ratings), palettes, names,
  * lines, scouting bytes and goalie starts. With a roster set in use the port's teams are its tables (roster_team), not
  * the cartridge's, so the season would play the cartridge's players: here TeamList and the records it points to are made
@@ -173,7 +173,7 @@ static void make_schedule(void)
     make_calendar(y0, first);
 }
 
-/* The roster set's format (its folder's format.ini and divisions.csv, mods/leaguefmt.c) as the LEAGUE=32 season's
+/* The roster set's format (its folder's format.ini and divisions.csv, mods/season/leaguefmt.c) as the LEAGUE=32 season's
  * SeasonFormat: the teams in the season, its divisions and their standings titles, the playoff format. Without them, or
  * when they break a rule (said on stderr): the build's own, today's NHL. */
 static uint8_t format[SF_BYTES];

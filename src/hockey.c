@@ -199,7 +199,7 @@ void DoGameFrame(void)
     elapsed = d7;
     if (hat_hook) hat_hook(HAT_FRAME, d7);
     hold_tick();
-    moves_frame();                                        /* (NHL 95's moves: 95G's CheckNewCarrier and shot timer, mods/moves.c) */
+    moves_frame();                                        /* (NHL 95's moves: 95G's CheckNewCarrier and shot timer, mods/moves/moves.c) */
     if (test_frame_hook) test_frame_hook();
     if (debug_frame_hook) debug_frame_hook();             /* (a host's debug codes: native/debugcodes.c) */
     periodicevents();

@@ -8,9 +8,9 @@
  * with replay95.asm CanBlock and chkblock (GameFlags bit 2, ShotTimer and shotpflags from doshot).
  * NHL 95 PC (NHL95PC src/engine): input/Holdplayer.c with CanBlockShot.c and OppInReach, checking/TryBlockShot.c (from check4check)
  * and BlockShotDive.c, puckstick's block test. The PC's ratings are half the Genesis' (its check4check's 14h - checking against the
- * cartridge's 28h), so its formulas take the cartridge's ratings halved; it measures on its own rink (mods/pccoord.h).
+ * cartridge's 28h), so its formulas take the cartridge's ratings halved; it measures on its own rink (mods/moves/pccoord.h).
  *
- * The animations are mods/anims.c's. 95G's flags and shot timer are this file's own state, kept in every state (MOVES_STATE_SIZE,
+ * The animations are mods/moves/anims.c's. 95G's flags and shot timer are this file's own state, kept in every state (MOVES_STATE_SIZE,
  * native/rules.c). */
 #include "game.h"
 #include "rom.h"
@@ -30,7 +30,7 @@ static int16_t puckx(void) { return (int16_t)g.puckx[0]; }
 static int16_t pucky(void) { return (int16_t)g.pucky; }
 static int16_t puckc(void) { return (int16_t)puck_carrier(); }
 static int dist(int dx, int dy) { return Sroot((uint32_t)(dx * dx + dy * dy)); }   /* (the PC's vecdist) */
-/* places on the PC's rink (mods/pccoord.h): 95 PC's tests below measure there, with the PC's own numbers */
+/* places on the PC's rink (mods/moves/pccoord.h): 95 PC's tests below measure there, with the PC's own numbers */
 #define PX(o) cart_pc_x((o)->Xpos)
 #define PY(o) cart_pc_y((o)->Ypos)
 static int ppx(void) { return cart_pc_x(puckx()); }

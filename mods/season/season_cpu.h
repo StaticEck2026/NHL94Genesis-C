@@ -1,5 +1,5 @@
-/* The season code's machine (mods/season_gen.c, translated from the SEASON=1 ROM by tools/season_xlat.py): the 68000's
- * registers and condition codes, and its memory by address (mods/season_rt.c). Each instruction of the season ROM is a
+/* The season code's machine (mods/season/season_gen.c, translated from the SEASON=1 ROM by tools/season_xlat.py): the 68000's
+ * registers and condition codes, and its memory by address (mods/season/season_rt.c). Each instruction of the season ROM is a
  * line of C on these, so the season runs as the cartridge would run it: the same RAM, save RAM and VDP writes. */
 #pragma once
 #include <stdint.h>
@@ -23,7 +23,7 @@ __attribute__((noreturn)) void season_stack_fault(uint32_t pc);
 __attribute__((noreturn)) void season_bad_entry(int group, int entry);
 __attribute__((noreturn)) void season_fell_off(uint32_t pc);
 void season_ext_at(uint32_t routine, int at_return);
-uint32_t season_subst(int k, uint32_t base, uint32_t off);   /* (art made for a roster set in place of the season's: 0 Teamblocksmap, 1 CalOpponentMap, 2 CalMonthMap: mods/season_teams.c) */   /* (an extension's place: native/ext.h ext_season_at) */
+uint32_t season_subst(int k, uint32_t base, uint32_t off);   /* (art made for a roster set in place of the season's: 0 Teamblocksmap, 1 CalOpponentMap, 2 CalMonthMap: mods/season/season_teams.c) */   /* (an extension's place: native/ext.h ext_season_at) */
 void season_poll_wait(void);                      /* (a busy loop on what a vblank changes: wait for it) */
 void season_set_sr(uint32_t v);
 uint16_t season_get_sr(void);

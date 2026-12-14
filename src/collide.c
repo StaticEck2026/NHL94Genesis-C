@@ -1103,7 +1103,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
     if (p->position == 0 && (g.gmode & (1 << gmhl)))
         return;                                            /* the goalie lets the highlight shot in */
     p->pflags &= (uint8_t)~(1 << pfdoff);
-    int blk = moves_blocking(p);                           /* (mods/moves.c: NHL 95 PC's block) */
+    int blk = moves_blocking(p);                           /* (mods/moves/moves.c: NHL 95 PC's block) */
     if ((int16_t)puck_carrier() >= 0) {
         if (blk) return;
         struct SortObj *car = sortobj((int16_t)puck_carrier());
@@ -1285,7 +1285,7 @@ void puckgoalie(struct SortObj *gk, struct SortObj *puck, int16_t dx, int16_t dy
     const uint8_t *tbl = saveodds;
     if (gk->attribute & HI(3))
         d2 ^= 2;
-    uint16_t fr = mod_frame(gk->frame), base = SPFGoalie;   /* (a mod frame: its cartridge frame's odds, mods/anims.c) */
+    uint16_t fr = mod_frame(gk->frame), base = SPFGoalie;   /* (a mod frame: its cartridge frame's odds, mods/moves/anims.c) */
     if ((int16_t)fr >= SPFSiren) {
         base = SPFghighr;
         tbl = saveodds3;

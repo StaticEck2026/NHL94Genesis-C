@@ -38,7 +38,7 @@ static int rows(void) { return setup_rows >= 6 && setup_rows <= 8 ? setup_rows :
 uint16_t setup_line;
 struct Text (*setup_rosters_text)(void);
 void (*setup_rosters_hook)(int16_t d2);
-/* The Fighting line ($12: mods/fight.c), there while fighting is on (the Game page's Fighting row), taken at the screen's start: On
+/* The Fighting line ($12: mods/fight/fight.c), there while fighting is on (the Game page's Fighting row), taken at the screen's start: On
  * or Off for the game (FightOpt, the words the NHL94Genesis fight mod and its season keep: game.h). In the menu it sits under
  * Penalties, before Line Changes (Abdul 2026-12-08: "move fighting below penalties"): see pos(). 0: the cartridge's nine lines */
 uint8_t setup_fight_line;

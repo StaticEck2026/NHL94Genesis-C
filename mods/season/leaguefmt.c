@@ -1,4 +1,4 @@
-/* A league's format as the LEAGUE=32 season's SeasonFormat bytes (mods/leaguefmt.h). The rules are NHL94Genesis
+/* A league's format as the LEAGUE=32 season's SeasonFormat bytes (mods/season/leaguefmt.h). The rules are NHL94Genesis
  * tools/league/rules.js's (readFormat, formatRules): a league that breaks one is refused here too, by name. */
 #include <ctype.h>
 #include <stdio.h>

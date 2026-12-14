@@ -734,10 +734,10 @@ void Intermission(void);
 void InitScores(void);
 void UpdateScores(void);
 void SetScore(struct Matchup *a0);                      /* a0 = gstruct entry */
-void season_ticker_score(struct Matchup *a0);           /* mods/ticker.c: the season mod's real out-of-town games (MU_REAL) */
+void season_ticker_score(struct Matchup *a0);           /* mods/ticker/ticker.c: the season mod's real out-of-town games (MU_REAL) */
 void season_ticker_real(struct Matchup *a0);
-void season_ticker_hl_result(struct Matchup *a0, uint16_t ssb_before);   /* mods/ticker.c: after a highlight (TickerHLResult): the side that scored wins, queued */
-const uint8_t *season_ticker_label(const struct Matchup *gs);   /* mods/ticker.c: F/OT, F/SO for a real game's final, else NULL */
+void season_ticker_hl_result(struct Matchup *a0, uint16_t ssb_before);   /* mods/ticker/ticker.c: after a highlight (TickerHLResult): the side that scored wins, queued */
+const uint8_t *season_ticker_label(const struct Matchup *gs);   /* mods/ticker/ticker.c: F/OT, F/SO for a real game's final, else NULL */
 int16_t NewTicker(struct Matchup **gs);                 /* -> d3, a0 */
 int16_t NewTicker2(struct Matchup **gs);
 int16_t CheckGameTickerStatus(int16_t d3, struct Matchup **gs);
@@ -1276,4 +1276,4 @@ void restart_at(void (*entry)(void));                   /* drop the C stack and 
 void run68k_unwind(void);                               /* (weak) restart_at dropped the C frames above run68k: lockstep follows */
 void call68k(uint32_t addr);
 void call68k_missing(uint32_t addr);
-extern int (*call68k_far_hook)(uint32_t addr);       /* (an address past the cartridge: the season code's, mods/season_rt.c) */
+extern int (*call68k_far_hook)(uint32_t addr);       /* (an address past the cartridge: the season code's, mods/season/season_rt.c) */

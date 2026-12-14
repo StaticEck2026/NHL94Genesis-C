@@ -20,7 +20,7 @@
 
 #define NI __attribute__((no_instrument_function))   /* (a question, not one of the game's routines: lockstep follows none) */
 
-#define ARENAS_BUS 0xD00000u                          /* (on the 68k bus where nothing else is: NHL 93's fight frames sit at 0xD80000 (fight93.h), the season's data from 0xA00000 to 0xBFFFFF (mods/season_teams.c: its teams 0xB80000, banners 0xBA0000, calendar art 0xBB0000), which the VDP's DMA reads too) */
+#define ARENAS_BUS 0xD00000u                          /* (on the 68k bus where nothing else is: NHL 93's fight frames sit at 0xD80000 (fight93.h), the season's data from 0xA00000 to 0xBFFFFF (mods/season/season_teams.c: its teams 0xB80000, banners 0xBA0000, calendar art 0xBB0000), which the VDP's DMA reads too) */
 #define SLOT 0x10000u                                  /* (each map's room: 4 + 2 x 48 x 89 bytes at MID, and around it the bytes around
                                                         *  the cartridge's map: a free replay camera past the rink's ends has updatescroll
                                                         *  queue rows from before and after the map, as on the cartridge) */

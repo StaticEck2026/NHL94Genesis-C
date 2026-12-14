@@ -11,7 +11,7 @@
 #include "native.h"
 #include "rosters.h"
 #include "rom.h"
-#include "../../mods/leaguefmt.h"
+#include "leaguefmt.h"
 
 static const char not_here[] = "not in the vanilla build (make VANILLA=1): build the default one for it";
 

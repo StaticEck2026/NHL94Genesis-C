@@ -20,7 +20,7 @@
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
-#   make leaguefmttest  a league's format.ini and divisions.csv as the season's SeasonFormat bytes (mods/leaguefmt.c)
+#   make leaguefmttest  a league's format.ini and divisions.csv as the season's SeasonFormat bytes (mods/season/leaguefmt.c)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
 #   make setupoptstest  the setup screen's options kept between runs (out/setup.ini beside the program; never in a session)
 #   make oracle         the hooked oracle core (build/nhl_oracle.so)
@@ -33,20 +33,25 @@ WARN    := -Wall -Wextra -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wno-
 CFLAGS  ?= -std=gnu11 -O1 -g $(WARN)
 # src/: the cartridge's game. mods/: the customizations that run inside it (fights, the referee in play), called only
 # through src/rules.h; VANILLA=1 leaves mods/ out (docs/VANILLA.md)
-SRC     := $(wildcard src/*.c) $(wildcard mods/*.c)
-HDR     := $(wildcard src/*.h) $(wildcard mods/*.h)
+# a mod's files are in mods/<name>/ (a family's in mods/<family>/<name>/, as the NHL94Genesis ROM's mods/), named as the ROM's
+# mod where there is one (docs/VANILLA.md "The layers"); mods/cartridge.c is the cartridge's answers to the extension hooks
+MODSRC  := mods/cartridge.c $(sort $(wildcard mods/*/*.c mods/*/*/*.c))
+MODHDR  := $(sort $(wildcard mods/*/*.h mods/*/*/*.h))
+MODINC  := $(addprefix -I,$(patsubst %/,%,$(sort $(dir $(MODSRC) $(MODHDR)))))
+SRC     := $(wildcard src/*.c) $(MODSRC)
+HDR     := $(wildcard src/*.h) $(MODHDR)
 TESTSRC := test/captest.c test/replay.c test/stubs.c test/ports.c test/hal_replay.c
 CAPS    := $(wildcard out/captures/*.cap)
 PY      := python3 -I
 
 build/captest: $(SRC) $(HDR) $(TESTSRC) test/replay.h test/ports.h
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Imods -Itest -o $@ $(SRC) $(TESTSRC)
+	$(CC) $(CFLAGS) -Isrc $(MODINC) -Itest -o $@ $(SRC) $(TESTSRC)
 
 # the game rules on the game's routines, RAM set up by hand (test/rules_test.c)
 build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Imods -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
+	$(CC) $(CFLAGS) -Isrc $(MODINC) -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 rulestest: build/rulestest
 	./build/rulestest
 build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h native/fightrate_pim.inc
@@ -55,9 +60,9 @@ build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h
 fightratetest: build/fightratetest
 	./build/fightratetest
 .PHONY: fightratetest
-build/leaguefmttest: test/leaguefmt_test.c mods/leaguefmt.c mods/leaguefmt.h
+build/leaguefmttest: test/leaguefmt_test.c mods/season/leaguefmt.c mods/season/leaguefmt.h
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Imods test/leaguefmt_test.c mods/leaguefmt.c -o $@
+	$(CC) $(CFLAGS) -Imods/season test/leaguefmt_test.c mods/season/leaguefmt.c -o $@
 leaguefmttest: build/leaguefmttest
 	build/leaguefmttest
 
@@ -75,10 +80,10 @@ build/rosterstest: native/rom95g.c native/rosters9394.inc native/rosters93fit.in
 	    test/rosters_test.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
 # a roster set as a cartridge's league (tools/romleague.c): its tables and art in the cartridge's formats, for a ROM built
 # from the 68000 source with more teams (build/romleague ROM SET OUT_DIR)
-build/romleague: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc native/rosters.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c src/rosters.h src/rom.h native/native.h tools/romleague.c mods/leaguefmt.c mods/leaguefmt.h mdrt
+build/romleague: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc native/rosters.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c src/rosters.h src/rom.h native/native.h tools/romleague.c mods/season/leaguefmt.c mods/season/leaguefmt.h mdrt
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -Imods -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
-	    tools/romleague.c mods/leaguefmt.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
+	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -Imods/season -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
+	    tools/romleague.c mods/season/leaguefmt.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
 rosterstest: build/rosterstest build/romleague build/nhl94$(EXE)
 	$(PY) tools/rosterstest.py
 
@@ -133,7 +138,7 @@ NATIVE := $(wildcard native/*.c)
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
 NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c scorebox92.c pcsprites.c deluxetitle.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
-SRC    := $(wildcard src/*.c) mods/cartridge.c mods/greenfan.c
+SRC    := $(wildcard src/*.c) mods/cartridge.c mods/nose4web/greenfan/greenfan.c
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
 OBJ    ?= build/obj-vanilla
@@ -181,7 +186,7 @@ OVERBAR_DIR := native/overbar
 OVERBARO := $(OVERBAR_LIB_NAMES:%=$(OBJ)/native/overbar/%.o) $(OBJ)/native/overbar/pulseman_menu.o
 # (native/pulseman/include and Overbar's include come before PulseMan's: the SDL2 header with the
 # host hooks, and the menu header with mdrt_menu_at)
-NFLAGS  = $(CFLAGS) $(SANITIZE) -O2 -Isrc -Imods -Inative -Inative/pulseman/include $(OVERBAR_INC) -I$(MDRT)/include $(shell pkg-config --cflags sdl2)
+NFLAGS  = $(CFLAGS) $(SANITIZE) -O2 -Isrc $(MODINC) -Inative -Inative/pulseman/include $(OVERBAR_INC) -I$(MDRT)/include $(shell pkg-config --cflags sdl2)
 MDRTHDR := $(wildcard $(MDRT)/include/mdrt/*.h)
 nhl94: $(BIN)
 $(OBJ)/src/%.o: src/%.c $(HDR) $(MDRTHDR)

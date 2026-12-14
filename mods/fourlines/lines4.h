@@ -1,4 +1,4 @@
-/* The Lines row's 4 lines (mods/lines4.c, src/rules.h RULE_LINES): NHL 95 PC's four forward lines and three pairs. lines4_ext is the
+/* The Lines row's 4 lines (mods/fourlines/lines4.c, src/rules.h RULE_LINES): NHL 95 PC's four forward lines and three pairs. lines4_ext is the
  * game's lines hook (src/rules.h lines_ext) for the port and for an extension that keeps the row. The state: LINES4_STATE_SIZE bytes
  * (lines4_state_load(NULL): afresh, a state from before it). */
 #ifndef MODS_LINES4_H

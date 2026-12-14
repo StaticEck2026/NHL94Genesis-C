@@ -182,7 +182,7 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   Chicago Stadium (188 ft: 11 ft of the neutral zone), whole tile rows of the rink are left out (the side stands lose as many, clear
   of the benches and boxes) and play skips over them, so no tile, line or constant moves. Keyed on the home team's arena, so today's
   teams keep the cartridge's rink. A game rule (online, the host's); off in every preset. Headless: `--rule arena_rinks=1`.
-- **Score box**: *NHL 92* draws NHL 92's score box, as the NHL 94 Genesis ROM's scorebox92 mod has it (mods/scorebox92.c,
+- **Score box**: *NHL 92* draws NHL 92's score box, as the NHL 94 Genesis ROM's scorebox92 mod has it (mods/scorebox92/scorebox92.c,
   native/scorebox92.c): the cartridge's frame, each team's 16 x 16 logo over its score (the visitors on the left), in the Genesis's
   colours (each 8 x 8 tile in the team's, the crowd's or the rink's palette line, no palette changes). The cartridge's teams get the
   NHL's 1993-94 logos (native/score92_logos.inc, from the ROM's mods/scorebox92/logos), a roster set's teams their logo for black
@@ -190,7 +190,7 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   blocks, so the free tiles after them start 8 later. A game rule (online, the host's); *NHL 92* in Recommended. Headless:
   `--rule score_box=1`.
 - **PC player sprites**: the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them on a real
-  cartridge (mods/pcsprites.c, the ROM's src/pcsprites/pcs94.asm in C): each jersey in one of a few shared jersey templates with its
+  cartridge (mods/pcsprites/pcsprites.c, the ROM's src/pcsprites/pcs94.asm in C): each jersey in one of a few shared jersey templates with its
   own 15 colours, a crest sprite per player in the jersey's colours, the penalty box men, the face off's close-up and the benches in
   the pair's joint colours, centre ice in the home template's slots, NHLPA 93's fights and bleeding and NHL 95 PC's shot blocks in
   the PC's style. Each jersey is in its own template where the data has one,
@@ -204,12 +204,12 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
 - **Coach and backup goalie**: with PC player sprites on, the last man on each bench is the team's backup goalie (cap and pads on,
   legs out in front, no stick), in the team's jersey template like the other bench men: AdamCatalyst's goalie from his NHL 94
   2024 Edition (after slapshot67's original), in NHL 95 PC's colours, as the NHL 94 Genesis ROM's `benchstaff` mod draws him
-  (`mods/pcsprites.c` bench_goalie: the same picture as the ROM mod's `benchGoalie.js`). He still takes a drink; his head stays under
+  (`mods/pcsprites/pcsprites.c` bench_goalie: the same picture as the ROM mod's `benchGoalie.js`). He still takes a drink; his head stays under
   its cap. A game rule; off in Cartridge and Sega CD, on in Recommended. Headless: `--rule bench_staff=1`.
 - **Face-off close-up**: with PC player sprites on, the two big players in the face-off close-up wear their own jerseys as NHL 95
   PC draws them (yoke, sleeves, arm and waist stripes, pants, socks, helmet in the jersey template's colours) and the front-facing
   player wears his jersey's crest (the league's logo for that jersey, turned to the chest), as the NHL 94 Genesis ROM's
-  `pcsfaceoff` mod draws them (`mods/pcsprites.c` pcs_fo_men: the data's `pcsfo.bin`, `pcsfocr.bin`, `pcsfomap.bin`,
+  `pcsfaceoff` mod draws them (`mods/pcsprites/pcsprites.c` pcs_fo_men: the data's `pcsfo.bin`, `pcsfocr.bin`, `pcsfomap.bin`,
   `pcsfopak.bin`; a pcs folder without them draws the cartridge's). Each taker's tiles are put in his own template as checkfo
   draws him; when both shoot the same way, the visitor's frame goes in the other hand's unused chars. With the data's
   `pcsfolog.bin` (each pixel's part and shade) and `pcsfojt.bin` (per jersey, each part's nearest colour among that jersey's own),
@@ -219,7 +219,7 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   `skin.csv` where it has one), on the
   rink, the bench, the penalty box and the face-off close-up, with the cartridge's or the PC sprites (native/skintone.c). Off in
   Cartridge and Sega CD, on in Recommended. Headless: `--skin-tones`, `--skin-tones-test N` (every player in tone N).
-- **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu.c). *Original*: the cartridge's computer.
+- **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
   offs back to a defenceman, leans its defence to the side you shoot from most, and plays its puck carrier and goalie by the pad

@@ -256,7 +256,7 @@ static uint8_t read68k(void *user, uint32_t addr)
         }
     }
     { uint8_t v; if (fight93_bus(addr, &v)) return v; }   /* (NHL 93's fight frames' tiles: fight93.c) */
-    { uint8_t v; if (arenas_bus(addr, &v)) return v; }    /* (an old arena's shorter rink map: mods/arenas.c) */
+    { uint8_t v; if (arenas_bus(addr, &v)) return v; }    /* (an old arena's shorter rink map: mods/arenas/arenas.c) */
     return m8(addr);
 }
 
@@ -562,7 +562,7 @@ static int read_script(const char *path, int pad)
         { "X", MDRT_PAD_X }, { "Y", MDRT_PAD_Y }, { "Z", MDRT_PAD_Z }, { "MODE", MDRT_PAD_MODE },
         { "SAVE", REQ(MDRT_REQUEST_SAVE) }, { "LOAD", REQ(MDRT_REQUEST_LOAD) }, { "REWIND", REQ(MDRT_REQUEST_REWIND) },
         { "RESET", MDRT_NET_RESET_BIT },
-        /* the extra buttons (mods/padx.c, src/hal.h pad_extra): bit 12 and the extra's number in bits 8-11 */
+        /* the extra buttons (mods/extrabuttons/padx.c, src/hal.h pad_extra): bit 12 and the extra's number in bits 8-11 */
         { "XGOALIE", 0x1000u | PADX_GOALIE << 8 }, { "XGOALIEMODE", 0x1000u | PADX_GOALIE_MODE << 8 },
         { "XLINEA", 0x1000u | PADX_LINE_A << 8 }, { "XLINEB", 0x1000u | PADX_LINE_B << 8 }, { "XLINEC", 0x1000u | PADX_LINE_C << 8 },
     };

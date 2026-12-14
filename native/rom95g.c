@@ -200,7 +200,7 @@ int rom95g_have(void)
     return ok;
 }
 
-/* the whole image (season mode's pictures, mods/season_pics.c): read once, kept; NULL without one */
+/* the whole image (season mode's pictures, mods/season/season_pics.c): read once, kept; NULL without one */
 const uint8_t *rom95g_image(uint32_t *size)
 {
     static uint8_t *img;

@@ -12,7 +12,7 @@ extern const uint8_t *rom_art;
 extern uint32_t rom_limit;
 int rom_load(const char *path);
 __attribute__((noreturn, cold)) void rom_bad_address(uint32_t addr);
-/* past rom_limit: what the season code reads there (mods/season_rt.c season_far: its own data and NHL 95's pictures,
+/* past rom_limit: what the season code reads there (mods/season/season_rt.c season_far: its own data and NHL 95's pictures,
  * src/rules.h RULE_SEASON), else a stray pointer */
 extern const uint8_t *(*rom_far_hook)(uint32_t addr);
 extern const uint8_t *(*rom_far_hook2)(uint32_t addr);   /* (asked when the first has no byte there) */

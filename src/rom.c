@@ -39,7 +39,7 @@ const uint8_t *rom_far(uint32_t addr)
     if (addr >= N4W_PEN_FAR && addr < N4W_PEN_FAR + sizeof n4w_pens) return n4w_pens + (addr - N4W_PEN_FAR);
     if (title_credits && addr >= TITLE_CREDITS_FAR && addr < TITLE_CREDITS_FAR + title_credits_len) return title_credits + (addr - TITLE_CREDITS_FAR);
     const uint8_t *p = rom_far_hook ? rom_far_hook(addr) : NULL;
-    if (!p && rom_far_hook2) p = rom_far_hook2(addr);     /* (a second: RULE_PCSPRITES's windows, mods/pcsprites.c pcs_far) */
+    if (!p && rom_far_hook2) p = rom_far_hook2(addr);     /* (a second: RULE_PCSPRITES's windows, mods/pcsprites/pcsprites.c pcs_far) */
     if (!p) rom_bad_address(addr);
     return p;
 }

@@ -212,7 +212,7 @@ void ShowReplayIcon(void)
     map += rd32(rom_ptr(map) + 4);
     uint16_t px = g.printx, py = g.printy;
     dobitmap(0, map, SYM_NoTiles, 0x20, 0x55, 8, 4, g.rinkvrcset, 0);
-    ice_full_icon(map, px, py);                           /* (rules: its rink chars a whole-circle crest took, at their copy: mods/icefull.c) */
+    ice_full_icon(map, px, py);                           /* (rules: its rink chars a whole-circle crest took, at their copy: mods/expansion/icefull.c) */
 }
 
 /* replay94.asm:EraseReplayIcon. Erase the 8 x 4 replay icon. */
