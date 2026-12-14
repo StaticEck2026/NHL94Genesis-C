@@ -686,7 +686,7 @@ void pcs_bench_anim(void)
 {
     static const uint8_t men[7] = { 1, 1, 2, 3, 4, 8, 2 };
     if (!on() || !BN.on || (g.sflags & HI(sfhor))) return;
-    if ((g.sflags2 & HI(sf2replay)) && !(g.sflags3 & HI(sf3rmplay))) return;
+    if (g.sflags2 & HI(sf2replay)) return;                  /* (an instant replay holds still: one held at its end counts as playing, Abdul 2026-12-13) */
     if (!(++BN.tick & 1)) return;                          /* (a PC tick every two frames) */
     if (RULE(RULE_BENCHSTAFF) && ++gk_tk >= 5) {           /* the backup goalies' pads shuffle (the ROM's PcsGkAnim) */
         gk_tk = 0;
