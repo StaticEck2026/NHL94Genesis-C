@@ -480,6 +480,16 @@ int native_player_on_screen(int p, int *dx, int *dy)
     return 1;
 }                      /* counts the game's play frames (DoGameFrame): not counting in menus, the pause menu or between periods */
 int native_game_teams[2];                                 /* the away and home teams as the game begins */
+int native_game_user_side = -1;
+/* the playoffs (Play Mode 1-3, not a shootout): the side of the user's playoff team (potree at potreeteam, as setup94.asm FigureJoy
+ * finds it) in this game, 0 the visitors / 1 home; -1 out of the playoffs or the team not in it (NHL 96 Genesis's SetContTeams puts
+ * pad 1 there) */
+static int playoff_user_side(void)
+{
+    if (g.OptPlayMode < 1 || g.OptPlayMode > 3 || (g.gmode2 & HI(0)) || g.potreeteam > 15) return -1;
+    unsigned t = g.potree[g.potreeteam];
+    return t == g.VisTeam ? 0 : t == g.HomeTeam ? 1 : -1;
+}
 void (*native_game_start_hook)(void);                     /* set by the window front end: a new game begins (the select-sides screen) */
 void __cyg_profile_func_enter(void *fn, void *site);       /* (the compiler's hooks: -finstrument-functions) */
 void __cyg_profile_func_exit(void *fn, void *site);
@@ -502,7 +512,7 @@ void NI __cyg_profile_func_enter(void *fn, void *site)
     else if (fn == (void *)Framer && in_moveframe) { in_moveframe = 0; setup_d7 = (int16_t)g.printy - 0xE + 2 * (int16_t)g.setupfirstline; }
     {   /* the select-sides screen comes first: before the scouting report (or the game itself when there is none) */
         static int sides_done;
-        if ((fn == (void *)ScoutingReport || fn == (void *)StartGame) && native_game_start_hook && !sides_done) { sides_done = 1; native_game_teams[0] = g.VisTeam; native_game_teams[1] = g.HomeTeam; native_game_start_hook(); }
+        if ((fn == (void *)ScoutingReport || fn == (void *)StartGame) && native_game_start_hook && !sides_done) { sides_done = 1; native_game_teams[0] = g.VisTeam; native_game_teams[1] = g.HomeTeam; native_game_user_side = playoff_user_side(); native_game_start_hook(); }
         if (fn == (void *)StartGame) sides_done = 0;
     }
     if (clock_original() || tracking) {
