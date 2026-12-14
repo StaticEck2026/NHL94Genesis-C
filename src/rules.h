@@ -151,7 +151,21 @@ enum {
                                  * end: the free spares stay free for an extension (spare 29 is one an extension uses) */
     RULE_FADEHOLD,              /* 1: a face-off's fade in waits, black, until the game has drawn it (the NHL 94 Genesis ROM's fadehold mod,
                                  * mods/fadehold/fadehold.c): puckfaceoff2's palcount $18 held until two frames reach the vblank */
-    RULE_COUNT
+    RULE_MATCHUPSYNC,           /* 1: the matchups' new pictures in their own colours from their first frame (the NHL 94 Genesis ROM's
+                                 * matchupsync mod, mods/matchupsync/matchupsync.c): DrawMatchupPictures' palette copied at once */
+    /* the difficulty ladder (the NHL 94 Genesis ROM's difficulty mod, mods/difficulty/difficulty.c): as each player comes on
+     * the ice (AttributeCalc) the computer team's ratings go up and the pad team's down by the step's values */
+    RULE_DIFFICULTY,            /* 0 Original (the cartridge's), 1 Human-like (the cpu mod's computer), 2 ... 10 (6 Pro, 10 All-Star), 11 Custom
+                                 * (the RULE_DF_CUSTOM and RULE_DF_RATE rows' values); 1 and on play the cpu mod's Human-like computer */
+    RULE_DF_CATCHUP,            /* 1: the computer's team two goals or more behind: +2 to its ratings */
+    RULE_DF_AUTO,               /* 1: each play mode keeps its own step in save RAM; a pad's win by 3 or more moves it up, a loss down */
+    RULE_DF_REF,                /* 1: checkagr's penalty range base +8 for the computer's checker, -4 for yours (fewer calls on it) */
+    RULE_DF_CUSTOM0,            /* Custom: the computer's Offence, Defence, Goalie, Speed group values, yours (4 ... 7), then the */
+#define RULE_DF_CUSTOM_LAST (RULE_DF_CUSTOM0 + 11)   /* computer's leans (8 Shoots, 9 Hits, 10 Reacts, 11 Stars): each -10 ... +10 */
+    RULE_DF_RATE0 = RULE_DF_CUSTOM_LAST + 1,   /* Custom: each rating's own value, the computer's (DF_RATES) then yours, -10 ... +10, in the */
+#define DF_RATES 11                            /* order of mods/difficulty/difficulty.c df_rate_ids (TempWord2 3 ... $E; aggression left out) */
+#define RULE_DF_RATE_LAST (RULE_DF_RATE0 + 2 * DF_RATES - 1)
+    RULE_COUNT = RULE_DF_RATE_LAST + 1
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
  * NOSE4Web, Tickenest; written here from the descriptions, our own code), each the ROM's nose4web<name> mod. */
@@ -210,6 +224,15 @@ int n4w_goalie_blade(int f, int *up);                         /* mods/nose4web/g
 void n4w_fo_dot(uint8_t pen, uint32_t a0, int16_t dot, int16_t *d0, int16_t *d1);   /* mods/nose4web/fodots: the faceoff dot */
 int16_t n4w_shootout_healthy(const uint8_t *a1, const uint8_t *list, int i, int16_t d1);   /* mods/nose4web/shootoutinj */
 void cd_ps_box(uint16_t *d0, uint16_t *d1, uint16_t *d2, uint16_t *d3, struct SortObj *o);   /* mods/segacd/psbox: the pad in the box */
+/* mods/difficulty: the difficulty ladder (RULE_DIFFICULTY, RULE_DF_*). DF_ON: a row that changes the ratings or the save is set */
+#define DF_ON() (RULE(RULE_DIFFICULTY) | RULE(RULE_DF_CATCHUP) | RULE(RULE_DF_AUTO))
+int16_t df_add(int16_t d3, const struct SortObj *o);         /* AttributeCalc: rating * 5 + hot / cold, plus this team's value */
+uint8_t df_ref_base(const struct SortObj *a3);               /* checkagr: $28 - Agr, the referee's lean on it */
+void df_game_start(void);                                    /* StartGame: the play modes' steps in step with the row */
+void df_game_end(void);                                      /* PeriodOver_sp after Intermission: Auto level's step change */
+void df_rec_step(uint8_t *rec, int saves);                   /* UpdateTeamRecord: a new record's step (record byte $E) */
+void df_rec_text(const uint8_t *row, int goals, uint32_t buf);   /* PrintPlayerRecords: " S6" after the opponent */
+int df_step(void);                                           /* the step this game plays at (0 ... 10, 11 Custom) */
 void season_clear_sram(void);                                 /* mods/season/season_sram.c: ClearSRAM's season save */
 void season_sram_checksum(void);                              /* mods/season/season_sram.c: MakeSRAMChecksum's season save */
 
@@ -479,6 +502,7 @@ uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa);
 uint16_t ticker_init_periods(void);
 void fadehold_start(void);                                    /* mods/fadehold: puckfaceoff2's fade start, held (RULE_FADEHOLD) */
 void fadehold_vblank(void);                                   /* mods/fadehold: VBlank's count of the frames handed over */
+void matchupsync_now(void);                                   /* mods/matchupsync: DrawMatchupPictures' colours at once (RULE_MATCHUPSYNC) */
 void ticker_after_init(void);                    /* (RULE_TICKER_HL: one other game close in its 3rd period, so the pregame has a highlight) */
 
 /* another three stars (an extension's: stars_rule_on). stars_begin at the game's end (PeriodOver_sp's start, gsp 4) runs them (it does

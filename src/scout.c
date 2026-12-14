@@ -239,7 +239,7 @@ void DrawMatchupPictures(void)
         g.printa = 0;
         DrawMatchupPicture(pic, g.homepicchars, 0);
     }
-    g.palcount = 0x64;
+    if (RULE(RULE_MATCHUPSYNC)) matchupsync_now(); else g.palcount = 0x64;   /* (RULE_MATCHUPSYNC: the colours at once, mods/matchupsync) */
 }
 
 /* scout94.asm:DrawMatchupPicture. Player picture a0 (UnpackPicture) at printx / printy with the

@@ -1,4 +1,4 @@
-/* A hardware layer that does nothing (hal.h): the ports read 0 and writes go nowhere, for tests
+/* A hardware layer that does nothing (hal.h): the ports read 0 and writes go nowhere (the save RAM kept, for rules_test's difficulty), for tests
  * that call the game's routines on RAM set up by hand (rules_test.c). */
 #include <stdint.h>
 #include "hal.h"
@@ -17,8 +17,9 @@ void vdp_data32(uint32_t v) { (void)v; }
 void psg_write(uint8_t v) { (void)v; }
 void z80_busreq(uint16_t v) { (void)v; }
 uint8_t z80_busack(void) { return 0; }
-uint8_t sram_read8(uint32_t off) { (void)off; return 0; }
-void sram_write16(uint32_t off, uint16_t v) { (void)off; (void)v; }
+uint8_t test_sram[0x2000];                    /* (rules_test: the save RAM's bytes, one each odd address; 0 at the start) */
+uint8_t sram_read8(uint32_t off) { return test_sram[(off >> 1) & 0x1FFF]; }
+void sram_write16(uint32_t off, uint16_t v) { test_sram[(off >> 1) & 0x1FFF] = (uint8_t)v; }
 uint8_t z80_ram_read8(uint16_t off) { (void)off; return 0; }
 void z80_ram_write8(uint16_t off, uint8_t v) { (void)off; (void)v; }
 void z80_reset(uint16_t v) { (void)v; }

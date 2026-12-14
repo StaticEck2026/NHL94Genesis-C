@@ -285,7 +285,7 @@ down:
 uint16_t checkagr(struct SortObj *a2, struct SortObj *a3)
 {
     const struct SortObj *puck = sortobj(puckscnum);
-    uint16_t range = (uint16_t)(((uint8_t)(0x28 - a3->aggress) >> 1) * N4W(RULE_N4W_REFEREES, 0xD));   /* (rules: NOSE4Web's referees) */
+    uint16_t range = (uint16_t)(((uint8_t)(RULE(RULE_DF_REF) ? df_ref_base(a3) : 0x28 - a3->aggress) >> 1) * N4W(RULE_N4W_REFEREES, 0xD));   /* (rules: NOSE4Web's referees; RULE_DF_REF: the referee's lean, mods/difficulty) */
     if (PAD_RULES(a3))
         range <<= 1;
     int16_t d = (int16_t)(a3->Xpos - puck->Xpos);

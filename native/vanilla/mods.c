@@ -43,6 +43,8 @@ uint16_t ticker_init_periods(void) { return 3; }
 /* mods/fadehold/fadehold.c: a face-off's fade held black until drawn. The cartridge starts it at once (palcount $18). */
 void fadehold_start(void) { g.palcount = 0x18; }
 void fadehold_vblank(void) {}
+/* mods/matchupsync/matchupsync.c: the matchups' colours at once. The cartridge copies them in the next vblank (palcount $64). */
+void matchupsync_now(void) { g.palcount = 0x64; }
 void ticker_after_init(void) {}
 /* mods/ticker/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
 void season_ticker_score(struct Matchup *a0) { (void)a0; }
@@ -124,3 +126,14 @@ int pcs_jerseys(int team, int away, const char **names, int max) { (void)team; (
 int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, uint32_t (*rgb)(uint16_t)) { (void)team; (void)away; (void)k; (void)out; (void)ow; (void)oh; (void)rgb; return -1; }
 void pcs_jersey_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
 const char *pcs_status(void) { return "not in this build"; }
+
+/* mods/difficulty/difficulty.c (RULE_DIFFICULTY and the RULE_DF_* rows): the NHL 94 Genesis ROM's difficulty mod. The cartridge's
+ * ratings (AttributeCalc: rating * 5 + the hot / cold part), checkagr's range base ($28 - the checker's aggression), no steps
+ * in save RAM and no step on the user records. */
+int16_t df_add(int16_t d3, const struct SortObj *o) { (void)o; return d3; }
+uint8_t df_ref_base(const struct SortObj *a3) { return (uint8_t)(0x28 - a3->aggress); }
+void df_game_start(void) {}
+void df_game_end(void) {}
+void df_rec_step(uint8_t *rec, int saves) { (void)rec; (void)saves; }
+void df_rec_text(const uint8_t *row, int goals, uint32_t buf) { (void)row; (void)goals; (void)buf; }
+int df_step(void) { return 0; }
