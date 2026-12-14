@@ -38,6 +38,23 @@ void skintone_test(int t) { __atomic_store_n(&test_tone, t > 0 && t < TONES ? t 
 
 /* the cartridge's sprites: colour 6 (light) and 7 (shade) in each tone, as the console's colour words (0BGR) */
 static const uint16_t GEN[TONES][2] = { { 0x088C, 0x066A }, { 0x048A, 0x0268 }, { 0x0248, 0x0026 }, { 0x0226, 0x0024 }, { 0x068C, 0x046A } };
+/* NHL 95 PC's: its highlight (85h), main (86h, 48h), second shade (49h) and shade (87h): the close-up's PC faces (the Game page's
+ * Close-up faces, mods/pcsprites/host/pcsprites.c) */
+static const uint32_t PC[TONES][4] = {
+    { 0, 0, 0, 0 },
+    { 0xDEA878, 0xC89060, 0xAA7046, 0x925E3A },
+    { 0xAA704C, 0x925C3C, 0x76462C, 0x643A24 },
+    { 0x764E38, 0x64402E, 0x4E3022, 0x40281C },
+    { 0xEABC90, 0xD8A478, 0xBC8A60, 0xA4744C },
+};
+int skintone_pc(int t, int v, uint32_t *c)
+{
+    if (t <= 0 || t >= TONES) return 0;
+    int k = v == 0x85 ? 0 : v == 0x86 || v == 0x48 ? 1 : v == 0x49 ? 2 : v == 0x87 ? 3 : -1;
+    if (k < 0) return 0;
+    *c = 0xFF000000u | PC[t][k];
+    return 1;
+}
 /* ---- the players' tones -------------------------------------------------------------------------------------------------- */
 /* the 1993-94 rosters' (the cartridge's, the Sega CD's, opening night's, the trade deadline's): their own players, by name. From the
  * NHL's photos where it has one (a modern roster set's skin.csv carries its own) */
@@ -203,6 +220,12 @@ static void takers(void)
         if (o->asslist[o->assnum & 7] == afaceoffpl) now[o->pflags & (1 << pfteam) ? 1 : 0] = k;
     }
     for (int s = 0; s < 2; s++) if (now[s] >= 0) fo_taker[s] = now[s];
+}
+int skintone_fo_tone(int side)
+{
+    if (side < 0 || side > 1 || !skintone_on()) return 0;
+    takers();
+    return fo_taker[side] >= 0 ? skintone_of(fo_taker[side]) : 0;
 }
 /* the men with a tone on the screen of VDP v: 0 none */
 static int men_find(const mdrt_vdp *v, men *M)

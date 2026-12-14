@@ -19,6 +19,11 @@ void skintone_rosters(void);
 
 /* object sc's (0-11: the skaters and goalies) tone now, 0 the cartridge's own skin */
 int skintone_of(int sc);
+/* the face-off close-up's taker of side 0 (home) or 1 (visitors): his tone now, 0 the cartridge's own skin */
+int skintone_fo_tone(int side);
+/* tone t's NHL 95 PC face colour for the PC's colour value v (85h highlight, 86h or 48h main, 49h second shade, 87h shade) -> c
+ * (0xFFRRGGBB): 0 none (tone 0, another value) */
+int skintone_pc(int t, int v, uint32_t *c);
 
 /* 1: the port's layers.c and the 16:9 sides call skintone_present / skintone_sides themselves; 0: an extension that replaces this
  * file (its EXT_OUT) draws them in its own layers */

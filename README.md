@@ -219,6 +219,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   `skin.csv` where it has one), on the
   rink, the bench, the penalty box and the face-off close-up, with the cartridge's or the PC sprites (native/skintone.c). Off in
   Cartridge and Sega CD, on in Recommended. Headless: `--skin-tones`, `--skin-tones-test N` (every player in tone N).
+- **Close-up faces**: with the face-off close-up in the PC jerseys, the two players' faces in NHL 95 PC's shading (a light front, a
+  cheek, a redder neck behind the jaw, the darkest jaw and a soft dark red eye in place of the black dot) instead of the cartridge's two
+  shades, in each player's own skin tone when Skin tones is on (the data's `pcsfoface.bin`, drawn over the picture only:
+  `mods/pcsprites/host/pcsprites.c` pcs_fo_face_present). Cartridge in Cartridge and Sega CD, PC in Recommended. Headless:
+  `--closeup-faces`.
 - **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face

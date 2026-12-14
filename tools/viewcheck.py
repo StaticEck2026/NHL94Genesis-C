@@ -81,6 +81,8 @@ FEATURES = [
              'reverse fades': "the widened bench's dark stairs at the screen's foot: black on the cartridge too mid-fade"}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)
     {'name': 'face-off close-up', 'on': ['--rule', 'faceoff_pc=2'], 'keys': ['faceoff_pc'],   # (the big (2: with the full-colour crest)
      'not': {v: 'no face-off close-up there (only in play, at a face off)' for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  players in their jerseys: needs the pcs data)
+    {'name': 'close-up faces', 'on': ['--closeup-faces'], 'keys': ['closeup_faces'],   # (the close-up's takers' faces in NHL 95 PC's
+     'not': {v: 'no face-off close-up there (only in play, at a face off)' for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  shading: needs the pcs data)
     {'name': 'skin tones', 'on': ['--skin-tones-test', '3'], 'keys': ['skin_tones'],   # (every man's face in tone 3: native/skintone.c)
      'not': {'pause': "a face is a few pixels and this check's pause screen has no man on its side-on rink (the Zamboni)",
             },
