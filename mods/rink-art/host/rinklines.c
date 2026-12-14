@@ -221,7 +221,7 @@ static int is_glim(uint16_t c) { return c == GL1 || c == GL2 || c == LGREY; }
 static int is_xgrey(uint16_t c) { return c == LGREY || c == AAA || c == GL1 || c == GL2; }
 static int is_linec(uint16_t c) { return c == RED || c == LRED || c == PINK; }
 static int is_next(uint16_t c) { return is_linec(c) || c == BLUE || c == CB1 || c == CB2; }
-static void put(int x, int y, uint16_t c)                        /* (set() would turn a mark on glimmer grey) */
+static void xput(int x, int y, uint16_t c)                        /* (set() would turn a mark on glimmer grey) */
 {
     if (!open_px(x, y) || D.img[y * D.W + x] == c) return;
     D.img[y * D.W + x] = c;
@@ -239,10 +239,10 @@ static void line_cross(int y0, int y1)
             int in_line = edge ? is_next(at(l, y)) && is_next(at(r, y)) && (is_linec(at(l, y)) || is_linec(at(r, y)))
                                : is_linec(at(l, y)) || is_linec(at(r, y));
             if (!in_line) continue;
-            int on = is_glim(D.src[(y0 - 1) * D.W + x + (y - y0 + 1)]) && is_glim(D.src[(y1 + 1) * D.W + x - (y1 + 1 - y)]);
-            if (on) { if (is_linec(c)) put(x, y, LGREY); }
-            else if (is_xgrey(c)) put(x, y, edge ? PINK : (is_linec(at(l, y)) ? RED : ICE));
-            else if (!edge && c == PINK) put(x, y, RED);
+            int streak = is_glim(D.src[(y0 - 1) * D.W + x + (y - y0 + 1)]) && is_glim(D.src[(y1 + 1) * D.W + x - (y1 + 1 - y)]);
+            if (streak) { if (is_linec(c)) xput(x, y, LGREY); }
+            else if (is_xgrey(c)) xput(x, y, edge ? PINK : (is_linec(at(l, y)) ? RED : ICE));
+            else if (!edge && c == PINK) xput(x, y, RED);
         }
 }
 /* rinkArt.js: the centre circle's diagonals, where two ring pixels only touch at a corner the inner pixel between goes blue */
