@@ -1734,7 +1734,7 @@ static void game_page_init(void)
             "A skater out injured is not one of his team's shootout shooters: the same place on the next line takes his turn.",
             "Overtime with fewer skaters: 4 on 4 or 3 on 3, in every overtime. A penalty takes one more off, never below 3 skaters (so in 3 on 3 it gives no power play). At 5 on 5 the roster set's format.ini overtime_skaters plays instead, in the regular season and exhibitions only (playoffs 5 on 5).",
             "How long a regular season overtime lasts (the cartridge's 10:00). Playoff overtime stays a full period.",
-            "How strong the computer is: each step raises the computer team's ratings and lowers yours a little as players come on the ice, and from 3 it shoots, hits and reacts more. 1 Human-like and up play the Human-like computer (with CPU opponent Original); 9 and 10 pull the goalie 30 seconds earlier. 6 Pro, 10 All-Star. Custom: the Custom pages' values. Only a pad against the computer. Original: the cartridge's.",
+            "How strong the computer is: each step raises the computer team's ratings and lowers yours a little as players come on the ice, and from 3 it shoots, hits and reacts more. 1 Human-like and up play the Human-like computer (with CPU opponent Original); 9 and 10 pull the goalie 30 seconds earlier. 6 Pro, 10 All-Star. Custom: the Custom difficulty page's values; that page also holds Catch-up, Auto level and Referee leans (every step). Only a pad against the computer. Original: the cartridge's.",
             "While the computer is two goals or more behind, +2 to its ratings (from the next line change). Off: the cartridge's.",
             "Each play mode (exhibition and shootout, playoffs, season) keeps its own step in the game's save RAM, starting at the Difficulty row: a win by 3 goals or more moves it up one, a loss by 3 or more down one. Changing the Difficulty row starts every mode at it again. Not with Custom. Off: the cartridge's (nothing saved).",
             "The referee leans to you: fewer penalties called on the computer's checks, more on yours. Off: the cartridge's.",
@@ -1977,7 +1977,7 @@ static void game_page_init(void)
      * rows' order and the section of the port's own rows. The rows keep their places in cd_opts (the ini keys, the presets,
      * online play); a row's group is its section */
     static const struct { const char *id, *title, *parent, *after; } own_secs[] = {   /* (the port's own: after the section named) */
-        { "df-custom", "Custom: teams and leans", "computer", "computer" },   /* (the difficulty ladder's Custom rows: moved into its own page below) */
+        { "df-custom", "Custom difficulty", "computer", "computer" },   /* (the difficulty ladder's Custom rows and its add-ons: moved into its own page below) */
         { "df-rates-cpu", "Custom: CPU ratings", "computer", "computer" },
         { "df-rates-your", "Custom: your ratings", "computer", "computer" },
         { "referee", "Referee", "gameplay", "computer" },
@@ -1990,7 +1990,7 @@ static void game_page_init(void)
         { "lines", "Line set-ups, the extra buttons of a six-button pad and the button icons." },
         { "fighting", "Fights, their ratings and the instigator's penalty." },
         { "computer", "How the computer opponent plays." },
-        { "df-custom", "The Difficulty row's Custom: each group's value for the computer and for you, and the computer's leans." },
+        { "df-custom", "The Difficulty row's Custom: each group's value for the computer and for you, and the computer's leans (they count while Difficulty is Custom); then Catch-up, Auto level and Referee leans, which count on every step." },
         { "df-rates-cpu", "The Difficulty row's Custom: each rating of the computer's skaters, on top of the group values." },
         { "df-rates-your", "The Difficulty row's Custom: each rating of your skaters, on top of the group values." },
         { "referee", "The referee's calls." },
@@ -2093,7 +2093,7 @@ static void game_page_init(void)
         { CD_LINES, 1, "lines" }, { CD_EXTRABTN, 1, "lines" }, { CD_BTNICONS, 1, "lines" },
         { CD_FIGHT, 1, "fighting" }, { CD_FIGHTRATE, 1, "fighting" }, { CD_FIX0 + FIX_INSTIGATOR, 1, "fighting" },
         { CD_CPU, 1, "computer" },
-        { CD_DIFFICULTY, 1, "computer" }, { CD_DIFFICULTY + 1, 1, "computer" }, { CD_DF_AUTO, 1, "computer" }, { CD_DIFFICULTY + 3, 1, "computer" },
+        { CD_DIFFICULTY, 1, "computer" },
         { CD_DF_CUSTOM0 + 0, 1, "df-custom" },
         { CD_DF_CUSTOM0 + 1, 1, "df-custom" },
         { CD_DF_CUSTOM0 + 2, 1, "df-custom" },
@@ -2106,6 +2106,8 @@ static void game_page_init(void)
         { CD_DF_CUSTOM0 + 9, 1, "df-custom" },
         { CD_DF_CUSTOM0 + 10, 1, "df-custom" },
         { CD_DF_CUSTOM0 + 11, 1, "df-custom" },
+        { CD_DIFFICULTY + 1, 1, "df-custom" }, { CD_DF_AUTO, 1, "df-custom" }, { CD_DIFFICULTY + 3, 1, "df-custom" },   /* (Catch-up, Auto level,
+                                                  * Referee leans: on the Custom difficulty page, as on the ROM's Difficulty page; Abdul 2026-12-14) */
         { CD_DF_RATE0 + 0, 1, "df-rates-cpu" },
         { CD_DF_RATE0 + 1, 1, "df-rates-cpu" },
         { CD_DF_RATE0 + 2, 1, "df-rates-cpu" },
@@ -2224,6 +2226,8 @@ static void game_page_init(void)
     }
     {   int dl = SEC_FIND("difficulty");                  /* (the difficulty ladder's Custom pages: inside its own page) */
         for (int t = 0; dl >= 0 && t < nsecs; t++) if (!strncmp(ids[t], "df-", 3)) secs[t].parent = dl;
+        int dc = SEC_FIND("df-custom");                   /* (Catch-up, Auto level, Referee leans: on the Custom difficulty page, though */
+        for (int q = 1; dc >= 0 && q <= 3; q++) cd_opts[CD_DIFFICULTY + q].group = dc;   /* (the difficulty mod's, as on the ROM) */
     }
     #undef SEC_FIND
     #undef SEC_ADD

@@ -2,10 +2,12 @@
 
 How strong the computer team is: a ladder of steps from the cartridge's computer to a hard one, with its add-ons and a Custom step.
 
-- The NHL 94 Genesis ROM's mod: difficulty (there a Difficulty line on the game setup menu; here Game page rows).
-- Game page, Gameplay > Computer > Difficulty ladder: Difficulty (Original, 1 Human-like, 2 to 10 with 6 Pro and 10 All-Star,
-  Custom), Catch-up, Auto level, Referee leans (RULE_DIFFICULTY, RULE_DF_CATCHUP, RULE_DF_AUTO, RULE_DF_REF); its Custom pages
-  (RULE_DF_CUSTOM0 ..., RULE_DF_RATE0 ...), greyed while Difficulty is not Custom. Original and off in every preset, which is the
+- The NHL 94 Genesis ROM's mod: difficulty (there a Difficulty line on the game setup menu, A on it opens its Difficulty page;
+  here Game page rows).
+- Game page, Gameplay > Computer > Difficulty ladder: Difficulty (RULE_DIFFICULTY: Original, 1 Human-like, 2 to 10 with 6 Pro
+  and 10 All-Star, Custom), then the Custom difficulty page (as the ROM's Difficulty page, Abdul 2026-12-14): the Custom group and
+  lean rows (RULE_DF_CUSTOM0 ...), greyed while Difficulty is not Custom, then Catch-up, Auto level, Referee leans (RULE_DF_CATCHUP,
+  RULE_DF_AUTO, RULE_DF_REF; every step); and the Custom rating pages (RULE_DF_RATE0 ..., the port only). Original and off in every preset, which is the
   cartridge's game: `make VANILLA=1` leaves this folder out (`native/vanilla/mods.c` stands in).
 - Headless: `--rule difficulty=6`, `--rule df_auto=1`, ...; `--cpu-bench T [--cpu-bench-seed N]` plays both teams by the computer,
   team T (1 home, 2 visitors) the one the rows play for (the ROM's CpuBench).
