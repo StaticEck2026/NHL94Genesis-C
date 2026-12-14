@@ -433,7 +433,7 @@ static const uint16_t bench_t[2][BN_CLS] = {      /* the cartridge's tile of eac
 static const uint8_t bench_y[BN_CLS] = { 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 64, 64, 72, 72, 80, 80, 88 };
 static uint8_t bench_x(int rev, int k) { return k < BN_CLS - 1 ? (uint8_t)((k & 1) * 8) : (uint8_t)(rev ? 0 : 8); }
 static uint16_t bench_ch[2][BN_CLS];             /* each class's char, by bench (0 home) */
-static struct { int on, rev; uint32_t rnd; struct { int timer, live, step, len, kind, man; } s[2]; unsigned tick; } BN;
+static struct { int on, rev; uint32_t rnd; struct { int timer, live, step, len, kind, man; } s[2]; unsigned tick, step; } BN;
 
 static void bench_chars(int rev)
 {
@@ -686,7 +686,7 @@ void pcs_bench_anim(void)
 {
     static const uint8_t men[7] = { 1, 1, 2, 3, 4, 8, 2 };
     if (!on() || !BN.on || (g.sflags & HI(sfhor))) return;
-    if ((g.sflags2 & HI(sf2replay)) && !(g.sflags3 & HI(sf3rmplay))) return;
+    if (g.sflags2 & HI(sf2replay)) return;                  /* (an instant replay holds still: one held at its end counts as playing, Abdul 2026-12-13) */
     if (!(++BN.tick & 1)) return;                          /* (a PC tick every two frames) */
     if (RULE(RULE_BENCHSTAFF) && ++gk_tk >= 5) {           /* the backup goalies' pads shuffle (the ROM's PcsGkAnim) */
         gk_tk = 0;
@@ -696,6 +696,7 @@ void pcs_bench_anim(void)
             for (int side = 0; side < 2; side++) for (int k = 0; k < BN_CLS; k++) if (bench_y[k] >= 80) bench_one(side, k, -1, 0);
         }
     }
+    if (++BN.step >= 5) { BN.step = 0; return; }           /* (the men: the PC's 24 steps a second, 4 of every 5 ticks; the pads keep 30) */
     for (int k = 0; k < 2; k++) {
         if (--BN.s[k].timer >= 0) continue;
         if (!BN.s[k].live) {
