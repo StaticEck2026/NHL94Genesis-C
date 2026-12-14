@@ -245,6 +245,22 @@ static void line_cross(int y0, int y1)
             else if (!edge && c == PINK) xput(x, y, RED);
         }
 }
+/* a direct write (no glint rule, no open-pixel test): rinkArt.js img[...] = c */
+static void dput(int x, int y, uint16_t c)
+{
+    if (D.img[y * D.W + x] == c) return;
+    D.img[y * D.W + x] = c;
+    D.changed[cell_of(x, y)] = 1;
+}
+/* rinkArt.js shoulders: one anti-alias pixel at each of a ring's four steep shoulders (Abdul's hand fix 12-14) */
+static void shoulders(double cx, double cy, uint16_t c)
+{
+    for (int sx = -1; sx <= 1; sx += 2)
+        for (int sy = -1; sy <= 1; sy += 2) {
+            int x = (int)floor(cx + sx * 32.5 - 0.5 + 0.5), y = (int)floor(cy + sy * 19.5 - 0.5 + 0.5);
+            if (at(x, y) == ICE) dput(x, y, c);
+        }
+}
 /* rinkArt.js: the centre circle's diagonals, where two ring pixels only touch at a corner the inner pixel between goes blue */
 static void ring_diagonals(void)
 {
@@ -395,8 +411,22 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
     }
     /* a glimmer streak goes straight through a red line: on the line's rows it keeps the streak's own width (where the streak
      * above the line and the one below meet; '/' streaks); the other greys on the line take the line's colour */
-    static const int XROWS[3][2] = { { 104, 106 }, { 629, 631 }, { 365, 370 } };
-    for (int k = 0; solid && k < 3; k++) line_cross(XROWS[k][0], XROWS[k][1]);
+    static const int XROWS[2][2] = { { 104, 106 }, { 629, 631 } };   /* (not the centre line: its starbursts stay the cartridge's) */
+    for (int k = 0; solid && k < 2; k++) line_cross(XROWS[k][0], XROWS[k][1]);
+    /* Abdul's hand fixes (12-14, his edit of the undithered today's rink): grey left on the centre red line's soft edge rows
+     * where a ring or the penalty-box line meets it turns pink (red where the ring itself crosses); the blue lines' soft edges
+     * take their light blue where a lone reflection grey broke them. Normal-angle pixels; reverse = x -> 383 - x, y -> 735 - y */
+    static const int RED_FIX[12][3] = { { 152, 365, PINK }, { 231, 365, PINK }, { 295, 365, PINK }, { 319, 365, PINK },
+        { 320, 365, PINK }, { 296, 365, RED }, { 231, 370, PINK }, { 295, 370, PINK }, { 319, 370, PINK }, { 320, 370, PINK },
+        { 296, 370, RED }, { 0, 0, 0 } };
+    for (int k = 0; solid && RED_FIX[k][1]; k++) {
+        int x = reverse ? 383 - RED_FIX[k][0] : RED_FIX[k][0], y = reverse ? 735 - RED_FIX[k][1] : RED_FIX[k][1];
+        if (at(x, y) == LGREY) dput(x, y, (uint16_t)RED_FIX[k][2]);
+    }
+    static const int BROWS[4] = { 280, 284, 451, 455 };
+    for (int k = 0; solid && k < 4; k++)
+        for (int x = 1; x < D.W - 1; x++)
+            if (at(x, BROWS[k]) == 0xAAA && at(x - 1, BROWS[k]) == CB2 && at(x + 1, BROWS[k]) == CB2) dput(x, BROWS[k], CB2);
     for (int m = 0, mir = 735; solid && m < 2; m++)              /* crease and net floor: one blue */
         for (int y = 90; y <= 141; y++)
             for (int x = 140; x < 244; x++) { int yy = MY(y); if (at(x, yy) == CB1 || at(x, yy) == CB2) set(x, yy, CREASE); }
@@ -409,10 +439,12 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
                 rub((int)floor(dx - OA - 9), (int)floor(dy - OB - 2), (int)ceil(dx + OA + 9), (int)ceil(dy + OB + 2), is_red, 1, dx, dy);
                 circle(dx, dy, OA, OB, RED, LRED, OK_NONE, 0, 0);
                 hashes(dx, dy, OA, OB);
+                shoulders(dx, dy, LRED);
             }
         if (!modern) { crease(-1, 0, CREASE); crease(1, 0, CREASE); }
         rub(140, (int)(MID - 36), 243, (int)(MID + 36), is_blue, 2, 0, 0);      /* the centre circle */
         circle(CX, MID, OA, OB, BLUE, CB1, OK_NOTMID, 0, 0);
+        shoulders(CX, MID, CB1);
         ring_diagonals();
         int side = 0;                                            /* the referee's crease at the penalty boxes */
         for (int x = 280; x < 330; x++) if (D.src[345 * D.W + x] == RED) side = 1;
