@@ -636,8 +636,10 @@ static void difficulty(void)
     rules[RULE_DIFFICULTY] = 11;                          /* (Custom: CPU offence +3, your offence -6, the computer's shot power +2) */
     rules[RULE_DF_CUSTOM0 + 0] = 3, rules[RULE_DF_CUSTOM0 + 4] = 15, rules[RULE_DF_RATE0 + 4] = 2;
     rules[RULE_DF_CUSTOM0 + 9] = 20;                      /* (CPU hits more -1) */
-    g.TempWord2 = 7;
-    CHECK(df_step() == 11 && df_add(50, &away) == 55 && df_add(50, &home) == 44);
+    g.TempWord2 = 7;                                      /* (Custom scaling Blended: +3 lifts as the curve's row 3, -6 cuts as row 6) */
+    CHECK(df_step() == 11 && df_add(20, &away) == 25 && df_add(20, &home) == 14);
+    rules[RULE_DF_SCALE] = 1;                             /* (Flat: plain adds) */
+    CHECK(df_add(50, &away) == 55 && df_add(50, &home) == 44);
     g.TempWord2 = 8;
     CHECK(df_add(50, &away) == 49);
     classic_rules();

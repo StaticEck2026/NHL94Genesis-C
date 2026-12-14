@@ -9,6 +9,7 @@
 #include "ext.h"
 
 static const char *const off_on[2] = { "off", "on" };
+static const char *const df_scale_names[2] = { "blended", "flat" };
 static const char *const weight_names[3] = { "off", "on", "NOSE4Web" };   /* (RULE_WEIGHT_FIX: summed in full, or NOSE4Web's every check from 120) */
 static const char *const weight_labels[3] = { "Off", "Sum in full", "From 120 (NOSE4Web)" };
 static const char *const fight_names[4] = { "off", "NHLPA 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight/fight.c) */
@@ -86,6 +87,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_DF_CATCHUP] = { "rules.df_catchup", "Catch-up", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DF_AUTO] = { "rules.df_auto", "Auto level", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DF_REF] = { "rules.df_ref", "Referee leans", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_DF_SCALE] = { "rules.df_scale", "Custom scaling", 2, df_scale_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DF_CUSTOM0 + 0] = { "rules.df_custom_cpu_offence", "CPU offence", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DF_CUSTOM0 + 1] = { "rules.df_custom_cpu_defence", "CPU defence", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DF_CUSTOM0 + 2] = { "rules.df_custom_cpu_goalie", "CPU goalie", 21, df_values, NULL, 0, 0, 0, 0, NULL, NULL, NULL },

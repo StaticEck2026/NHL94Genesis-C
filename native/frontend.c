@@ -998,6 +998,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_DF_CATCHUP, "df_catchup", 4 },
     { RULE_DF_AUTO, "df_auto", 4 },
     { RULE_DF_REF, "df_ref", 4 },
+    { RULE_DF_SCALE, "df_scale", 4 },
     { RULE_DF_CUSTOM0 + 0, "df_custom_cpu_offence", 4 },
     { RULE_DF_CUSTOM0 + 1, "df_custom_cpu_defence", 4 },
     { RULE_DF_CUSTOM0 + 2, "df_custom_cpu_goalie", 4 },
@@ -1060,10 +1061,10 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PENNAME (CD_ROWS - 4)                           /* (RULE_PENNAME: and before that) */
 #define CD_MATCHUPSYNC (CD_ROWS - 5)                       /* (RULE_MATCHUPSYNC: and before that) */
 #define CD_FADEHOLD (CD_ROWS - 6)                          /* (RULE_FADEHOLD: and before that) */
-#define CD_DF_ROWS 38                                      /* (the difficulty ladder's rows, just before RULE_FADEHOLD's) */
+#define CD_DF_ROWS 39                                      /* (the difficulty ladder's rows, just before RULE_FADEHOLD's) */
 #define CD_DIFFICULTY (CD_FADEHOLD - CD_DF_ROWS)           /* (RULE_DIFFICULTY, then RULE_DF_CATCHUP, _AUTO, _REF) */
 #define CD_DF_AUTO (CD_DIFFICULTY + 2)
-#define CD_DF_CUSTOM0 (CD_DIFFICULTY + 4)                  /* (the Custom rows: RULE_DF_CUSTOM0 ..., then RULE_DF_RATE0 ...) */
+#define CD_DF_CUSTOM0 (CD_DIFFICULTY + 5)                  /* (the Custom rows: RULE_DF_CUSTOM0 ..., then RULE_DF_RATE0 ...) */
 #define CD_DF_RATE0 (CD_DF_CUSTOM0 + 12)
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
@@ -1130,7 +1131,7 @@ static const signed char *rm_cart;
 /* a row greyed out (Overbar's ob_game_set_dimmed): an extension's say, by the row's key */
 static const char *row_dimmed(int index)
 {
-    if (index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22 && ob_game_get(&host, CD_DIFFICULTY) != 11)   /* (the difficulty ladder's Custom rows) */
+    if (((index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22) || index == CD_DIFFICULTY + 4) && ob_game_get(&host, CD_DIFFICULTY) != 11)   /* (the difficulty ladder's Custom rows) */
         return "Counts only while Difficulty is Custom.";
     if (index == CD_DF_AUTO && ob_game_get(&host, CD_DIFFICULTY) == 11) return "Custom takes no Auto level.";
     return index >= 0 && index < CD_OPTS + EXT_ROWS_MAX && cd_opts[index].key ? ext_row_dimmed(cd_opts[index].key) : NULL;
@@ -1627,7 +1628,7 @@ static void game_page_init(void)
                                                   "Instigator minor", "Fights a game", "Fight loser hurt", "Fighters sit", "Fights 4 on 4",
                                                   "Fight momentum", "Injury penalty names", "Injured sit out the shootout",
                                                   "Overtime skaters", "Regular season overtime",
-                                                  "Difficulty", "Catch-up", "Auto level", "Referee leans", "CPU offence", "CPU defence", "CPU goalie", "CPU speed", "Your offence", "Your defence", "Your goalie", "Your speed", "CPU shoots more", "CPU hits more", "CPU reacts quicker", "CPU rides its stars", "CPU agility", "CPU speed", "CPU offensive awareness", "CPU defensive awareness", "CPU shot power", "CPU checking", "CPU stickhandling", "CPU shot accuracy", "CPU endurance", "CPU shoot / pass", "CPU passing", "Your agility", "Your speed", "Your offensive awareness", "Your defensive awareness", "Your shot power", "Your checking", "Your stickhandling", "Your shot accuracy", "Your endurance", "Your shoot / pass", "Your passing", 
+                                                  "Difficulty", "Catch-up", "Auto level", "Referee leans", "Custom scaling", "CPU offence", "CPU defence", "CPU goalie", "CPU speed", "Your offence", "Your defence", "Your goalie", "Your speed", "CPU shoots more", "CPU hits more", "CPU reacts quicker", "CPU rides its stars", "CPU agility", "CPU speed", "CPU offensive awareness", "CPU defensive awareness", "CPU shot power", "CPU checking", "CPU stickhandling", "CPU shot accuracy", "CPU endurance", "CPU shoot / pass", "CPU passing", "Your agility", "Your speed", "Your offensive awareness", "Your defensive awareness", "Your shot power", "Your checking", "Your stickhandling", "Your shot accuracy", "Your endurance", "Your shoot / pass", "Your passing", 
                                                   "Black until the face-off is drawn", "Matchup pictures without colour flashes", "Long names fit the penalty line", "Face-off close-up", "Coach and backup goalie",
                                                   "Centre ice crest" };
     for (int k = 0; k < CD_ROWS; k++) {
@@ -1741,6 +1742,7 @@ static void game_page_init(void)
             "While the computer is two goals or more behind, +2 to its ratings (from the next line change). Off: the cartridge's.",
             "Each play mode (exhibition and shootout, playoffs, season) keeps its own step in the game's save RAM, starting at the Difficulty row: a win by 3 goals or more moves it up one, a loss by 3 or more down one. Changing the Difficulty row starts every mode at it again. Not with Custom. Off: the cartridge's (nothing saved).",
             "The referee leans to you: fewer penalties called on the computer's checks, more on yours. Off: the cartridge's.",
+            "How the Custom group values change the ratings. Blended: +5 lifts the group as the difficulty steps do at that strength (weak players rise most, stars stay the best; defencemen and goalies change more than forwards), -5 cuts it that way. Flat: the value is added to every rating in the group as it is.",
             "The computer team's offence ratings (shot power and accuracy, stickhandling, passing, offensive awareness), -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
             "The computer team's defence ratings (agility, checking, defensive awareness), -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
             "Every rating of the computer's goalie, -10 to +10, while Difficulty is Custom. 0: the cartridge's.",
@@ -1997,7 +1999,7 @@ static void game_page_init(void)
         { "lines", "Line set-ups, the extra buttons of a six-button pad and the button icons." },
         { "fighting", "Fights, their ratings and the instigator's penalty." },
         { "computer", "How the computer opponent plays." },
-        { "df-custom", "The Difficulty row's Custom: each group's value for the computer and for you, and the computer's leans (they count while Difficulty is Custom); then Catch-up, Auto level and Referee leans, which count on every step." },
+        { "df-custom", "The Difficulty row's Custom: Custom scaling (Blended or Flat), each group's value for the computer and for you, and the computer's leans (they count while Difficulty is Custom); then Catch-up, Auto level and Referee leans, which count on every step." },
         { "df-rates-cpu", "The Difficulty row's Custom: each rating of the computer's skaters, on top of the group values." },
         { "df-rates-your", "The Difficulty row's Custom: each rating of your skaters, on top of the group values." },
         { "referee", "The referee's calls." },
@@ -2101,6 +2103,7 @@ static void game_page_init(void)
         { CD_FIGHT, 1, "fighting" }, { CD_FIGHTRATE, 1, "fighting" }, { CD_FIX0 + FIX_INSTIGATOR, 1, "fighting" },
         { CD_CPU, 1, "computer" },
         { CD_DIFFICULTY, 1, "computer" },
+        { CD_DIFFICULTY + 4, 1, "df-custom" },   /* (Custom scaling: Blended / Flat) */
         { CD_DF_CUSTOM0 + 0, 1, "df-custom" },
         { CD_DF_CUSTOM0 + 1, 1, "df-custom" },
         { CD_DF_CUSTOM0 + 2, 1, "df-custom" },
@@ -2234,7 +2237,7 @@ static void game_page_init(void)
     {   int dl = SEC_FIND("difficulty");                  /* (the difficulty ladder's Custom pages: inside its own page) */
         for (int t = 0; dl >= 0 && t < nsecs; t++) if (!strncmp(ids[t], "df-", 3)) secs[t].parent = dl;
         int dc = SEC_FIND("df-custom");                   /* (Catch-up, Auto level, Referee leans: on the Custom difficulty page, though */
-        for (int q = 1; dc >= 0 && q <= 3; q++) cd_opts[CD_DIFFICULTY + q].group = dc;   /* (the difficulty mod's, as on the ROM) */
+        for (int q = 1; dc >= 0 && q <= 4; q++) cd_opts[CD_DIFFICULTY + q].group = dc;   /* (the difficulty mod's, as on the ROM) */
     }
     #undef SEC_FIND
     #undef SEC_ADD
